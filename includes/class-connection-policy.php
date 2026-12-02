@@ -139,6 +139,12 @@ final class ConnectionPolicy {
 		return (string) ( $item['name'] ?? __( 'Unknown app', 'itc-abilities-mcp' ) );
 	}
 
+	/** Whether a tool result is a preview: nothing changed yet. */
+	private static function preview( mixed $result ): bool {
+		$data = is_array( $result ) && is_array( $result['data'] ?? null ) ? $result['data'] : $result;
+		return is_array( $data ) && true === ( $data['preview'] ?? null );
+	}
+
 	/** Whether a tool result reports a failure. */
 	private static function failed( mixed $result ): bool {
 		return is_wp_error( $result ) || ( is_array( $result ) && ( ! empty( $result['isError'] ) || false === ( $result['success'] ?? null ) ) );
@@ -149,7 +155,7 @@ final class ConnectionPolicy {
 			return $result;
 		}
 		if ( 'mcp-adapter-execute-ability' === $tool && is_string( $args['ability_name'] ?? null ) ) {
-			Activity::record( get_current_user_id(), self::app_name(), $args['ability_name'], self::failed( $result ) ? 'failed' : 'done' );
+			Activity::record( get_current_user_id(), self::app_name(), $args['ability_name'], self::failed( $result ) ? 'failed' : ( self::preview( $result ) ? 'preview' : 'done' ) );
 			/** Lets a provider limit what one connection receives from its ability. */
 			return apply_filters( 'itc_abilities_mcp_tool_result', $result, $args['ability_name'], get_current_user_id(), self::connection_id() );
 		}

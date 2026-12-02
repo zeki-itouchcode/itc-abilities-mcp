@@ -13,7 +13,7 @@ ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins
 
 ### For plugin developers
 
-Register abilities with `meta.mcp.public = true` and the standard annotations. ITC MCP picks them up automatically. Keep permission checks in your ability's `permission_callback`. To limit one connection, filter `itc_abilities_mcp_tool_args` (return a `WP_Error` to refuse) or `itc_abilities_mcp_tool_result`; both receive the ability name, user ID and connection ID.
+Register abilities with `meta.mcp.public = true` and the standard annotations. ITC MCP picks them up automatically. Keep permission checks in your ability's `permission_callback`. When an ability only previews a change, return `preview: true` in its result; the call is then logged as a preview and does not trigger the notice or email. To limit one connection, filter `itc_abilities_mcp_tool_args` (return a `WP_Error` to refuse) or `itc_abilities_mcp_tool_result`; both receive the ability name, user ID and connection ID.
 
 ## Requirements
 

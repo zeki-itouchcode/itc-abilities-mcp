@@ -198,6 +198,8 @@ namespace {
 	ConnectionPolicy::filter_catalog( [ 'ok' => true ], $draft, $execute, null, $server );
 	$last = end( $GLOBALS['options']['itc_abilities_mcp_activity'] );
 	expect( 'done' === $last['outcome'] && 'forms/draft' === $last['ability'] && 7 === $last['user'] && ! isset( $last['parameters'] ), 'A finished call is logged without its input.' );
+	ConnectionPolicy::filter_catalog( [ 'success' => true, 'data' => [ 'preview' => true, 'confirm' => 'x' ] ], $draft, $execute, null, $server );
+	expect( 'preview' === end( $GLOBALS['options']['itc_abilities_mcp_activity'] )['outcome'], 'A preview is logged as a preview, not as a change.' );
 	ConnectionPolicy::filter_catalog( new WP_Error( 'failed', 'No.' ), $draft, $execute, null, $server );
 	expect( 'failed' === end( $GLOBALS['options']['itc_abilities_mcp_activity'] )['outcome'], 'A failed call is logged as failed.' );
 	$GLOBALS['options'][Activity::SETTINGS] = [ 'log' => false, 'email' => true ];

@@ -402,7 +402,8 @@ final class Admin {
 		$outcomes = [
 			'done'   => __( 'Done', 'itc-abilities-mcp' ),
 			'failed' => __( 'Failed', 'itc-abilities-mcp' ),
-			'denied' => __( 'Not allowed', 'itc-abilities-mcp' ),
+			'denied'  => __( 'Not allowed', 'itc-abilities-mcp' ),
+			'preview' => __( 'Preview, nothing changed', 'itc-abilities-mcp' ),
 		];
 		Activity::mark_seen();
 		?>
