@@ -271,10 +271,7 @@ final class Admin {
 				<div class="notice notice-error inline"><p><?php esc_html_e( 'Nothing was saved. Confirm that roles with many people may use assistants, or leave them out.', 'itc-abilities-mcp' ); ?></p></div>
 			<?php endif; ?>
 			<p class="itc-mcp-legend">
-				<strong><?php esc_html_e( 'Read', 'itc-abilities-mcp' ); ?></strong> <?php esc_html_e( 'only looks.', 'itc-abilities-mcp' ); ?>
-				<strong><?php esc_html_e( 'Read and edit', 'itc-abilities-mcp' ); ?></strong> <?php esc_html_e( 'also creates and changes drafts.', 'itc-abilities-mcp' ); ?>
-				<strong><?php esc_html_e( 'All', 'itc-abilities-mcp' ); ?></strong> <?php esc_html_e( 'also publishes and changes settings.', 'itc-abilities-mcp' ); ?>
-				<?php esc_html_e( 'Each plugin still checks the person’s own WordPress permissions.', 'itc-abilities-mcp' ); ?>
+				<?php esc_html_e( 'Choose what assistants can do for each role. Each plugin also checks the person’s WordPress permissions.', 'itc-abilities-mcp' ); ?>
 			</p>
 			<?php if ( ! $groups ) : ?>
 				<p><?php esc_html_e( 'No plugin on this site offers abilities to assistants yet.', 'itc-abilities-mcp' ); ?></p>
@@ -297,9 +294,13 @@ final class Admin {
 						$total   = array_sum( array_map( static fn ( string $role ): int => $people[ $role ] ?? 0, array_keys( $with ) ) );
 						$empty   = array_filter( $without, static fn ( string $role ): bool => empty( $people[ $role ] ), ARRAY_FILTER_USE_KEY );
 						$staffed = array_diff_key( $without, $empty );
+						$actions = [];
+						foreach ( array_keys( $options ) as $level ) {
+							$actions[ $level ] = array_map( static fn ( string $name ): string => $group['abilities'][ $name ]->get_label(), Levels::names( $group['abilities'], $level ) );
+						}
 						$id      = 'itc-mcp-group-' . sanitize_html_class( $key );
 						?>
-						<section class="itc-mcp-card itc-mcp-role-card" aria-labelledby="<?php echo esc_attr( $id ); ?>">
+						<section class="itc-mcp-card itc-mcp-role-card" data-actions="<?php echo esc_attr( wp_json_encode( $actions ) ); ?>" data-none="<?php esc_attr_e( 'No actions from this plugin.', 'itc-abilities-mcp' ); ?>" aria-labelledby="<?php echo esc_attr( $id ); ?>">
 							<header class="itc-mcp-card-header">
 								<h2 id="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $group['label'] ); ?></h2>
 								<span class="description">
@@ -320,7 +321,7 @@ final class Admin {
 												<strong><?php echo esc_html( translate_user_role( $roles[ $role ] ) ); ?></strong>
 												<span class="description"><?php echo esc_html( self::people_label( $people[ $role ] ?? 0 ) ); ?></span>
 											</label>
-											<select id="<?php echo esc_attr( $id . '-' . $role ); ?>" name="setting[<?php echo esc_attr( $role ); ?>][<?php echo esc_attr( $key ); ?>]">
+											<select data-custom="<?php echo esc_attr( wp_json_encode( array_values( array_map( static fn ( $ability ) => $ability->get_label(), array_intersect_key( $group['abilities'], array_flip( AbilityAccess::defaults( $role ) ) ) ) ) ) ); ?>" id="<?php echo esc_attr( $id . '-' . $role ); ?>" name="setting[<?php echo esc_attr( $role ); ?>][<?php echo esc_attr( $key ); ?>]">
 												<?php if ( 'custom' === $setting ) : ?>
 													<option value="custom" selected><?php esc_html_e( 'Chosen one by one', 'itc-abilities-mcp' ); ?></option>
 												<?php endif; ?>

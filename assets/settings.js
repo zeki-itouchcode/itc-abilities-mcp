@@ -17,6 +17,25 @@ if ( mcpCopyButton && mcpUrl && mcpCopyStatus ) {
 }
 
 function setupRoleControls() {
+	document.querySelectorAll( '[data-actions]' ).forEach( ( card ) => {
+		const levels = JSON.parse( card.dataset.actions );
+		card.querySelectorAll( 'select' ).forEach( ( select, index ) => {
+			const summary = document.createElement( 'p' );
+			summary.className = 'description';
+			summary.id = card.getAttribute( 'aria-labelledby' ) + '-actions-' + index;
+			select.setAttribute( 'aria-describedby', summary.id );
+			select.after( summary );
+			const choice = select.closest( '[data-itc-mcp-filter-item]' )?.querySelector( 'input' );
+			const update = () => {
+				const actions = levels[ select.value ] ?? JSON.parse( select.dataset.custom || '[]' );
+				summary.textContent = actions.length ? actions.join( ' · ' ) : card.dataset.none;
+				summary.hidden = Boolean( choice && ! choice.checked );
+			};
+			select.addEventListener( 'change', update );
+			choice?.addEventListener( 'change', update );
+			update();
+		} );
+	} );
 	// Roles: filter the list of roles that can be given access.
 	document.querySelectorAll( '[data-itc-mcp-filter]' ).forEach( ( input ) => {
 		const list = input.closest( 'details' )?.querySelector( '[data-itc-mcp-filter-list]' );
