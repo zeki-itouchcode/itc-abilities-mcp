@@ -27,6 +27,9 @@ final class ClientRegistry {
 	private const SITE_CLIENTS = [
 		'gemini-cli' => 'Gemini CLI',
 		'mcp-remote' => 'MCP Remote',
+		'cline'       => 'Cline (MCP Remote)',
+		'continue'    => 'Continue (MCP Remote)',
+		'lm-studio'   => 'LM Studio (MCP Remote)',
 	];
 
 	public static function register(): void {

@@ -66,7 +66,11 @@ For Gemini CLI, replace the example domain in `settings.json`:
 }
 ```
 
-For LM Studio, use a local model that supports tool calling. Add this to `mcp.json` for the [MCP Remote bridge](https://github.com/punkpeye/mcp-remote):
+### Local models and other model providers
+
+Choose a tool-calling model in the client. LM Studio can run the model on your computer. Cline and Continue can use Ollama locally or a hosted provider configured in the app. WordPress needs no model API key. Install Node.js with npx on the computer running the client.
+
+For LM Studio, add this to `mcp.json` for the [MCP Remote bridge](https://github.com/punkpeye/mcp-remote):
 
 ```json
 {
@@ -78,12 +82,30 @@ For LM Studio, use a local model that supports tool calling. Add this to `mcp.js
         "mcp-remote@0.17.2",
         "https://example.com/wp-json/mcp/mcp-oauth-server",
         "--client-metadata-url",
-        "https://example.com/wp-json/itc-abilities-mcp/v1/clients/mcp-remote"
+        "https://example.com/wp-json/itc-abilities-mcp/v1/clients/lm-studio"
       ]
     }
   }
 }
 ```
+
+For Cline, use the same JSON in its MCP server settings and change the final URL suffix from `/clients/lm-studio` to `/clients/cline`. Select your model separately in Cline’s provider settings.
+
+For Continue, add this entry under `mcpServers` in your existing `config.yaml` and select Agent mode with a tool-capable model:
+
+```yaml
+mcpServers:
+  - name: WordPress
+    command: npx
+    args:
+      - "-y"
+      - mcp-remote@0.17.2
+      - https://example.com/wp-json/mcp/mcp-oauth-server
+      - --client-metadata-url
+      - https://example.com/wp-json/itc-abilities-mcp/v1/clients/continue
+```
+
+Replace both example URLs with your site's URLs. Sign in to WordPress when the bridge opens your browser. Ask “Which WordPress abilities can I use?” to verify discovery. Each profile is a public client identifier for displaying and managing connections, not proof of the local app’s identity. Existing generic MCP Remote configurations continue to work.
 
 Gemini CLI and MCP Remote use public client IDs, which are URLs and can be copied into configuration. Neither path requires a client secret or provider API key. The server must be able to fetch those metadata URLs from its own public site address.
 
