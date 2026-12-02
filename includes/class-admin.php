@@ -279,7 +279,7 @@ final class Admin {
 			<?php if ( ! $groups ) : ?>
 				<p><?php esc_html_e( 'No plugin on this site offers abilities to assistants yet.', 'itc-abilities-mcp' ); ?></p>
 			<?php else : ?>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itc-mcp-stack">
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itc-mcp-stack" data-role-settings data-error="<?php esc_attr_e( 'Could not confirm the save. Your selections are still here.', 'itc-abilities-mcp' ); ?>">
 					<input type="hidden" name="action" value="itc_mcp_roles">
 					<?php wp_nonce_field( 'itc_mcp_roles' ); ?>
 					<?php foreach ( $groups as $key => $group ) : ?>
@@ -335,7 +335,7 @@ final class Admin {
 							<?php if ( $without ) : ?>
 								<details class="itc-mcp-add" <?php echo $with ? '' : 'open'; ?>>
 									<summary><?php echo $with ? esc_html__( 'Give another role access', 'itc-abilities-mcp' ) : esc_html__( 'Give a role access', 'itc-abilities-mcp' ); ?></summary>
-									<p class="description"><?php esc_html_e( 'New roles start at Read. You can change the level after saving.', 'itc-abilities-mcp' ); ?></p>
+									<p class="description"><?php esc_html_e( 'Choose a role and its access level, then save.', 'itc-abilities-mcp' ); ?></p>
 									<?php if ( count( $without ) > 6 ) : ?>
 										<p><label class="screen-reader-text" for="<?php echo esc_attr( $id . '-filter' ); ?>"><?php esc_html_e( 'Filter roles', 'itc-abilities-mcp' ); ?></label>
 										<input type="search" id="<?php echo esc_attr( $id . '-filter' ); ?>" class="regular-text" placeholder="<?php esc_attr_e( 'Filter roles…', 'itc-abilities-mcp' ); ?>" data-itc-mcp-filter hidden></p>
@@ -372,6 +372,7 @@ final class Admin {
 								?>
 							</label>
 						</p>
+						<span role="status" data-save-status data-saved="<?php esc_attr_e( 'Roles saved.', 'itc-abilities-mcp' ); ?>"></span>
 						<?php submit_button( __( 'Save roles', 'itc-abilities-mcp' ), 'primary', 'save', false ); ?>
 					</div>
 				</form>
@@ -384,7 +385,7 @@ final class Admin {
 	private static function render_role_choice( string $group, string $role, string $label, int $count ): void {
 		$large = $count > self::LARGE_ROLE;
 		?>
-		<label class="itc-mcp-role-choice" data-itc-mcp-filter-item>
+		<div data-itc-mcp-filter-item><label class="itc-mcp-role-choice">
 			<input type="checkbox" name="add[<?php echo esc_attr( $group ); ?>][]" value="<?php echo esc_attr( $role ); ?>" <?php echo $large ? 'data-itc-mcp-large-role' : ''; ?>>
 			<span><?php echo esc_html( translate_user_role( $label ) ); ?></span>
 			<span class="description"><?php echo esc_html( self::people_label( $count ) ); ?></span>
@@ -392,6 +393,11 @@ final class Admin {
 				<span class="itc-mcp-warning"><?php esc_html_e( 'Many people: assistant access is meant for staff.', 'itc-abilities-mcp' ); ?></span>
 			<?php endif; ?>
 		</label>
+		<select name="new_level[<?php echo esc_attr( $group ); ?>][<?php echo esc_attr( $role ); ?>]" aria-label="<?php echo esc_attr( sprintf( __( 'Access level for %s', 'itc-abilities-mcp' ), translate_user_role( $label ) ) ); ?>">
+			<option value="read"><?php esc_html_e( 'Read', 'itc-abilities-mcp' ); ?></option>
+			<option value="edit"><?php esc_html_e( 'Read and edit', 'itc-abilities-mcp' ); ?></option>
+			<option value="all"><?php esc_html_e( 'All', 'itc-abilities-mcp' ); ?></option>
+		</select></div>
 		<?php
 	}
 
@@ -406,7 +412,8 @@ final class Admin {
 		foreach ( $add as $key => $added ) {
 			foreach ( (array) $added as $role ) {
 				if ( is_string( $role ) && in_array( $role, $roles, true ) && isset( $groups[ $key ] ) ) {
-					$input[ $role ][ $key ] = 'read';
+					$level = $_POST['new_level'][ $key ][ $role ] ?? 'read';
+					$input[ $role ][ $key ] = in_array( $level, [ 'read', 'edit', 'all' ], true ) ? $level : 'read';
 					if ( ( $people[ $role ] ?? 0 ) > self::LARGE_ROLE && empty( $_POST['confirm_large'] ) ) {
 						wp_safe_redirect( self::url( self::ROLES, [ 'error' => 'large' ] ) );
 						exit;
