@@ -47,3 +47,30 @@ document.addEventListener( 'submit', async ( event ) => {
 		form.querySelector( '[type=submit]' ).focus( { preventScroll: true } );
 	}
 } );
+
+const activityFilters = document.getElementById( 'itc-activity-filters' );
+if ( activityFilters ) {
+	const person = activityFilters.querySelector( '[name=person]' );
+	const from = activityFilters.querySelector( '[name=from]' );
+	const through = activityFilters.querySelector( '[name=through]' );
+	const status = activityFilters.querySelector( '[role=status]' );
+	const rows = document.querySelectorAll( '[data-activity-person]' );
+	const update = () => {
+		let count = 0;
+		for ( const row of rows ) {
+			const { activityPerson, minute } = row.dataset;
+			row.hidden = Boolean( ( person.value && person.value !== activityPerson ) ||
+				( from.value && minute < from.value ) || ( through.value && minute > through.value ) );
+			if ( ! row.hidden ) count++;
+		}
+		const invalid = from.value && through.value && from.value > through.value;
+		status.textContent = invalid ? status.dataset.range : count ? status.dataset.count.replace( '%s', count ) : status.dataset.none;
+	};
+	activityFilters.addEventListener( 'input', update );
+	activityFilters.querySelector( 'button' ).addEventListener( 'click', () => {
+		person.value = from.value = through.value = '';
+		update();
+	} );
+	activityFilters.hidden = false;
+	update();
+}

@@ -35,7 +35,7 @@ final class Settings {
 		$directory = dirname( __DIR__ );
 		$root = $directory . '/itc-abilities-mcp.php';
 		wp_enqueue_style( 'itc-abilities-mcp', plugins_url( 'assets/settings.css', $root ), [], (string) filemtime( $directory . '/assets/settings.css' ) );
-		if ( in_array( Admin::current_page(), [ Admin::OVERVIEW, Admin::ROLES ], true ) ) {
+		if ( in_array( Admin::current_page(), [ Admin::OVERVIEW, Admin::ROLES, Admin::ACTIVITY ], true ) ) {
 			wp_enqueue_script( 'itc-abilities-mcp', plugins_url( 'assets/settings.js', $root ), [], (string) filemtime( $directory . '/assets/settings.js' ), true );
 		}
 	}

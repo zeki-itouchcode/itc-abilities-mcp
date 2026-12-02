@@ -364,6 +364,30 @@ final class Admin {
 			<?php elseif ( ! $entries ) : ?>
 				<p><?php esc_html_e( 'No assistant activity yet.', 'itc-abilities-mcp' ); ?></p>
 			<?php else : ?>
+				<?php
+				$people = [];
+				foreach ( array_unique( array_column( $entries, 'user' ) ) as $id ) {
+					$person = get_userdata( (int) $id );
+					$people[ $id ] = $person ? $person->display_name : '#' . $id;
+				}
+				natcasesort( $people );
+				?>
+				<div id="itc-activity-filters" hidden>
+					<div class="itc-mcp-actions">
+						<label><?php esc_html_e( 'Person', 'itc-abilities-mcp' ); ?>
+							<select name="person"><option value=""><?php esc_html_e( 'All users', 'itc-abilities-mcp' ); ?></option>
+								<?php foreach ( $people as $id => $name ) : ?>
+									<option value="<?php echo esc_attr( (string) $id ); ?>"><?php echo esc_html( $name . ' (#' . $id . ')' ); ?></option>
+								<?php endforeach; ?>
+							</select>
+						</label>
+						<label><?php esc_html_e( 'From', 'itc-abilities-mcp' ); ?> <input name="from" type="datetime-local"></label>
+						<label><?php esc_html_e( 'Through', 'itc-abilities-mcp' ); ?> <input name="through" type="datetime-local"></label>
+						<button type="button" class="button"><?php esc_html_e( 'Clear filters', 'itc-abilities-mcp' ); ?></button>
+					</div>
+					<p class="description"><?php echo esc_html( sprintf( __( 'Site timezone: %s', 'itc-abilities-mcp' ), wp_timezone_string() ) ); ?></p>
+					<p role="status" data-none="<?php esc_attr_e( 'No activity matches these filters.', 'itc-abilities-mcp' ); ?>" data-range="<?php esc_attr_e( 'Choose an end time at or after the start time.', 'itc-abilities-mcp' ); ?>" data-count="<?php esc_attr_e( 'Matching events: %s', 'itc-abilities-mcp' ); ?>"></p>
+				</div>
 				<div class="itc-mcp-table-wrap">
 					<table class="widefat striped">
 						<thead>
@@ -378,7 +402,7 @@ final class Admin {
 						<tbody>
 							<?php foreach ( $entries as $entry ) : ?>
 								<?php $user = get_userdata( (int) $entry['user'] ); ?>
-								<tr>
+								<tr data-activity-person="<?php echo esc_attr( (string) $entry['user'] ); ?>" data-minute="<?php echo esc_attr( wp_date( 'Y-m-d\TH:i', (int) $entry['time'] ) ); ?>">
 									<td><?php echo esc_html( wp_date( $format, (int) $entry['time'] ) ); ?></td>
 									<td><?php echo esc_html( Activity::label( (string) $entry['ability'] ) ); ?><br><code><?php echo esc_html( (string) $entry['ability'] ); ?></code></td>
 									<td><?php echo esc_html( $user ? $user->display_name : '#' . (int) $entry['user'] ); ?></td>
