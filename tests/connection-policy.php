@@ -212,6 +212,17 @@ namespace {
 	unset( $GLOBALS['abilities']['x/read'] );
 	expect( 1 === count( $GLOBALS['mail'] ), 'Read calls never send an email.' );
 	unset( $GLOBALS['options'][Activity::SETTINGS] );
+	expect( 90 === Activity::settings()['days'], 'The log keeps 90 days by default.' );
+	foreach ( [ [ '30', 30 ], [ 0, 90 ], [ 5000, 90 ], [ 'x', 90 ], [ 3650, 3650 ] ] as [ $input, $expected ] ) {
+		expect( $expected === Activity::days( $input ), 'The number of days stays between 1 and 3650.' );
+	}
+	$GLOBALS['options']['itc_abilities_mcp_activity'] = [
+		[ 'time' => time() - 40 * DAY_IN_SECONDS, 'user' => 7, 'app' => 'a', 'ability' => 'forms/draft', 'outcome' => 'done' ],
+		[ 'time' => time() - DAY_IN_SECONDS, 'user' => 7, 'app' => 'a', 'ability' => 'forms/draft', 'outcome' => 'done' ],
+	];
+	Activity::save_settings( [ 'log' => '1', 'days' => '30' ] );
+	expect( 30 === Activity::settings()['days'] && 1 === count( $GLOBALS['options']['itc_abilities_mcp_activity'] ), 'Shortening the period removes older entries straight away.' );
+	unset( $GLOBALS['options'][Activity::SETTINGS] );
 
 	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = [ 'forms/draft', 'forms/archive', 'forms/publish', 'mcp-adapter/execute-ability' ];
 	$GLOBALS['abilities']['forms/archive'] = new WP_Ability( 'forms/archive', [ 'public' => true ] );

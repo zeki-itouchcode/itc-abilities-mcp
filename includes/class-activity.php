@@ -14,13 +14,14 @@ final class Activity {
 	private const LOG     = 'itc_abilities_mcp_activity';
 	private const SEEN    = 'itc_abilities_mcp_activity_seen';
 	private const MAX     = 1000;
-	private const DAYS    = 90;
+	public const DAYS     = 90;
+	public const MAX_DAYS = 3650;
 
 	public static function register(): void {
 		add_action( 'admin_notices', [ self::class, 'notice' ] );
 	}
 
-	/** @return array{log:bool, notice:bool, email:bool} */
+	/** @return array{log:bool, notice:bool, email:bool, days:int} */
 	public static function settings(): array {
 		$saved = get_option( self::SETTINGS, [] );
 		$saved = is_array( $saved ) ? $saved : [];
@@ -28,7 +29,14 @@ final class Activity {
 			'log'    => (bool) ( $saved['log'] ?? true ),
 			'notice' => (bool) ( $saved['notice'] ?? true ),
 			'email'  => (bool) ( $saved['email'] ?? false ),
+			'days'   => self::days( $saved['days'] ?? self::DAYS ),
 		];
+	}
+
+	/** A number of days between 1 and 3650; anything else becomes the default. */
+	public static function days( mixed $value ): int {
+		$days = is_numeric( $value ) ? (int) $value : 0;
+		return $days >= 1 && $days <= self::MAX_DAYS ? $days : self::DAYS;
 	}
 
 	public static function save_settings( array $input ): void {
@@ -36,9 +44,13 @@ final class Activity {
 		foreach ( [ 'log', 'notice', 'email' ] as $key ) {
 			$settings[ $key ] = ! empty( $input[ $key ] );
 		}
+		$settings['days'] = self::days( $input['days'] ?? self::DAYS );
 		update_option( self::SETTINGS, $settings, false );
 		if ( ! $settings['log'] ) {
 			delete_option( self::LOG );
+		} else {
+			// A shorter period removes older entries straight away.
+			update_option( self::LOG, self::entries(), false );
 		}
 	}
 
@@ -63,7 +75,7 @@ final class Activity {
 	/** @return list<array{time:int, user:int, app:string, ability:string, outcome:string}> Oldest first, within the retention period. */
 	public static function entries(): array {
 		$entries = get_option( self::LOG, [] );
-		$cutoff  = time() - self::DAYS * DAY_IN_SECONDS;
+		$cutoff  = time() - self::settings()['days'] * DAY_IN_SECONDS;
 		return array_values( array_filter( is_array( $entries ) ? $entries : [], static fn ( mixed $entry ): bool => is_array( $entry ) && (int) ( $entry['time'] ?? 0 ) >= $cutoff ) );
 	}
 

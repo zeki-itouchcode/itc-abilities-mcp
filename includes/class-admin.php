@@ -414,7 +414,13 @@ final class Admin {
 				<?php wp_nonce_field( 'itc_mcp_activity' ); ?>
 				<fieldset>
 					<legend class="screen-reader-text"><?php esc_html_e( 'Activity settings', 'itc-abilities-mcp' ); ?></legend>
-					<label><input type="checkbox" name="log" value="1" <?php checked( $settings['log'] ); ?>> <?php esc_html_e( 'Keep a log for 90 days', 'itc-abilities-mcp' ); ?></label>
+					<span class="itc-mcp-actions">
+						<label><input type="checkbox" name="log" value="1" <?php checked( $settings['log'] ); ?>> <?php esc_html_e( 'Keep a log', 'itc-abilities-mcp' ); ?></label>
+						<label for="itc-mcp-log-days"><?php esc_html_e( 'for', 'itc-abilities-mcp' ); ?></label>
+						<input type="number" id="itc-mcp-log-days" name="days" class="small-text" min="1" max="<?php echo esc_attr( (string) Activity::MAX_DAYS ); ?>" step="1" value="<?php echo esc_attr( (string) $settings['days'] ); ?>" aria-describedby="itc-mcp-log-days-help">
+						<span><?php esc_html_e( 'days', 'itc-abilities-mcp' ); ?></span>
+					</span>
+					<p class="description" id="itc-mcp-log-days-help"><?php esc_html_e( 'From 1 to 3650 days. Older entries are removed automatically, also right after you shorten the period.', 'itc-abilities-mcp' ); ?></p>
 					<label><input type="checkbox" name="notice" value="1" <?php checked( $settings['notice'] ); ?>> <?php esc_html_e( 'Show a notice in wp-admin after a change', 'itc-abilities-mcp' ); ?></label>
 					<label><input type="checkbox" name="email" value="1" <?php checked( $settings['email'] ); ?>> <?php esc_html_e( 'Email the site administrator after each change', 'itc-abilities-mcp' ); ?></label>
 				</fieldset>
