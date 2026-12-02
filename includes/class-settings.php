@@ -33,7 +33,7 @@ final class Settings {
 	}
 
 	public static function assets( string $hook ): void {
-		if ( ! in_array( $hook, [ 'settings_page_' . self::PAGE, 'users_page_' . self::ROLES_PAGE, 'users_page_' . self::USER_PAGE ], true ) ) {
+		if ( ! in_array( $hook, [ 'settings_page_' . self::PAGE, 'users_page_' . self::ROLES_PAGE, 'users_page_' . self::USER_PAGE, MediaReviewPage::screen() ], true ) ) {
 			return;
 		}
 		$directory = dirname( __DIR__ );

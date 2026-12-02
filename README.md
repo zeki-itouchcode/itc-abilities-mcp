@@ -80,7 +80,7 @@ Direct support for **Open WebUI with Ollama**, **Microsoft Copilot Studio**, and
 
 ## Review missing alt text
 
-When Media Workspace’s **Connected assistants** integration is enabled, a WordPress administrator can choose **Review missing alt text** during OAuth consent and select a collection. The connection can list matching images from that collection and its subcollections. It has no write access. Open the user’s **MCP access** page to review the scope or revoke the connection.
+Connect your assistant through WordPress sign-in. When Media Workspace’s **Connected assistants** integration is enabled, go to **Media → Assistant review**. Select one of your pending connections and the collection to review, then approve read-only access. The connection can list matching images from that collection and its subcollections. Open the user’s **MCP access** page to review the scope or revoke access.
 
 ## Role defaults and user overrides
 
