@@ -206,7 +206,15 @@ final class Settings {
 						<details class="itc-mcp-card itc-mcp-ability-group" data-group="<?php echo esc_attr( $key ); ?>">
 							<summary><strong><?php echo esc_html( $group['label'] ); ?></strong><span class="itc-mcp-toggle" aria-hidden="true"></span></summary>
 							<?php foreach ( $group['abilities'] as $name => $ability ) : ?>
-								<p><label><input type="checkbox" name="abilities[]" value="<?php echo esc_attr( $name ); ?>" <?php checked( in_array( $name, $allowed, true ) ); ?>> <?php echo esc_html( $ability->get_label() ); ?></label><br><span class="description"><?php echo esc_html( $ability->get_description() ); ?></span></p>
+								<div class="itc-mcp-ability-row">
+									<label><input type="checkbox" name="abilities[]" value="<?php echo esc_attr( $name ); ?>" <?php checked( in_array( $name, $allowed, true ) ); ?>> <?php echo esc_html( $ability->get_label() ); ?></label>
+									<?php if ( '' !== trim( $ability->get_description() ) ) : ?>
+										<details class="itc-mcp-ability-help">
+											<summary><?php esc_html_e( 'Details', 'itc-abilities-mcp' ); ?><span class="screen-reader-text"> — <?php echo esc_html( $ability->get_label() ); ?></span></summary>
+											<p class="description"><?php echo esc_html( $ability->get_description() ); ?></p>
+										</details>
+									<?php endif; ?>
+								</div>
 							<?php endforeach; ?>
 						</details>
 					<?php endforeach; ?>

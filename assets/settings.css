@@ -379,3 +379,36 @@
 }
 .itc-mcp-toggle::after { transform: rotate(90deg); }
 .itc-mcp-ability-group[open] > summary .itc-mcp-toggle::after { display: none; }
+
+.itc-mcp-ability-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: start;
+	column-gap: 12px;
+	border-block-start: 1px solid #dcdcde;
+}
+.itc-mcp-ability-row > label,
+.itc-mcp-ability-help > summary {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 44px;
+	cursor: pointer;
+}
+.itc-mcp-ability-row > label { font-weight: 600; }
+.itc-mcp-ability-row input[type="checkbox"] { flex-shrink: 0; margin: 0; }
+.itc-mcp-ability-help { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+.itc-mcp-ability-row > label { grid-column: 1; grid-row: 1; z-index: 1; }
+.itc-mcp-ability-help { grid-row: 1; }
+.itc-mcp-ability-help > summary {
+	grid-column: 2;
+	justify-self: end;
+	color: #50575e;
+	list-style: none;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.itc-mcp-ability-help > summary::-webkit-details-marker { display: none; }
+.itc-mcp-ability-help > summary:focus-visible { outline: 2px solid var(--wp-admin-theme-color, #2271b1); }
+.itc-mcp-ability-help::details-content { grid-column: 1 / -1; }
+.itc-mcp-ability-help .description { max-width: 72ch; margin: 0 0 12px; overflow-wrap: anywhere; }
