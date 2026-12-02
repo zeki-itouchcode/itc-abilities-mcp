@@ -1,0 +1,17 @@
+{
+  "name": "itouchcode/itc-abilities-mcp",
+  "description": "Browser-authorized MCP connections for WordPress abilities.",
+  "type": "wordpress-plugin",
+  "license": "GPL-3.0-or-later",
+  "require": {
+    "php": ">=8.2",
+    "wp-media/mcp-oauth": "~2.0.0"
+  },
+  "config": {
+    "allow-plugins": false,
+    "sort-packages": true
+  },
+  "scripts": {
+    "test": "@php tests/connection-policy.php"
+  }
+}
