@@ -58,6 +58,7 @@ namespace {
 	function wp_json_encode( mixed $value, int $flags ): string { return json_encode( $value, $flags, 512 ); }
 	function wp_parse_url( string $url, int $component ): mixed { return parse_url( $url, $component ); }
 
+	require dirname( __DIR__ ) . '/includes/class-account-access.php';
 	require dirname( __DIR__ ) . '/includes/class-client-registry.php';
 	require dirname( __DIR__ ) . '/includes/class-connection-policy.php';
 
@@ -125,7 +126,15 @@ namespace {
 	expect( is_wp_error( ConnectionPolicy::check_tool( [ 'ability_name' => 'mcp-adapter/execute-ability' ], $execute, null, $server ) ), 'An adapter helper must not be callable as an ability.' );
 	expect( is_wp_error( ConnectionPolicy::check_tool( [ 'ability_name' => 'media/list' ], 'mcp-adapter-get-ability-info', null, $server ) ), 'One grant cannot inspect a different grant’s ability.' );
 	$GLOBALS['claims']['app_pass_id'] = $other_uuid;
+	ConnectionPolicy::capture_request( null, [], new WP_REST_Request( $route, [ 'authorization' => 'Bearer valid' ] ) );
 	expect( is_wp_error( ConnectionPolicy::check_tool( $draft, $execute, null, $server ) ), 'Connections of one user must have separate abilities.' );
+	$GLOBALS['grants']['itc_abilities_mcp_access_1'] = 'blocked';
+	$blocked_request = new WP_REST_Request( $route, [ 'authorization' => 'Bearer valid' ] );
+	expect( 401 === ConnectionPolicy::capture_request( null, [], $blocked_request )->data['status'], 'A blocked account must lose access even if a credential still exists.' );
+	$GLOBALS['grants']['itc_abilities_mcp_access_1'] = 'new-generation';
+	expect( 401 === ConnectionPolicy::capture_request( null, [], $blocked_request )->data['status'], 'Unblocking must not reactivate an old credential.' );
+	$GLOBALS['grants']['itc_abilities_mcp_access_1_' . $other_uuid] = 'new-generation';
+	expect( null === ConnectionPolicy::capture_request( null, [], $blocked_request ), 'A newly issued credential may authenticate after unblocking.' );
 	unset( $GLOBALS['passwords'][7][$other_uuid] );
 	expect( [] === ConnectionPolicy::filter_catalog( $catalog, [], $discover, null, $server )['abilities'], 'A revoked connection must lose discovery.' );
 	echo "Connection policy checks passed.\n";

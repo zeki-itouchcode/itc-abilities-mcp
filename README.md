@@ -83,6 +83,8 @@ The connector exposes the adapter's discover, inspect, and execute tools. Discov
 
 Use **Revoke connection** on the settings page to end access. The OAuth dependency uses an internally generated WordPress Application Password record as its revocation handle. The password itself is discarded and users never paste one into the client. A disabled ability is removed from discovery and blocked at execution, even if it is still in a saved grant.
 
+To block a WordPress user on this site, go to **Settings → ITC Abilities MCP**, enter their user ID, select **Show connections**, and click **Block MCP access**. Existing access and refresh tokens stop working. The user can still sign in to WordPress. **Unblock MCP access** allows a fresh connection, which starts with no approved abilities.
+
 The OAuth layer reserves its own discovery, authorization, and MCP routes. Run one owner of those routes on a site. Other REST and MCP endpoints keep their existing permissions. This plugin selects MCP tool abilities only. A client that requires dynamic registration cannot connect with this build.
 
 ## Development

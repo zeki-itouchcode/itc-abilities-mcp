@@ -15,7 +15,7 @@ final class ConnectionPolicy {
 	public const SERVER = 'mcp-oauth-server';
 	public const ENABLED = 'itc_abilities_mcp_enabled';
 
-	private static string $authorization = '';
+	private static ?array $claims = null;
 
 	public static function boot(): void {
 		if ( ! get_option( self::ENABLED ) || ! is_ssl() || ! self::dependencies_available() ) {
@@ -27,6 +27,8 @@ final class ConnectionPolicy {
 		add_filter( 'mcp_adapter_pre_tool_call', [ self::class, 'check_tool' ], PHP_INT_MAX, 4 );
 		add_filter( 'mcp_adapter_tool_call_result', [ self::class, 'filter_catalog' ], PHP_INT_MAX, 5 );
 		ClientRegistry::register();
+		require_once __DIR__ . '/class-oauth-access-guard.php';
+		( new OAuthAccessGuard() )->register();
 		add_filter( 'itc_forms_mcp_abilities_public', [ self::class, 'forms_exposure' ] );
 		Bootstrap::instance();
 	}
@@ -66,7 +68,13 @@ final class ConnectionPolicy {
 		if ( '/mcp/' . self::SERVER !== $request->get_route() ) {
 			return $response;
 		}
-		self::$authorization = (string) $request->get_header( 'authorization' );
+		$bearer       = (string) $request->get_header( 'authorization' );
+		self::$claims = str_starts_with( $bearer, 'Bearer ' ) ? JWT::decode( substr( $bearer, 7 ), SecretManager::get_secret() ) : null;
+		$claims       = self::$claims;
+		if ( home_url() === ( $claims['iss'] ?? '' ) && self::endpoint() === ( $claims['aud'] ?? '' )
+			&& ! AccountAccess::allows_session( (int) ( $claims['sub'] ?? 0 ), (string) ( $claims['app_pass_id'] ?? '' ) ) ) {
+			return new WP_Error( 'itc_abilities_mcp_access_revoked', __( 'This MCP connection has been revoked.', 'itc-abilities-mcp' ), [ 'status' => 401 ] );
+		}
 		$origin = $request->get_header( 'origin' );
 		if ( $origin && untrailingslashit( $origin ) !== untrailingslashit( home_url() ) ) {
 			return new WP_Error( 'itc_abilities_mcp_origin', __( 'This browser origin is not allowed.', 'itc-abilities-mcp' ), [ 'status' => 403 ] );
@@ -85,7 +93,7 @@ final class ConnectionPolicy {
 
 	public static function connection( int $user_id, string $uuid ): ?array {
 		$item = WP_Application_Passwords::get_user_application_password( $user_id, $uuid );
-		if ( ! is_array( $item ) || ! ClientRegistry::includes( (string) ( $item['app_id'] ?? '' ) ) ) {
+		if ( ! is_array( $item ) || ! ClientRegistry::includes( (string) ( $item['app_id'] ?? '' ) ) || ! AccountAccess::allows_session( $user_id, $uuid ) ) {
 			return null;
 		}
 		return $item;
@@ -97,14 +105,7 @@ final class ConnectionPolicy {
 	}
 
 	private static function allowed_abilities(): array {
-		$bearer = self::$authorization;
-		if ( ! str_starts_with( $bearer, 'Bearer ' ) ) {
-			return [];
-		}
-
-		// The transport has already authenticated the request and set the WordPress user.
-		// Decode again to identify the grant. An identity from headers alone is never trusted.
-		$claims  = JWT::decode( substr( $bearer, 7 ), SecretManager::get_secret() );
+		$claims = self::$claims;
 		$user_id = get_current_user_id();
 		$uuid    = $claims['app_pass_id'] ?? '';
 		if ( ! is_string( $uuid ) || ! wp_is_uuid( $uuid ) || 0 === $user_id
