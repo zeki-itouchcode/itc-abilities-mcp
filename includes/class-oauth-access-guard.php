@@ -53,7 +53,7 @@ final class OAuthAccessGuard {
 		}
 		if ( str_starts_with( $source, '%1$s is requesting access to the MCP tools of %2$s on your behalf.' ) ) {
 			/* translators: 1: app name, 2: WordPress site name. */
-			return __( 'Connect %1$s to %2$s. This connection starts with zero abilities. A WordPress administrator must approve each ability before the app can use it.', 'itc-abilities-mcp' );
+			return __( 'Connect %1$s to %2$s. This app can use the abilities your WordPress administrator assigned to your account.', 'itc-abilities-mcp' );
 		}
 		return $translated;
 	}

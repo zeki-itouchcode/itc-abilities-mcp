@@ -16,8 +16,8 @@ ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins
 1. Install the plugin ZIP and the WordPress MCP Adapter. For a source checkout, first run `composer install --no-dev --no-plugins --no-scripts`.
 2. Open **Settings → ITC Abilities MCP**, open **Connection setup**, enable browser connections, and copy the MCP URL. It normally ends in `/wp-json/mcp/mcp-oauth-server`.
 3. Configure your client with the URL. Sign in to your AI client using its normal subscription login.
-4. Sign in as a dedicated WordPress user and approve the connection in WordPress. Use the minimum capabilities needed for the abilities you want.
-5. In **Users**, an administrator opens **MCP access** for the user and approves the connection. Each new connection starts with an empty ability list. Reconnect or rediscover abilities in the client if needed.
+4. In WordPress, an administrator assigns abilities in **Users → MCP role access** or on the user’s **MCP access** page. Use the minimum WordPress capabilities needed.
+5. Sign in to WordPress from the client and confirm the connection. WordPress applies the assigned abilities immediately. Ask the assistant “What can I do on this WordPress site?” to see the list. The client decides how to present discovery results.
 
 ### Codex CLI
 
@@ -80,23 +80,25 @@ Direct support for **Open WebUI with Ollama**, **Microsoft Copilot Studio**, and
 
 ## Review missing alt text
 
-Connect your assistant through WordPress sign-in. When Media Workspace’s **Connected assistants** integration is enabled, go to **Media → Assistant review**. Select one of your pending connections and the collection to review, then approve read-only access. The connection can list matching images from that collection and its subcollections. Open the user’s **MCP access** page to review the scope or revoke access.
+Connect your assistant through WordPress sign-in. When Media Workspace’s **Connected assistants** integration is enabled, go to **Media → Assistant review**. Select a connection that follows your user policy, choose a collection, and limit the connection to that review. The user policy must already include the ability to find images missing alt text. The connection can list matching images from that collection and its subcollections. Open the user’s **MCP access** page to review the scope or revoke access.
 
 ## Role defaults and user overrides
 
 In **Users → MCP role access**, select a WordPress role and choose its default abilities. Users with more than one role inherit the combined set. From a user’s **MCP access** page, you can replace that set with a user override, including an empty override.
 
-Connections stay empty until approved. When approving one, choose **Follow user policy** to use the current role defaults or override. Changes to that policy apply immediately. **Choose abilities for this connection** saves a separate grant. Existing custom grants keep their selections.
+Connections follow the current user policy automatically. Changes apply on the next request, including requests from existing connections. Use **Restrict this connection** to allow only a subset for a particular connection. Site administrators manage access, including for their own accounts. Connections have no abilities until a role or user policy assigns them.
+
+Existing custom and collection grants are retained as restrictions. A previously granted ability requires a matching role default or user override after upgrading.
 
 ## Permissions and revocation
 
-The connector exposes the adapter's discover, inspect, and execute tools. Discovery and execution are limited to the grant for each OAuth connection. The provider's MCP exposure flag and WordPress ability permission callback still apply. The adapter's own helper abilities cannot be granted as nested tools.
+The connector exposes the adapter's discover, inspect, and execute tools. Discovery and execution are limited to the user policy and any restriction on the OAuth connection. The provider's MCP exposure flag and WordPress ability permission callback still apply. The adapter's own helper abilities cannot be granted as nested tools.
 
 Use **Revoke connection** on the settings page to end access. The OAuth dependency uses an internally generated WordPress Application Password record as its revocation handle. The password itself is discarded and users never paste one into the client. A disabled ability is removed from discovery and blocked at execution, even if it is still in a saved grant.
 
-To block a WordPress user on this site, go to **Users**, open **MCP access** for the user, and click **Block MCP access**. Existing access and refresh tokens stop working. The user can still sign in to WordPress. **Unblock MCP access** allows a fresh connection, which starts with no approved abilities.
+To block a WordPress user on this site, go to **Users**, open **MCP access** for the user, and click **Block MCP access**. Existing access and refresh tokens stop working. The user can still sign in to WordPress. **Unblock MCP access** allows a fresh connection under the current user policy.
 
-**Revoke all connections** in Connection setup ends existing sessions on this site and requires fresh approval. Turning off browser connections pauses access, and turning it back on resumes connections that were still valid.
+**Revoke all connections** in Connection setup ends existing sessions on this site and requires users to connect again. Turning off browser connections pauses access, and turning it back on resumes connections that were still valid.
 
 The OAuth layer reserves its own discovery, authorization, and MCP routes. Run one owner of those routes on a site. Other REST and MCP endpoints keep their existing permissions. This plugin selects MCP tool abilities only. A client that requires dynamic registration cannot connect with this build.
 

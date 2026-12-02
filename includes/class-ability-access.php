@@ -54,24 +54,27 @@ final class AbilityAccess {
 
 	public static function connection_mode( int $user_id, string $uuid ): string {
 		$grant = get_user_meta( $user_id, ConnectionPolicy::grant_key( $uuid ), true );
-		if ( self::FOLLOW_POLICY === $grant ) {
-			return self::FOLLOW_POLICY;
-		}
 		if ( null !== MediaReview::collection_id( $grant ) ) {
 			return 'media-review';
 		}
-		return is_array( $grant ) && $grant ? 'custom' : 'pending';
+		return self::follows_policy( $grant ) ? self::FOLLOW_POLICY : 'custom';
 	}
 
 	public static function connection_abilities( int $user_id, string $uuid ): array {
 		$grant = get_user_meta( $user_id, ConnectionPolicy::grant_key( $uuid ), true );
-		if ( self::FOLLOW_POLICY === $grant ) {
-			return self::user_policy( $user_id );
+		$policy = self::user_policy( $user_id );
+		if ( self::follows_policy( $grant ) ) {
+			return $policy;
 		}
 		$collection = MediaReview::collection_id( $grant );
 		if ( null !== $collection ) {
-			return MediaReview::term( $collection ) && MediaReview::available() ? [ MediaReview::ABILITY ] : [];
+			return in_array( MediaReview::ABILITY, $policy, true ) && MediaReview::term( $collection ) && MediaReview::available()
+				? [ MediaReview::ABILITY ] : [];
 		}
-		return is_array( $grant ) ? self::eligible_names( $grant ) : [];
+		return is_array( $grant ) ? array_values( array_filter( $policy, static fn ( string $name ): bool => in_array( $name, $grant, true ) ) ) : [];
+	}
+
+	private static function follows_policy( mixed $grant ): bool {
+		return in_array( $grant, [ null, '', self::FOLLOW_POLICY ], true );
 	}
 }

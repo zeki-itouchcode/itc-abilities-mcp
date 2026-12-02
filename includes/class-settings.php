@@ -106,7 +106,7 @@ final class Settings {
 					<input type="hidden" name="action" value="itc_abilities_mcp_revoke_all">
 					<?php wp_nonce_field( 'itc_abilities_mcp_revoke_all' ); ?>
 					<p><label><input type="checkbox" name="confirm" value="1" required>
-						<?php esc_html_e( 'End all MCP connections on this site. Users will need to connect again and obtain fresh approval.', 'itc-abilities-mcp' ); ?>
+						<?php esc_html_e( 'End all MCP connections on this site. Users will need to connect again.', 'itc-abilities-mcp' ); ?>
 					</label></p>
 					<?php submit_button( __( 'Revoke all connections', 'itc-abilities-mcp' ), 'delete', 'submit', false ); ?>
 				</form>
@@ -157,8 +157,8 @@ final class Settings {
 		} else {
 			$connections = self::connections( $user_id );
 			if ( $connections ) {
-				$pending = array_filter( $connections, static fn ( array $connection ): bool => 'pending' === AbilityAccess::connection_mode( $user_id, $connection['uuid'] ) );
-				$status  = $pending ? __( 'Awaiting approval', 'itc-abilities-mcp' ) : __( 'Connected', 'itc-abilities-mcp' );
+				$active = array_filter( $connections, static fn ( array $connection ): bool => (bool) AbilityAccess::connection_abilities( $user_id, $connection['uuid'] ) );
+				$status = $active ? __( 'Connected', 'itc-abilities-mcp' ) : __( 'No abilities available', 'itc-abilities-mcp' );
 			}
 		}
 		return '<a href="' . esc_url( self::user_url( $user_id ) ) . '">' . esc_html( $status ) . '</a>';
@@ -215,7 +215,7 @@ final class Settings {
 				<h2><?php esc_html_e( 'User policy', 'itc-abilities-mcp' ); ?></h2>
 				<a href="<?php echo esc_url( self::role_url() ); ?>"><?php esc_html_e( 'Role defaults', 'itc-abilities-mcp' ); ?></a>
 			</header>
-			<p><?php esc_html_e( 'Connections approved to follow this policy update when you change it. Custom connection grants are managed separately.', 'itc-abilities-mcp' ); ?></p>
+			<p><?php esc_html_e( 'This policy applies as soon as the user connects. Connection restrictions can limit which of these abilities a client can use.', 'itc-abilities-mcp' ); ?></p>
 			<p><strong><?php echo null === $override ? esc_html__( 'Using role defaults', 'itc-abilities-mcp' ) : esc_html__( 'Using a user override', 'itc-abilities-mcp' ); ?></strong> · <?php echo esc_html( self::ability_count( count( $effective ) ) ); ?>
 				<?php if ( $role_labels ) : ?> · <?php echo esc_html( implode( ', ', $role_labels ) ); ?><?php endif; ?>
 			</p>
@@ -237,7 +237,7 @@ final class Settings {
 					<label><input name="policy" type="radio" value="override" <?php checked( null !== $override ); ?>> <?php esc_html_e( 'Choose abilities for this user', 'itc-abilities-mcp' ); ?></label>
 				</fieldset>
 				<div class="itc-mcp-custom-picks">
-					<p class="description"><?php esc_html_e( 'An empty override gives policy-based connections no abilities.', 'itc-abilities-mcp' ); ?></p>
+					<p class="description"><?php esc_html_e( 'An empty override removes access to all abilities for this user.', 'itc-abilities-mcp' ); ?></p>
 					<?php self::render_ability_picker( $effective ); ?>
 				</div>
 				<?php submit_button( __( 'Save user policy', 'itc-abilities-mcp' ), 'primary', 'submit', false ); ?>
@@ -256,7 +256,7 @@ final class Settings {
 		<div class="wrap itc-mcp-admin">
 			<p><a href="<?php echo esc_url( admin_url( 'users.php' ) ); ?>"><?php esc_html_e( 'Back to Users', 'itc-abilities-mcp' ); ?></a></p>
 			<h1><?php esc_html_e( 'MCP role access', 'itc-abilities-mcp' ); ?></h1>
-			<p><?php esc_html_e( 'Set the default abilities for each WordPress role. A user with several roles inherits the combined set. An administrator still approves each connection.', 'itc-abilities-mcp' ); ?></p>
+			<p><?php esc_html_e( 'Set the default abilities for each WordPress role. A user with several roles inherits the combined set. These defaults apply as soon as the user connects.', 'itc-abilities-mcp' ); ?></p>
 			<?php self::saved_notice(); ?>
 			<section class="itc-mcp-card">
 				<h2><?php esc_html_e( 'Role defaults', 'itc-abilities-mcp' ); ?></h2>
@@ -351,7 +351,7 @@ final class Settings {
 			<p id="itc-mcp-account-help">
 				<?php
 				if ( $blocked ) {
-					esc_html_e( 'MCP access is blocked for this user. Unblocking allows a new connection that needs fresh approval.', 'itc-abilities-mcp' );
+					esc_html_e( 'MCP access is blocked for this user. Unblocking allows the user to connect again with their current policy.', 'itc-abilities-mcp' );
 				} else {
 					esc_html_e( 'Blocking ends this user’s MCP connections on this site and prevents new ones. The user can still sign in to WordPress.', 'itc-abilities-mcp' );
 				}
@@ -399,17 +399,18 @@ final class Settings {
 			return;
 		}
 
+		$policy = AbilityAccess::user_policy( $user_id );
 		foreach ( $connections as $item ) {
 			$uuid    = $item['uuid'];
 			$allowed = AbilityAccess::connection_abilities( $user_id, $uuid );
 			$mode = AbilityAccess::connection_mode( $user_id, $uuid );
 			?>
-			<details class="itc-mcp-connection" <?php echo 'pending' === $mode && 1 === count( $connections ) ? 'open' : ''; ?>>
+			<details class="itc-mcp-connection" <?php echo 1 === count( $connections ) ? 'open' : ''; ?>>
 			<summary>
 				<span class="itc-mcp-summary-name"><strong><?php echo esc_html( $item['name'] ); ?></strong>
 					<span class="description"><?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $item['created'] ) . ' · ' . substr( $uuid, 0, 8 ) ); ?></span>
 				</span>
-				<span class="itc-mcp-badge"><?php echo esc_html( 'pending' === $mode ? __( 'Awaiting approval', 'itc-abilities-mcp' ) : self::ability_count( count( $allowed ) ) ); ?></span>
+				<span class="itc-mcp-badge"><?php echo esc_html( self::ability_count( count( $allowed ) ) ); ?></span>
 			</summary>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="itc_abilities_mcp_save">
@@ -424,35 +425,18 @@ final class Settings {
 						<label for="itc-task-prompt-<?php echo esc_attr( $uuid ); ?>"><?php esc_html_e( 'Prompt for your assistant', 'itc-abilities-mcp' ); ?></label>
 						<input type="text" class="large-text" readonly id="itc-task-prompt-<?php echo esc_attr( $uuid ); ?>" value="<?php echo esc_attr( sprintf( __( 'Find editable images missing alt text in the %s collection. List the results for review.', 'itc-abilities-mcp' ), $collection->name ) ); ?>">
 					<?php else : ?>
-						<p><?php esc_html_e( 'This task is unavailable because its ability or collection is missing.', 'itc-abilities-mcp' ); ?></p>
+						<p><?php esc_html_e( 'This task needs a current user policy that includes its ability and an available collection.', 'itc-abilities-mcp' ); ?></p>
 					<?php endif; ?>
 				<?php else : ?>
 				<fieldset class="itc-mcp-choices">
 					<legend><?php esc_html_e( 'Permission source', 'itc-abilities-mcp' ); ?></legend>
 					<label><input type="radio" name="connection_policy" value="user-policy" <?php checked( 'custom' !== $mode ); ?>> <?php esc_html_e( 'Follow user policy', 'itc-abilities-mcp' ); ?></label>
-					<label><input type="radio" name="connection_policy" value="custom" <?php checked( 'custom' === $mode ); ?>> <?php esc_html_e( 'Choose abilities for this connection', 'itc-abilities-mcp' ); ?></label>
+					<label><input type="radio" name="connection_policy" value="custom" <?php checked( 'custom' === $mode ); ?>> <?php esc_html_e( 'Restrict this connection', 'itc-abilities-mcp' ); ?></label>
 				</fieldset>
-				<div class="itc-mcp-custom-picks"><?php self::render_ability_picker( $allowed ); ?></div>
-				<p class="description itc-mcp-effective"><?php echo esc_html( self::ability_count( count( AbilityAccess::user_policy( $user_id ) ) ) ); ?> · <?php esc_html_e( 'Current user policy', 'itc-abilities-mcp' ); ?></p>
+				<div class="itc-mcp-custom-picks"><?php self::render_ability_picker( $allowed, $policy ); ?></div>
+				<p class="description itc-mcp-effective"><?php echo esc_html( self::ability_count( count( $policy ) ) ); ?> · <?php esc_html_e( 'Current user policy', 'itc-abilities-mcp' ); ?></p>
 
-				<?php submit_button( 'pending' === $mode ? __( 'Approve connection', 'itc-abilities-mcp' ) : __( 'Save connection access', 'itc-abilities-mcp' ), 'primary', 'save', false ); ?>
-				<?php
-				$sources = array_filter( $connections, static fn ( array $source ): bool => $source['uuid'] !== $uuid
-					&& $source['app_id'] === $item['app_id'] && null === AbilityAccess::collection_scope( $user_id, $source['uuid'] )
-					&& AbilityAccess::connection_abilities( $user_id, $source['uuid'] ) );
-				if ( ! $allowed && $sources ) :
-					?>
-					<p>
-						<label for="itc-copy-<?php echo esc_attr( $uuid ); ?>"><?php esc_html_e( 'Copy approved abilities from', 'itc-abilities-mcp' ); ?></label>
-						<select id="itc-copy-<?php echo esc_attr( $uuid ); ?>" name="copy_from">
-							<option value=""><?php esc_html_e( 'Choose a previous connection', 'itc-abilities-mcp' ); ?></option>
-							<?php foreach ( $sources as $source ) : ?>
-								<option value="<?php echo esc_attr( $source['uuid'] ); ?>"><?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $source['created'] ) . ' · ' . substr( $source['uuid'], 0, 8 ) ); ?></option>
-							<?php endforeach; ?>
-						</select>
-						<?php submit_button( __( 'Copy and approve', 'itc-abilities-mcp' ), 'secondary', 'copy_grant', false ); ?>
-					</p>
-				<?php endif; ?>
+				<?php submit_button( __( 'Save connection access', 'itc-abilities-mcp' ), 'primary', 'save', false ); ?>
 				<?php endif; ?>
 				<p><label><input type="checkbox" name="confirm_revoke" value="1"> <?php esc_html_e( 'Confirm that this connection should be revoked.', 'itc-abilities-mcp' ); ?></label></p>
 				<?php submit_button( __( 'Revoke connection', 'itc-abilities-mcp' ), 'delete', 'revoke', false ); ?>
@@ -462,8 +446,15 @@ final class Settings {
 		}
 	}
 
-	private static function render_ability_picker( array $allowed ): void {
+	private static function render_ability_picker( array $allowed, ?array $available = null ): void {
 		$abilities = function_exists( 'wp_get_abilities' ) ? array_filter( wp_get_abilities(), [ ConnectionPolicy::class, 'eligible' ] ) : [];
+		if ( null !== $available ) {
+			$abilities = array_intersect_key( $abilities, array_fill_keys( $available, true ) );
+		}
+		if ( ! $abilities ) {
+			echo '<p class="description">' . esc_html__( 'No abilities to choose from.', 'itc-abilities-mcp' ) . '</p>';
+			return;
+		}
 		ksort( $abilities );
 		$groups = [];
 		foreach ( $abilities as $name => $ability ) {
@@ -527,23 +518,15 @@ final class Settings {
 				}
 			} else {
 				if ( null !== AbilityAccess::collection_scope( $user_id, $uuid ) ) {
-					wp_die( esc_html__( 'This connection is limited to an approved media collection. Revoke it to approve a different task.', 'itc-abilities-mcp' ), '', [ 'response' => 400 ] );
-				}
-				if ( isset( $_POST['copy_grant'] ) ) {
-					$source = isset( $_POST['copy_from'] ) && is_string( $_POST['copy_from'] ) ? wp_unslash( $_POST['copy_from'] ) : '';
-					$original = wp_is_uuid( $source ) && $source !== $uuid ? ConnectionPolicy::connection( $user_id, $source ) : null;
-					$target = ConnectionPolicy::connection( $user_id, $uuid );
-					if ( ! $original || ! $target || $original['app_id'] !== $target['app_id'] || null !== AbilityAccess::collection_scope( $user_id, $source ) || AbilityAccess::connection_abilities( $user_id, $uuid ) ) {
-						wp_die( esc_html__( 'Choose another connection for this user and client.', 'itc-abilities-mcp' ), '', [ 'response' => 400, 'back_link' => true ] );
-					}
-					update_user_meta( $user_id, ConnectionPolicy::grant_key( $uuid ), array_values( AbilityAccess::connection_abilities( $user_id, $source ) ) );
-					self::redirect_to_account( $user_id );
+					wp_die( esc_html__( 'This connection is limited to a media collection. Revoke it to set up a different review.', 'itc-abilities-mcp' ), '', [ 'response' => 400 ] );
 				}
 				$policy = $_POST['connection_policy'] ?? 'custom';
 				if ( ! in_array( $policy, [ 'custom', AbilityAccess::FOLLOW_POLICY ], true ) ) {
 					wp_die( esc_html__( 'Choose a valid permission source.', 'itc-abilities-mcp' ), '', [ 'response' => 400 ] );
 				}
-				$grant = AbilityAccess::FOLLOW_POLICY === $policy ? AbilityAccess::FOLLOW_POLICY : self::submitted_abilities();
+				$grant = AbilityAccess::FOLLOW_POLICY === $policy
+					? AbilityAccess::FOLLOW_POLICY
+					: array_values( array_intersect( self::submitted_abilities(), AbilityAccess::user_policy( $user_id ) ) );
 				update_user_meta( $user_id, ConnectionPolicy::grant_key( $uuid ), $grant );
 			}
 		}

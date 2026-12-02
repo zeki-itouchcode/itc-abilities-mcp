@@ -144,13 +144,19 @@ namespace {
 	expect( is_wp_error( ConnectionPolicy::capture_request( null, [], new WP_REST_Request( $route, [ 'origin' => 'https://outside.example' ] ) ) ), 'Cross-origin browser requests must fail.' );
 	ConnectionPolicy::capture_request( null, [], new WP_REST_Request( $route, [ 'authorization' => 'Bearer valid' ] ) );
 	expect( is_wp_error( ConnectionPolicy::check_tool( $draft, $execute, null, $server ) ), 'A new connection must have no grants.' );
-	expect( [] === ConnectionPolicy::filter_catalog( $catalog, [], $discover, null, $server )['abilities'], 'A new catalog must be empty.' );
+	$empty = ConnectionPolicy::filter_catalog( $catalog, [], $discover, null, $server );
+	expect( [] === $empty['abilities'] && str_contains( $empty['message'], 'Ask your WordPress administrator' ), 'An unconfigured role must have an empty catalog with next steps.' );
 
 	$GLOBALS['options'][AbilityAccess::role_key( 'editor' )] = [ 'forms/draft', 'forms/publish' ];
 	$GLOBALS['options'][AbilityAccess::role_key( 'author' )] = [ 'media/list' ];
-	expect( is_wp_error( ConnectionPolicy::check_tool( $draft, $execute, null, $server ) ), 'Role defaults must not approve a new connection.' );
+	expect( $draft === ConnectionPolicy::check_tool( $draft, $execute, null, $server ), 'A new connection automatically uses role defaults.' );
+	$available = ConnectionPolicy::filter_catalog( $catalog, [], $discover, null, $server );
+	expect( [ 'forms/draft', 'media/list' ] === array_column( $available['abilities'], 'name' ), 'Discovery exposes only eligible role abilities.' );
+	expect( str_contains( $available['message'], 'forms/draft, media/list' ) && ! str_contains( $available['message'], 'forms/publish' ), 'The summary names only available abilities.' );
+	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = [];
+	expect( [] === AbilityAccess::connection_abilities( 7, $uuid ), 'An explicit empty connection restriction must not fall back to role grants.' );
 	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = AbilityAccess::FOLLOW_POLICY;
-	expect( [ 'forms/draft', 'media/list' ] === AbilityAccess::connection_abilities( 7, $uuid ), 'An approved policy connection combines eligible role defaults.' );
+	expect( [ 'forms/draft', 'media/list' ] === AbilityAccess::connection_abilities( 7, $uuid ), 'An existing follow-policy connection combines eligible role defaults.' );
 	$GLOBALS['grants'][AbilityAccess::override_key()] = [ 'media/list' ];
 	expect( is_wp_error( ConnectionPolicy::check_tool( $draft, $execute, null, $server ) ), 'A user override replaces the role policy.' );
 	$GLOBALS['grants'][AbilityAccess::override_key()] = [];
@@ -161,13 +167,17 @@ namespace {
 	$GLOBALS['abilities'][MediaReview::ABILITY] = new WP_Ability( MediaReview::ABILITY, [ 'public' => true, 'annotations' => [ 'readonly' => true ] ] );
 	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = MediaReview::grant( 11 );
 	$review = [ 'ability_name' => MediaReview::ABILITY ];
+	expect( is_wp_error( ConnectionPolicy::check_tool( $review, $execute, null, $server ) ), 'A collection scope cannot grant an ability outside the user policy.' );
+	$GLOBALS['options'][AbilityAccess::role_key( 'editor' )][] = MediaReview::ABILITY;
 	expect( [ 'collection_id' => 11 ] === ConnectionPolicy::check_tool( $review, $execute, null, $server )['parameters'], 'A scoped call uses its approved collection when the app omits the ID.' );
 	expect( is_wp_error( ConnectionPolicy::check_tool( $review + [ 'parameters' => [ 'collection_id' => 14 ] ], $execute, null, $server ) ), 'Other collections must be denied.' );
 	expect( is_wp_error( ConnectionPolicy::check_tool( $draft, $execute, null, $server ) ), 'A media task cannot call another ability.' );
 	$results = ConnectionPolicy::filter_catalog( [ 'items' => [ [ 'id' => 11 ], [ 'id' => 12 ], [ 'id' => 14 ] ], 'next_cursor' => 'scope-test' ], $review, $execute, null, $server );
 	expect( [ 'items' => [ [ 'id' => 11 ], [ 'id' => 12 ] ], 'next_cursor' => '' ] === $results, 'Stale results must not expose out-of-scope images or their cursor.' );
 
-	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = [ 'forms/draft', 'forms/publish', 'mcp-adapter/execute-ability' ];
+	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = [ 'forms/draft', 'forms/archive', 'forms/publish', 'mcp-adapter/execute-ability' ];
+	$GLOBALS['abilities']['forms/archive'] = new WP_Ability( 'forms/archive', [ 'public' => true ] );
+	expect( [ 'forms/draft' ] === AbilityAccess::connection_abilities( 7, $uuid ), 'A custom restriction must intersect the current user policy.' );
 	$GLOBALS['grants'][ConnectionPolicy::grant_key( $other_uuid )] = [ 'media/list' ];
 	expect( $draft === ConnectionPolicy::check_tool( $draft, $execute, null, $server ), 'Explicitly approved eligible ability should pass the connection policy.' );
 	expect( is_wp_error( ConnectionPolicy::check_tool( [ 'ability_name' => 'forms/publish' ], $execute, null, $server ) ), 'Ability-owner opt-outs must remain effective.' );

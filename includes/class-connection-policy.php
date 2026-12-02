@@ -127,7 +127,7 @@ final class ConnectionPolicy {
 			$scope = self::collection_scope();
 			return null !== $scope && 'mcp-adapter-execute-ability' === $tool ? MediaReview::scope_arguments( $args, $scope ) : $args;
 		}
-		return new WP_Error( 'itc_abilities_mcp_denied', __( 'This ability is not approved for this connection.', 'itc-abilities-mcp' ) );
+		return new WP_Error( 'itc_abilities_mcp_denied', __( 'This ability is unavailable to this connection.', 'itc-abilities-mcp' ) );
 	}
 
 	private static function collection_scope(): ?int {
@@ -148,20 +148,27 @@ final class ConnectionPolicy {
 		}
 
 		$allowed = self::allowed_abilities();
-		if ( ! $allowed ) {
-			$result['message'] = __( 'Ask a WordPress administrator to approve abilities for this connection.', 'itc-abilities-mcp' );
-		} elseif ( null !== $scope ) {
-			/* translators: %s: the approved Media Workspace collection name. */
-			$result['message'] = sprintf( __( 'Review images missing alt text in %s. This connection has read-only access to that collection and its subcollections.', 'itc-abilities-mcp' ), MediaReview::term( $scope )->name );
-		}
 		$result['abilities'] = array_values( array_filter(
 			$result['abilities'] ?? [],
-			static function ( array $row ) use ( $allowed ): bool {
-				$name = $row['name'] ?? '';
-				$ability = in_array( $name, $allowed, true ) ? wp_get_ability( $name ) : null;
-				return $ability && self::eligible( $ability );
-			}
+			static fn ( array $row ): bool => in_array( $row['name'] ?? '', $allowed, true )
 		) );
+		$result['message'] = self::discovery_message( $allowed, $result['abilities'], $scope );
 		return $result;
+	}
+
+	private static function discovery_message( array $allowed, array $visible, ?int $scope ): string {
+		if ( ! $allowed ) {
+			return __( 'No WordPress abilities are available to this connection. Ask your WordPress administrator to check your MCP access.', 'itc-abilities-mcp' );
+		}
+		if ( ! $visible ) {
+			return __( 'WordPress returned no abilities for this connection.', 'itc-abilities-mcp' );
+		}
+		if ( null !== $scope && ( $collection = MediaReview::term( $scope ) ) ) {
+			/* translators: %s: Media Workspace collection name. */
+			return sprintf( __( 'Review images missing alt text in %s. This connection has read-only access to that collection and its subcollections.', 'itc-abilities-mcp' ), $collection->name );
+		}
+		$labels = array_map( static fn ( array $row ): string => $row['label'] ?? $row['name'], $visible );
+		/* translators: %s: comma-separated WordPress ability labels. */
+		return sprintf( __( 'WordPress abilities available through this connection: %s. WordPress permissions still apply to each request.', 'itc-abilities-mcp' ), implode( ', ', $labels ) );
 	}
 }

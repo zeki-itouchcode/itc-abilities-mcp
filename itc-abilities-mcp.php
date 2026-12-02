@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ITC Abilities MCP
  * Description: Connect assistants to selected WordPress abilities through browser approval.
- * Version: 0.1.0-beta.5
+ * Version: 0.1.0-beta.6
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Requires Plugins: mcp-adapter
