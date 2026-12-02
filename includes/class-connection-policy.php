@@ -33,27 +33,7 @@ final class ConnectionPolicy {
 		ClientRegistry::register();
 		require_once __DIR__ . '/class-oauth-access-guard.php';
 		( new OAuthAccessGuard() )->register();
-		add_filter( 'itc_forms_mcp_abilities_public', [ self::class, 'forms_exposure' ] );
 		Bootstrap::instance();
-	}
-
-	/** Expose Forms to this connector's catalog and admin screen only. */
-	public static function forms_exposure( bool $enabled ): bool {
-		if ( $enabled || ( is_admin() && current_user_can( 'manage_options' ) ) ) {
-			return true;
-		}
-		$uri = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
-		$endpoint = self::endpoint();
-		if ( wp_parse_url( $uri, PHP_URL_PATH ) !== wp_parse_url( $endpoint, PHP_URL_PATH ) ) {
-			return false;
-		}
-		$query = wp_parse_url( $endpoint, PHP_URL_QUERY );
-		if ( ! $query ) {
-			return true;
-		}
-		// Plain permalinks carry the REST route in the query, so the path alone is insufficient.
-		parse_str( (string) wp_parse_url( $uri, PHP_URL_QUERY ), $actual );
-		return ( $actual['rest_route'] ?? '' ) === '/mcp/' . self::SERVER;
 	}
 
 	public static function endpoint(): string {
@@ -124,26 +104,56 @@ final class ConnectionPolicy {
 		$name    = $args['ability_name'] ?? null;
 		$ability = is_string( $name ) && in_array( $name, self::allowed_abilities(), true ) ? wp_get_ability( $name ) : null;
 		if ( in_array( $tool, [ 'mcp-adapter-get-ability-info', 'mcp-adapter-execute-ability' ], true ) && $ability && self::eligible( $ability ) ) {
-			$scope = self::collection_scope();
-			return null !== $scope && 'mcp-adapter-execute-ability' === $tool ? MediaReview::scope_arguments( $args, $scope ) : $args;
+			if ( 'mcp-adapter-execute-ability' !== $tool ) {
+				return $args;
+			}
+			/**
+			 * Lets a provider limit what one connection may do with its ability,
+			 * for example to one collection. Return a WP_Error to deny the call.
+			 *
+			 * @param array  $args    Tool arguments, with the ability input in `parameters`.
+			 * @param string $name    Ability name.
+			 * @param int    $user_id Connected WordPress user.
+			 * @param string $uuid    Connection (Application Password) ID.
+			 */
+			$args = apply_filters( 'itc_abilities_mcp_tool_args', $args, $name, get_current_user_id(), self::connection_id() );
+			if ( is_wp_error( $args ) ) {
+				Activity::record( get_current_user_id(), self::app_name(), $name, 'denied' );
+			}
+			return $args;
+		}
+		if ( 'mcp-adapter-execute-ability' === $tool && is_string( $name ) ) {
+			Activity::record( get_current_user_id(), self::app_name(), $name, 'denied' );
 		}
 		return new WP_Error( 'itc_abilities_mcp_denied', __( 'This ability is unavailable to this connection.', 'itc-abilities-mcp' ) );
 	}
 
-	private static function collection_scope(): ?int {
-		$uuid = self::$claims['app_pass_id'] ?? null;
-		return is_string( $uuid ) && wp_is_uuid( $uuid ) ? AbilityAccess::collection_scope( get_current_user_id(), $uuid ) : null;
+	private static function connection_id(): string {
+		$uuid = self::$claims['app_pass_id'] ?? '';
+		return is_string( $uuid ) && wp_is_uuid( $uuid ) ? $uuid : '';
+	}
+
+	private static function app_name(): string {
+		$uuid = self::connection_id();
+		$item = '' !== $uuid ? self::connection( get_current_user_id(), $uuid ) : null;
+		return (string) ( $item['name'] ?? __( 'Unknown app', 'itc-abilities-mcp' ) );
+	}
+
+	/** Whether a tool result reports a failure. */
+	private static function failed( mixed $result ): bool {
+		return is_wp_error( $result ) || ( is_array( $result ) && ( ! empty( $result['isError'] ) || false === ( $result['success'] ?? null ) ) );
 	}
 
 	public static function filter_catalog( mixed $result, array $args, string $tool, mixed $instance, object $server ): mixed {
-		if ( self::SERVER !== $server->get_server_id() || ! is_array( $result ) ) {
+		if ( self::SERVER !== $server->get_server_id() ) {
 			return $result;
 		}
-		$scope = self::collection_scope();
-		if ( 'mcp-adapter-execute-ability' === $tool && MediaReview::ABILITY === ( $args['ability_name'] ?? '' ) && null !== $scope ) {
-			return MediaReview::filter_results( $result, $scope );
+		if ( 'mcp-adapter-execute-ability' === $tool && is_string( $args['ability_name'] ?? null ) ) {
+			Activity::record( get_current_user_id(), self::app_name(), $args['ability_name'], self::failed( $result ) ? 'failed' : 'done' );
+			/** Lets a provider limit what one connection receives from its ability. */
+			return apply_filters( 'itc_abilities_mcp_tool_result', $result, $args['ability_name'], get_current_user_id(), self::connection_id() );
 		}
-		if ( 'mcp-adapter-discover-abilities' !== $tool ) {
+		if ( ! is_array( $result ) || 'mcp-adapter-discover-abilities' !== $tool ) {
 			return $result;
 		}
 
@@ -152,20 +162,16 @@ final class ConnectionPolicy {
 			$result['abilities'] ?? [],
 			static fn ( array $row ): bool => in_array( $row['name'] ?? '', $allowed, true )
 		) );
-		$result['message'] = self::discovery_message( $allowed, $result['abilities'], $scope );
+		$result['message'] = self::discovery_message( $allowed, $result['abilities'] );
 		return $result;
 	}
 
-	private static function discovery_message( array $allowed, array $visible, ?int $scope ): string {
+	private static function discovery_message( array $allowed, array $visible ): string {
 		if ( ! $allowed ) {
 			return __( 'No WordPress abilities are available to this connection. Ask your WordPress administrator to check your MCP access.', 'itc-abilities-mcp' );
 		}
 		if ( ! $visible ) {
 			return __( 'WordPress returned no abilities for this connection.', 'itc-abilities-mcp' );
-		}
-		if ( null !== $scope && ( $collection = MediaReview::term( $scope ) ) ) {
-			/* translators: %s: Media Workspace collection name. */
-			return sprintf( __( 'Review images missing alt text in %s. This connection has read-only access to that collection and its subcollections.', 'itc-abilities-mcp' ), $collection->name );
 		}
 		$labels = array_map( static fn ( array $row ): string => $row['label'] ?? $row['name'], $visible );
 		/* translators: %s: comma-separated WordPress ability labels. */

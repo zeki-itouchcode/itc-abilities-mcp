@@ -27,12 +27,14 @@ namespace {
 	use ItouchCode\AbilitiesMcp\ClientRegistry;
 	use ItouchCode\AbilitiesMcp\ConnectionPolicy;
 	use ItouchCode\AbilitiesMcp\OAuthAccessGuard;
-	use ItouchCode\AbilitiesMcp\MediaReview;
+	use ItouchCode\AbilitiesMcp\Activity;
+	use ItouchCode\AbilitiesMcp\Levels;
 
 	final class WP_Ability {
 		public function __construct( private string $name, private array $meta ) {}
 		public function get_name(): string { return $this->name; }
 		public function get_meta(): array { return $this->meta; }
+		public function get_label(): string { return $this->name; }
 	}
 	final class WP_Application_Passwords {
 		public static function get_user_application_password( int $user, string $uuid ): ?array {
@@ -56,7 +58,11 @@ namespace {
 		public function get_server_id(): string { return $this->id; }
 	}
 
-	function get_userdata( int $id ): object { return (object) [ 'roles' => [ 'editor', 'author' ] ]; }
+	function get_userdata( int $id ): object { return (object) [ 'roles' => [ 'editor', 'author' ], 'display_name' => 'Test editor' ]; }
+	function wp_specialchars_decode( string $text, int $quotes ): string { return $text; }
+	function get_bloginfo( string $show ): string { return 'Test site'; }
+	function admin_url( string $path ): string { return home_url() . '/wp-admin/' . $path; }
+	function add_query_arg( array $args, string $url ): string { return $url . '?' . http_build_query( $args ); }
 	function get_current_user_id(): int { return 7; }
 	function get_option( string $name, mixed $default = false ): mixed { return $GLOBALS['options'][$name] ?? $default; }
 	function get_current_blog_id(): int { return 1; }
@@ -74,9 +80,13 @@ namespace {
 	function wp_json_encode( mixed $value, int $flags ): string { return json_encode( $value, $flags, 512 ); }
 	function wp_parse_url( string $url, int $component ): mixed { return parse_url( $url, $component ); }
 
-	function get_term( int $id, string $taxonomy ): ?WP_Term { return 11 === $id ? new WP_Term( 'Review collection' ) : null; }
-	function get_term_children( int $id, string $taxonomy ): array { return 11 === $id ? [ 12 ] : []; }
-	function has_term( array $terms, string $taxonomy, int $id ): bool { return in_array( $id, $terms, true ); }
+	const DAY_IN_SECONDS = 86400;
+	function update_option( string $name, mixed $value, bool $autoload = true ): bool { $GLOBALS['options'][$name] = $value; return true; }
+	function delete_option( string $name ): bool { unset( $GLOBALS['options'][$name] ); return true; }
+	function apply_filters( string $hook, mixed $value, mixed ...$args ): mixed {
+		return isset( $GLOBALS['filters'][$hook] ) ? ( $GLOBALS['filters'][$hook] )( $value, ...$args ) : $value;
+	}
+	function wp_mail( string $to, string $subject, string $body ): bool { $GLOBALS['mail'][] = $subject; return true; }
 
 	function get_query_var( string $name ): string { return $GLOBALS['query'][$name] ?? ''; }
 	function nocache_headers(): void {}
@@ -84,7 +94,9 @@ namespace {
 
 	require dirname( __DIR__ ) . '/includes/class-account-access.php';
 	require dirname( __DIR__ ) . '/includes/class-ability-access.php';
-	require dirname( __DIR__ ) . '/includes/class-media-review.php';
+	require dirname( __DIR__ ) . '/includes/class-levels.php';
+	require dirname( __DIR__ ) . '/includes/class-activity.php';
+	require dirname( __DIR__ ) . '/includes/class-admin.php';
 	require dirname( __DIR__ ) . '/includes/class-client-registry.php';
 	require dirname( __DIR__ ) . '/includes/class-connection-policy.php';
 	require dirname( __DIR__ ) . '/includes/class-oauth-access-guard.php';
@@ -164,16 +176,40 @@ namespace {
 	unset( $GLOBALS['grants'][AbilityAccess::override_key()] );
 	expect( $draft === ConnectionPolicy::check_tool( $draft, $execute, null, $server ), 'Removing the override restores the current role policy.' );
 
-	$GLOBALS['abilities'][MediaReview::ABILITY] = new WP_Ability( MediaReview::ABILITY, [ 'public' => true, 'annotations' => [ 'readonly' => true ] ] );
-	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = MediaReview::grant( 11 );
-	$review = [ 'ability_name' => MediaReview::ABILITY ];
-	expect( is_wp_error( ConnectionPolicy::check_tool( $review, $execute, null, $server ) ), 'A collection scope cannot grant an ability outside the user policy.' );
-	$GLOBALS['options'][AbilityAccess::role_key( 'editor' )][] = MediaReview::ABILITY;
-	expect( [ 'collection_id' => 11 ] === ConnectionPolicy::check_tool( $review, $execute, null, $server )['parameters'], 'A scoped call uses its approved collection when the app omits the ID.' );
-	expect( is_wp_error( ConnectionPolicy::check_tool( $review + [ 'parameters' => [ 'collection_id' => 14 ] ], $execute, null, $server ) ), 'Other collections must be denied.' );
-	expect( is_wp_error( ConnectionPolicy::check_tool( $draft, $execute, null, $server ) ), 'A media task cannot call another ability.' );
-	$results = ConnectionPolicy::filter_catalog( [ 'items' => [ [ 'id' => 11 ], [ 'id' => 12 ], [ 'id' => 14 ] ], 'next_cursor' => 'scope-test' ], $review, $execute, null, $server );
-	expect( [ 'items' => [ [ 'id' => 11 ], [ 'id' => 12 ] ], 'next_cursor' => '' ] === $results, 'Stale results must not expose out-of-scope images or their cursor.' );
+	expect( Levels::READ === Levels::of( new WP_Ability( 'x/read', [ 'annotations' => [ 'readonly' => true ] ] ) ), 'Read-only abilities are the Read level.' );
+	expect( Levels::EDIT === Levels::of( new WP_Ability( 'x/edit', [ 'annotations' => [ 'readonly' => false, 'destructive' => false ] ] ) ), 'Non-destructive writes are the Edit level.' );
+	expect( Levels::ADMIN === Levels::of( new WP_Ability( 'x/admin', [ 'annotations' => [ 'destructive' => true ] ] ) ), 'Destructive abilities are the highest level.' );
+	expect( Levels::ADMIN === Levels::of( new WP_Ability( 'x/unknown', [] ) ), 'Abilities without annotations are treated as the highest level.' );
+	$group = [ 'x/read' => new WP_Ability( 'x/read', [ 'annotations' => [ 'readonly' => true ] ] ), 'x/edit' => new WP_Ability( 'x/edit', [ 'annotations' => [ 'destructive' => false ] ] ) ];
+	expect( [ 'x/read' ] === Levels::names( $group, 'read' ) && [ 'x/read', 'x/edit' ] === Levels::names( $group, 'all' ), 'A role setting selects the abilities of its levels.' );
+	expect( 'edit' === Levels::setting( $group, [ 'x/edit', 'x/read' ] ) && 'custom' === Levels::setting( $group, [ 'x/edit' ] ) && 'off' === Levels::setting( $group, [] ), 'The role table shows the current setting.' );
+
+	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = [ 'workflow' => 'media-alt-review', 'collection_id' => 11 ];
+	expect( [] === AbilityAccess::connection_abilities( 7, $uuid ), 'A retired collection review grant must not widen to the user policy.' );
+	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = AbilityAccess::FOLLOW_POLICY;
+
+	$GLOBALS['options'] = array_diff_key( $GLOBALS['options'], [ 'itc_abilities_mcp_activity' => true ] );
+	$GLOBALS['filters']['itc_abilities_mcp_tool_args'] = static fn ( array $args, string $name, int $user, string $connection ): mixed =>
+		isset( $args['parameters']['collection_id'] ) && 11 !== $args['parameters']['collection_id'] ? new WP_Error( 'scope', 'Only collection 11.' ) : $args;
+	expect( is_wp_error( ConnectionPolicy::check_tool( $draft + [ 'parameters' => [ 'collection_id' => 14 ] ], $execute, null, $server ) ), 'A provider can limit a connection through the filter.' );
+	expect( $draft === ConnectionPolicy::check_tool( $draft, $execute, null, $server ), 'The filter passes calls it allows.' );
+	unset( $GLOBALS['filters']['itc_abilities_mcp_tool_args'] );
+	expect( 'denied' === end( $GLOBALS['options']['itc_abilities_mcp_activity'] )['outcome'], 'A call the provider refuses is logged as not allowed.' );
+	ConnectionPolicy::filter_catalog( [ 'ok' => true ], $draft, $execute, null, $server );
+	$last = end( $GLOBALS['options']['itc_abilities_mcp_activity'] );
+	expect( 'done' === $last['outcome'] && 'forms/draft' === $last['ability'] && 7 === $last['user'] && ! isset( $last['parameters'] ), 'A finished call is logged without its input.' );
+	ConnectionPolicy::filter_catalog( new WP_Error( 'failed', 'No.' ), $draft, $execute, null, $server );
+	expect( 'failed' === end( $GLOBALS['options']['itc_abilities_mcp_activity'] )['outcome'], 'A failed call is logged as failed.' );
+	$GLOBALS['options'][Activity::SETTINGS] = [ 'log' => false, 'email' => true ];
+	$GLOBALS['mail'] = [];
+	$before = count( $GLOBALS['options']['itc_abilities_mcp_activity'] );
+	Activity::record( 7, 'Test app', 'forms/draft', 'done' );
+	expect( $before === count( $GLOBALS['options']['itc_abilities_mcp_activity'] ) && 1 === count( $GLOBALS['mail'] ), 'With the log off nothing is stored, and the change email still goes out.' );
+	$GLOBALS['abilities']['x/read'] = $group['x/read'];
+	Activity::record( 7, 'Test app', 'x/read', 'done' );
+	unset( $GLOBALS['abilities']['x/read'] );
+	expect( 1 === count( $GLOBALS['mail'] ), 'Read calls never send an email.' );
+	unset( $GLOBALS['options'][Activity::SETTINGS] );
 
 	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = [ 'forms/draft', 'forms/archive', 'forms/publish', 'mcp-adapter/execute-ability' ];
 	$GLOBALS['abilities']['forms/archive'] = new WP_Ability( 'forms/archive', [ 'public' => true ] );

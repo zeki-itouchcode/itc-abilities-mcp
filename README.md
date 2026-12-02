@@ -4,6 +4,17 @@ Give an MCP client access to selected WordPress abilities through one URL. Use y
 
 ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) for MCP and [WP Media MCP OAuth](https://github.com/wp-media/mcp-oauth) for browser authorization. It works with MCP-enabled tool abilities registered by other plugins or themes. ITC Forms and ITC Block Library are optional providers.
 
+## The ITC MCP menu
+
+- **Overview:** turn connections on or off, copy the MCP URL, and see the abilities each plugin offers. Abilities are grouped by plugin and sorted into Read, Edit, and Publish and settings using their standard `readonly` and `destructive` annotations.
+- **Connections:** every connected app, who connected it, and when it was last used. End all connections at once.
+- **Roles:** per role and plugin, choose Off, Read, Read and edit, or All. You can also choose abilities one by one.
+- **Activity:** who used which ability, when, and the result. Inputs and results are never stored. The log keeps 90 days. A notice in wp-admin and an email after each change can be switched on or off.
+
+### For plugin developers
+
+Register abilities with `meta.mcp.public = true` and the standard annotations. ITC MCP picks them up automatically. Keep permission checks in your ability's `permission_callback`. To limit one connection, filter `itc_abilities_mcp_tool_args` (return a `WP_Error` to refuse) or `itc_abilities_mcp_tool_result`; both receive the ability name, user ID and connection ID.
+
 ## Requirements
 
 - WordPress 6.9 or later and PHP 8.2 or later.
@@ -14,9 +25,9 @@ ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins
 ## Connect
 
 1. Install the plugin ZIP and the WordPress MCP Adapter. For a source checkout, first run `composer install --no-dev --no-plugins --no-scripts`.
-2. Open **Settings → ITC Abilities MCP**, open **Connection setup**, enable browser connections, and copy the MCP URL. It normally ends in `/wp-json/mcp/mcp-oauth-server`.
+2. Open **ITC MCP → Overview**, check **Allow assistants to connect**, and copy the MCP URL. It normally ends in `/wp-json/mcp/mcp-oauth-server`.
 3. Configure your client with the URL. Sign in to your AI client using its normal subscription login.
-4. In WordPress, an administrator assigns abilities in **Users → MCP role access** or on the user’s **MCP access** page. Use the minimum WordPress capabilities needed.
+4. In WordPress, an administrator turns on abilities per plugin on **ITC MCP → Overview** or per role on **ITC MCP → Roles**, or for one person on their **MCP access** page under Users. New abilities from any plugin stay off until someone turns them on. Use the minimum WordPress capabilities needed.
 5. Sign in to WordPress from the client and confirm the connection. WordPress applies the assigned abilities immediately. Ask the assistant “What can I do on this WordPress site?” to see the list. The client decides how to present discovery results.
 
 ### Codex CLI
@@ -78,13 +89,9 @@ Gemini CLI and MCP Remote use public client IDs, which are URLs and can be copie
 
 Direct support for **Open WebUI with Ollama**, **Microsoft Copilot Studio**, and **Perplexity** is pending. These integrations need dynamic registration or a confidential OAuth client. The current OAuth library supports public clients only.
 
-## Review missing alt text
-
-Connect your assistant through WordPress sign-in. When Media Workspace’s **Connected assistants** integration is enabled, go to **Media → Assistant review**. Select a connection that follows your user policy, choose a collection, and limit the connection to that review. The user policy must already include the ability to find images missing alt text. The connection can list matching images from that collection and its subcollections. Open the user’s **MCP access** page to review the scope or revoke access.
-
 ## Role defaults and user overrides
 
-In **Users → MCP role access**, select a WordPress role and choose its default abilities. Users with more than one role inherit the combined set. From a user’s **MCP access** page, you can replace that set with a user override, including an empty override.
+In **ITC MCP → Roles**, choose per role and plugin, or select a role under **Choose abilities one by one**. Users with more than one role inherit the combined set. From a user’s **MCP access** page, you can replace that set with a user override, including an empty override.
 
 Connections follow the current user policy automatically. Changes apply on the next request, including requests from existing connections. Use **Restrict this connection** to allow only a subset for a particular connection. Site administrators manage access, including for their own accounts. Connections have no abilities until a role or user policy assigns them.
 

@@ -1,0 +1,126 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ItouchCode\AbilitiesMcp;
+
+/**
+ * What assistants did on this site: who, which ability, when and the outcome.
+ * Arguments and results are never stored. Every plugin's abilities are logged
+ * here, so providers need no logging code of their own.
+ */
+final class Activity {
+	public const SETTINGS = 'itc_abilities_mcp_activity_settings';
+	private const LOG     = 'itc_abilities_mcp_activity';
+	private const SEEN    = 'itc_abilities_mcp_activity_seen';
+	private const MAX     = 1000;
+	private const DAYS    = 90;
+
+	public static function register(): void {
+		add_action( 'admin_notices', [ self::class, 'notice' ] );
+	}
+
+	/** @return array{log:bool, notice:bool, email:bool} */
+	public static function settings(): array {
+		$saved = get_option( self::SETTINGS, [] );
+		$saved = is_array( $saved ) ? $saved : [];
+		return [
+			'log'    => (bool) ( $saved['log'] ?? true ),
+			'notice' => (bool) ( $saved['notice'] ?? true ),
+			'email'  => (bool) ( $saved['email'] ?? false ),
+		];
+	}
+
+	public static function save_settings( array $input ): void {
+		$settings = [];
+		foreach ( [ 'log', 'notice', 'email' ] as $key ) {
+			$settings[ $key ] = ! empty( $input[ $key ] );
+		}
+		update_option( self::SETTINGS, $settings, false );
+		if ( ! $settings['log'] ) {
+			delete_option( self::LOG );
+		}
+	}
+
+	/**
+	 * Record one ability call.
+	 *
+	 * @param string $outcome done, failed, or denied.
+	 */
+	public static function record( int $user_id, string $app, string $ability, string $outcome ): void {
+		$settings = self::settings();
+		$changes  = 'done' === $outcome && ! self::readonly( $ability );
+		if ( $settings['log'] ) {
+			$entries   = self::entries();
+			$entries[] = [ 'time' => time(), 'user' => $user_id, 'app' => mb_substr( $app, 0, 80 ), 'ability' => $ability, 'outcome' => $outcome ];
+			update_option( self::LOG, array_slice( $entries, -self::MAX ), false );
+		}
+		if ( $changes && $settings['email'] ) {
+			self::email( $user_id, $app, $ability );
+		}
+	}
+
+	/** @return list<array{time:int, user:int, app:string, ability:string, outcome:string}> Oldest first, within the retention period. */
+	public static function entries(): array {
+		$entries = get_option( self::LOG, [] );
+		$cutoff  = time() - self::DAYS * DAY_IN_SECONDS;
+		return array_values( array_filter( is_array( $entries ) ? $entries : [], static fn ( mixed $entry ): bool => is_array( $entry ) && (int) ( $entry['time'] ?? 0 ) >= $cutoff ) );
+	}
+
+	public static function clear(): void {
+		delete_option( self::LOG );
+	}
+
+	public static function readonly( string $name ): bool {
+		$ability = function_exists( 'wp_get_ability' ) ? wp_get_ability( $name ) : null;
+		return $ability && Levels::READ === Levels::of( $ability );
+	}
+
+	public static function label( string $name ): string {
+		$ability = function_exists( 'wp_get_ability' ) ? wp_get_ability( $name ) : null;
+		return $ability ? (string) $ability->get_label() : $name;
+	}
+
+	/** Changes since the current user last opened the Activity page. */
+	public static function unseen_changes(): int {
+		$seen = (int) get_user_meta( get_current_user_id(), self::SEEN, true );
+		return count( array_filter( self::entries(), static fn ( array $entry ): bool => $entry['time'] > $seen && 'done' === $entry['outcome'] && ! self::readonly( $entry['ability'] ) ) );
+	}
+
+	public static function mark_seen(): void {
+		update_user_meta( get_current_user_id(), self::SEEN, time() );
+	}
+
+	public static function notice(): void {
+		if ( ! current_user_can( 'manage_options' ) || ! self::settings()['notice'] || ! self::settings()['log'] || Admin::is_activity_screen() ) {
+			return;
+		}
+		$count = self::unseen_changes();
+		if ( ! $count ) {
+			return;
+		}
+		/* translators: %s: number of changes made by AI assistants. */
+		$text = sprintf( _n( 'An AI assistant made %s change on this site.', 'AI assistants made %s changes on this site.', $count, 'itc-abilities-mcp' ), number_format_i18n( $count ) );
+		printf( '<div class="notice notice-info"><p>%s <a href="%s">%s</a></p></div>', esc_html( $text ), esc_url( Admin::url( Admin::ACTIVITY ) ), esc_html__( 'View activity', 'itc-abilities-mcp' ) );
+	}
+
+	private static function email( int $user_id, string $app, string $ability ): void {
+		$user = get_userdata( $user_id );
+		/* translators: %s: site name. */
+		$subject = sprintf( __( '[%s] An AI assistant made a change', 'itc-abilities-mcp' ), wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ) );
+		$body    = implode(
+			"\n",
+			[
+				/* translators: %s: ability label. */
+				sprintf( __( 'Action: %s', 'itc-abilities-mcp' ), self::label( $ability ) ),
+				/* translators: %s: WordPress user display name. */
+				sprintf( __( 'Account: %s', 'itc-abilities-mcp' ), $user ? $user->display_name : '#' . $user_id ),
+				/* translators: %s: name of the connected app. */
+				sprintf( __( 'App: %s', 'itc-abilities-mcp' ), $app ),
+				'',
+				Admin::url( Admin::ACTIVITY ),
+			]
+		);
+		wp_mail( (string) get_option( 'admin_email' ), $subject, $body );
+	}
+}

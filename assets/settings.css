@@ -165,3 +165,74 @@
 	margin-inline-start: 4px;
 	color: var(--itc-mcp-muted);
 }
+
+/* ITC MCP menu pages */
+.itc-mcp-admin.is-wide {
+	max-inline-size: 1200px;
+}
+
+.itc-mcp-admin > .itc-mcp-card,
+.itc-mcp-admin > form.itc-mcp-card {
+	margin-block: 16px;
+}
+
+.itc-mcp-groups {
+	margin: 12px 0 0;
+}
+
+.itc-mcp-group {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	margin: 0;
+	padding-block: 12px;
+	border-block-start: 1px solid var(--itc-mcp-border);
+}
+
+.itc-mcp-group:first-child {
+	border-block-start: 0;
+}
+
+.itc-mcp-group .description {
+	color: var(--itc-mcp-muted);
+}
+
+.itc-mcp-badge.is-new {
+	margin-inline-start: 6px;
+	padding: 2px 8px;
+	background: #fcf0d0;
+	color: #5c4200;
+}
+
+.itc-mcp-actions input[type="url"] {
+	flex: 1 1 320px;
+	min-inline-size: 0;
+}
+
+.itc-mcp-table-wrap {
+	margin-block: 12px;
+	overflow-x: auto;
+}
+
+.itc-mcp-table-wrap table {
+	min-inline-size: 640px;
+}
+
+.itc-mcp-matrix th[scope="row"] {
+	min-inline-size: 180px;
+}
+
+.itc-mcp-matrix select {
+	min-inline-size: 120px;
+}
+
+.itc-mcp-settings fieldset {
+	display: grid;
+	gap: 10px;
+}
+
+.itc-mcp-danger {
+	border-color: #d9a3a3;
+}

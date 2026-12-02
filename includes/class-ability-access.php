@@ -48,15 +48,8 @@ final class AbilityAccess {
 		return array_values( array_unique( $names ) );
 	}
 
-	public static function collection_scope( int $user_id, string $uuid ): ?int {
-		return MediaReview::collection_id( get_user_meta( $user_id, ConnectionPolicy::grant_key( $uuid ), true ) );
-	}
-
 	public static function connection_mode( int $user_id, string $uuid ): string {
 		$grant = get_user_meta( $user_id, ConnectionPolicy::grant_key( $uuid ), true );
-		if ( null !== MediaReview::collection_id( $grant ) ) {
-			return 'media-review';
-		}
 		return self::follows_policy( $grant ) ? self::FOLLOW_POLICY : 'custom';
 	}
 
@@ -66,12 +59,11 @@ final class AbilityAccess {
 		if ( self::follows_policy( $grant ) ) {
 			return $policy;
 		}
-		$collection = MediaReview::collection_id( $grant );
-		if ( null !== $collection ) {
-			return in_array( MediaReview::ABILITY, $policy, true ) && MediaReview::term( $collection ) && MediaReview::available()
-				? [ MediaReview::ABILITY ] : [];
+		// Grants from the retired collection review (beta 6 and earlier) allow nothing until access is chosen again.
+		if ( ! is_array( $grant ) || isset( $grant['workflow'] ) ) {
+			return [];
 		}
-		return is_array( $grant ) ? array_values( array_filter( $policy, static fn ( string $name ): bool => in_array( $name, $grant, true ) ) ) : [];
+		return array_values( array_filter( $policy, static fn ( string $name ): bool => in_array( $name, $grant, true ) ) );
 	}
 
 	private static function follows_policy( mixed $grant ): bool {
