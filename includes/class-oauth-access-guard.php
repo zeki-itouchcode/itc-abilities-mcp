@@ -25,10 +25,14 @@ final class OAuthAccessGuard {
 		$endpoint = get_query_var( Rewrite::OAUTH_QUERY_VAR );
 		if ( in_array( $endpoint, [ 'authorize', 'authorize-callback', 'consent' ], true ) ) {
 			$user_id = get_current_user_id();
-			$state = AccountAccess::state( $user_id );
+			$state = AccountAccess::authorization_state( $user_id );
 			if ( $user_id && AccountAccess::is_blocked( $user_id ) ) {
 				nocache_headers();
 				wp_die( esc_html__( 'MCP access is blocked for your account.', 'itc-abilities-mcp' ), '', [ 'response' => 403 ] );
+			}
+
+			if ( 'authorize-callback' === $endpoint ) {
+				add_filter( 'gettext_mcp-oauth', [ $this, 'consent_copy' ], 10, 2 );
 			}
 
 			if ( 'consent' === $endpoint && '' !== $state && 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
@@ -40,6 +44,18 @@ final class OAuthAccessGuard {
 		if ( 'token' === $endpoint && 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
 			$this->check_exchange();
 		}
+	}
+
+	public function consent_copy( string $translated, string $source ): string {
+		if ( 'Verified publisher: %s' === $source ) {
+			/* translators: %s: OAuth client profile identifier. */
+			return __( 'Client profile: %s', 'itc-abilities-mcp' );
+		}
+		if ( str_starts_with( $source, '%1$s is requesting access to the MCP tools of %2$s on your behalf.' ) ) {
+			/* translators: 1: app name, 2: WordPress site name. */
+			return __( 'Connect %1$s to %2$s. This connection starts with zero abilities. A WordPress administrator must approve each ability before the app can use it.', 'itc-abilities-mcp' );
+		}
+		return $translated;
 	}
 
 	/** Bind the code to the account state present when the consent request began. */
@@ -65,7 +81,7 @@ final class OAuthAccessGuard {
 
 				$user_id = (int) ( $code['user_id'] ?? 0 );
 				$state   = (string) ( $code['itc_access_state'] ?? '' );
-				if ( AccountAccess::is_blocked( $user_id ) || $state !== AccountAccess::state( $user_id ) ) {
+				if ( AccountAccess::is_blocked( $user_id ) || $state !== AccountAccess::authorization_state( $user_id ) ) {
 					$this->deny_exchange();
 				}
 
@@ -82,7 +98,6 @@ final class OAuthAccessGuard {
 				$token = $body['refresh_token'] ?? '';
 				$claims = is_string( $token ) && '' !== $token ? JWT::decode( $token, SecretManager::get_secret() ) : null;
 				if ( 'refresh' === ( $claims['type'] ?? '' ) && home_url() === ( $claims['iss'] ?? '' )
-					&& ConnectionPolicy::endpoint() === ( $claims['aud'] ?? '' )
 					&& ! AccountAccess::allows_session( (int) ( $claims['sub'] ?? 0 ), (string) ( $claims['app_pass_id'] ?? '' ) ) ) {
 					$this->deny_exchange();
 				}

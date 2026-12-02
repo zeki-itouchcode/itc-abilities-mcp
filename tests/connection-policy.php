@@ -13,11 +13,19 @@ namespace WPMedia\MCP\OAuth\Auth {
 			return 'test-only';
 		}
 	}
+	final class Rewrite {
+		public const OAUTH_QUERY_VAR = 'mcp_oauth_endpoint';
+	}
+	trait ParseBodyTrait {
+		private function parse_body(): array { return $GLOBALS['oauth_body']; }
+	}
+
 }
 
 namespace {
 	use ItouchCode\AbilitiesMcp\ClientRegistry;
 	use ItouchCode\AbilitiesMcp\ConnectionPolicy;
+	use ItouchCode\AbilitiesMcp\OAuthAccessGuard;
 
 	final class WP_Ability {
 		public function __construct( private string $name, private array $meta ) {}
@@ -43,6 +51,7 @@ namespace {
 	}
 
 	function get_current_user_id(): int { return 7; }
+	function get_option( string $name, mixed $default = false ): mixed { return $GLOBALS['options'][$name] ?? $default; }
 	function get_current_blog_id(): int { return 1; }
 	function home_url(): string { return 'https://test.example'; }
 	function rest_url( string $path ): string { return home_url() . '/wp-json/' . $path; }
@@ -58,9 +67,14 @@ namespace {
 	function wp_json_encode( mixed $value, int $flags ): string { return json_encode( $value, $flags, 512 ); }
 	function wp_parse_url( string $url, int $component ): mixed { return parse_url( $url, $component ); }
 
+	function get_query_var( string $name ): string { return $GLOBALS['query'][$name] ?? ''; }
+	function nocache_headers(): void {}
+	function wp_send_json( array $value, int $status ): never { throw new RuntimeException( $value['error'], $status ); }
+
 	require dirname( __DIR__ ) . '/includes/class-account-access.php';
 	require dirname( __DIR__ ) . '/includes/class-client-registry.php';
 	require dirname( __DIR__ ) . '/includes/class-connection-policy.php';
+	require dirname( __DIR__ ) . '/includes/class-oauth-access-guard.php';
 
 	function expect( bool $passed, string $message ): void {
 		if ( ! $passed ) {
@@ -69,7 +83,7 @@ namespace {
 	}
 
 	$publishers = ClientRegistry::trusted_publishers( [ 'external' => [] ] );
-	foreach ( [ 'claude', 'openai', 'vscode', 'cursor', 'antigravity', 'itc-abilities-mcp' ] as $publisher ) {
+	foreach ( [ 'claude', 'openai', 'vscode', 'cursor', 'antigravity', 'local-setup' ] as $publisher ) {
 		foreach ( $publishers[ $publisher ]['client_ids'] as $client_id ) {
 			expect( ClientRegistry::includes( $client_id ), 'Every advertised client must be eligible for a connection grant.' );
 			expect( wp_parse_url( $client_id, PHP_URL_HOST ) === $publishers[ $publisher ]['host'], 'The registered host must match the client document.' );
@@ -135,7 +149,26 @@ namespace {
 	expect( 401 === ConnectionPolicy::capture_request( null, [], $blocked_request )->data['status'], 'Unblocking must not reactivate an old credential.' );
 	$GLOBALS['grants']['itc_abilities_mcp_access_1_' . $other_uuid] = 'new-generation';
 	expect( null === ConnectionPolicy::capture_request( null, [], $blocked_request ), 'A newly issued credential may authenticate after unblocking.' );
+	$GLOBALS['options']['itc_abilities_mcp_site_generation'] = 'site-revoked';
+	expect( 401 === ConnectionPolicy::capture_request( null, [], $blocked_request )->data['status'], 'Revoking all connections must invalidate a current session.' );
 	unset( $GLOBALS['passwords'][7][$other_uuid] );
 	expect( [] === ConnectionPolicy::filter_catalog( $catalog, [], $discover, null, $server )['abilities'], 'A revoked connection must lose discovery.' );
+	// The bundled OAuth library puts an issuer and type in refresh tokens, without an audience.
+	$GLOBALS['claims'] = [
+		'iss' => home_url(),
+		'type' => 'refresh',
+		'sub' => '7',
+		'app_pass_id' => $other_uuid,
+	];
+	$GLOBALS['query']['mcp_oauth_endpoint'] = 'token';
+	$GLOBALS['oauth_body'] = [ 'grant_type' => 'refresh_token', 'refresh_token' => 'valid' ];
+	$_SERVER['REQUEST_METHOD'] = 'POST';
+	try {
+		( new OAuthAccessGuard() )->check_request();
+		throw new RuntimeException( 'A stale refresh token was passed to the OAuth library.' );
+	} catch ( RuntimeException $error ) {
+		expect( 400 === $error->getCode() && 'invalid_grant' === $error->getMessage(), $error->getMessage() );
+	}
+
 	echo "Connection policy checks passed.\n";
 }

@@ -7,16 +7,17 @@ ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins
 ## Requirements
 
 - WordPress 6.9 or later and PHP 8.2 or later.
-- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. The tested adapter version is 0.7.2.
+- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. This beta enables connections with adapter version 0.7.2 only. The connector stays off with unverified adapter versions.
+- WordPress Application Passwords must be available. The connector also stays off when both `WP_DEBUG` and `WP_DEBUG_LOG` are enabled, because the OAuth dependency can write request data to the debug log.
 - A host that passes Authorization headers to WordPress and sends the OAuth discovery URLs under `/.well-known/` to WordPress. Keep your host's ACME challenge handling intact.
 
 ## Connect
 
 1. Install the plugin ZIP and the WordPress MCP Adapter. For a source checkout, first run `composer install --no-dev --no-plugins --no-scripts`.
-2. Open **Settings → ITC Abilities MCP**, enable browser connections, and copy the MCP URL. It normally ends in `/wp-json/mcp/mcp-oauth-server`.
+2. Open **Settings → ITC Abilities MCP**, open **Connection setup**, enable browser connections, and copy the MCP URL. It normally ends in `/wp-json/mcp/mcp-oauth-server`.
 3. Configure your client with the URL. Sign in to your AI client using its normal subscription login.
 4. Sign in as a dedicated WordPress user and approve the connection in WordPress. Use the minimum capabilities needed for the abilities you want.
-5. On the connector settings screen, an administrator enters that user's ID and approves individual abilities for the connection. Each new connection starts with an empty ability list. Reconnect or rediscover abilities in the client if needed.
+5. On the connector settings screen, an administrator opens the user’s pending connection and approves individual abilities. Each new connection starts with an empty ability list. Reconnect or rediscover abilities in the client if needed.
 
 ### Codex CLI
 
@@ -83,7 +84,9 @@ The connector exposes the adapter's discover, inspect, and execute tools. Discov
 
 Use **Revoke connection** on the settings page to end access. The OAuth dependency uses an internally generated WordPress Application Password record as its revocation handle. The password itself is discarded and users never paste one into the client. A disabled ability is removed from discovery and blocked at execution, even if it is still in a saved grant.
 
-To block a WordPress user on this site, go to **Settings → ITC Abilities MCP**, enter their user ID, select **Show connections**, and click **Block MCP access**. Existing access and refresh tokens stop working. The user can still sign in to WordPress. **Unblock MCP access** allows a fresh connection, which starts with no approved abilities.
+To block a WordPress user on this site, go to **Settings → ITC Abilities MCP**, search for their name or username, open their account, and click **Block MCP access**. Existing access and refresh tokens stop working. The user can still sign in to WordPress. **Unblock MCP access** allows a fresh connection, which starts with no approved abilities.
+
+**Revoke all connections** in Connection setup ends existing sessions on this site and requires fresh approval. Turning off browser connections pauses access, and turning it back on resumes connections that were still valid.
 
 The OAuth layer reserves its own discovery, authorization, and MCP routes. Run one owner of those routes on a site. Other REST and MCP endpoints keep their existing permissions. This plugin selects MCP tool abilities only. A client that requires dynamic registration cannot connect with this build.
 

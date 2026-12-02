@@ -10,7 +10,7 @@ final class AccountAccess {
 	private const BLOCKED = 'blocked';
 
 	public static function state( int $user_id ): string {
-		return (string) get_user_meta( $user_id, self::key(), true );
+		return (string) get_user_meta( $user_id, self::state_key(), true );
 	}
 
 	public static function is_blocked( int $user_id ): bool {
@@ -24,7 +24,7 @@ final class AccountAccess {
 
 		// A fresh generation on unblock keeps every previously issued session invalid.
 		$state = $blocked ? self::BLOCKED : wp_generate_uuid4();
-		if ( ! update_user_meta( $user_id, self::key(), $state ) ) {
+		if ( ! update_user_meta( $user_id, self::state_key(), $state ) ) {
 			return $state === self::state( $user_id );
 		}
 
@@ -34,14 +34,24 @@ final class AccountAccess {
 		return true;
 	}
 
+	public static function authorization_state( int $user_id ): string {
+		$account = self::state( $user_id );
+		$site = (string) get_option( 'itc_abilities_mcp_site_generation', '' );
+		return '' === $site || self::BLOCKED === $account ? $account : $site . ':' . $account;
+	}
+
+	public static function revoke_all(): bool {
+		return update_option( 'itc_abilities_mcp_site_generation', wp_generate_uuid4(), false );
+	}
+
 	public static function allows_session( int $user_id, string $uuid ): bool {
-		$state = self::state( $user_id );
+		$state = self::authorization_state( $user_id );
 		return self::BLOCKED !== $state && $state === (string) get_user_meta( $user_id, self::key( $uuid ), true );
 	}
 
 	public static function record_session( int $user_id, string $uuid, string $state ): bool {
 		return self::BLOCKED !== $state
-			&& $state === self::state( $user_id )
+			&& $state === self::authorization_state( $user_id )
 			&& ( '' === $state || (bool) update_user_meta( $user_id, self::key( $uuid ), $state ) );
 	}
 
@@ -64,8 +74,11 @@ final class AccountAccess {
 		}
 	}
 
-	private static function key( string $uuid = '' ): string {
-		$key = 'itc_abilities_mcp_access_' . get_current_blog_id();
-		return '' === $uuid ? $key : $key . '_' . $uuid;
+	public static function state_key(): string {
+		return 'itc_abilities_mcp_access_' . get_current_blog_id();
+	}
+
+	private static function key( string $uuid ): string {
+		return self::state_key() . '_' . $uuid;
 	}
 }

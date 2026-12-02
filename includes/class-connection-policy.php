@@ -18,7 +18,11 @@ final class ConnectionPolicy {
 	private static ?array $claims = null;
 
 	public static function boot(): void {
-		if ( ! get_option( self::ENABLED ) || ! is_ssl() || ! self::dependencies_available() ) {
+		if ( ! get_option( self::ENABLED ) ) {
+			return;
+		}
+		if ( Readiness::problems() ) {
+			add_filter( 'wpmedia_mcp_oauth_server_enabled', '__return_false', PHP_INT_MAX );
 			return;
 		}
 
@@ -31,14 +35,6 @@ final class ConnectionPolicy {
 		( new OAuthAccessGuard() )->register();
 		add_filter( 'itc_forms_mcp_abilities_public', [ self::class, 'forms_exposure' ] );
 		Bootstrap::instance();
-	}
-
-	public static function dependencies_available(): bool {
-		$autoload = dirname( __DIR__ ) . '/vendor/autoload.php';
-		if ( is_file( $autoload ) ) {
-			require_once $autoload;
-		}
-		return class_exists( Bootstrap::class ) && class_exists( \WP\MCP\Core\McpAdapter::class ) && function_exists( 'wp_get_abilities' );
 	}
 
 	/** Expose Forms to this connector's catalog and admin screen only. */
@@ -140,6 +136,9 @@ final class ConnectionPolicy {
 		}
 
 		$allowed = self::allowed_abilities();
+		if ( ! $allowed ) {
+			$result['message'] = __( 'Ask a WordPress administrator to approve abilities for this connection.', 'itc-abilities-mcp' );
+		}
 		$result['abilities'] = array_values( array_filter(
 			$result['abilities'] ?? [],
 			static function ( array $row ) use ( $allowed ): bool {

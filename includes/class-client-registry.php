@@ -44,7 +44,7 @@ final class ClientRegistry {
 		}
 
 		$site_ids = array_map( [ self::class, 'site_client_id' ], array_keys( self::SITE_CLIENTS ) );
-		$publishers['itc-abilities-mcp'] = [
+		$publishers['local-setup'] = [
 			'host'       => wp_parse_url( $site_ids[0], PHP_URL_HOST ),
 			'client_ids' => $site_ids,
 		];
