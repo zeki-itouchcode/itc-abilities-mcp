@@ -412,3 +412,7 @@
 .itc-mcp-ability-help > summary:focus-visible { outline: 2px solid var(--wp-admin-theme-color, #2271b1); }
 .itc-mcp-ability-help::details-content { grid-column: 1 / -1; }
 .itc-mcp-ability-help .description { max-width: 72ch; margin: 0 0 12px; overflow-wrap: anywhere; }
+
+.itc-mcp-policy-form > .itc-mcp-ability-group + .itc-mcp-ability-group {
+	margin-block-start: 16px;
+}
