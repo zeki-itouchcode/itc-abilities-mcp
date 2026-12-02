@@ -32,6 +32,10 @@ document.addEventListener( 'submit', async ( event ) => {
 		const html = new DOMParser().parseFromString( await response.text(), 'text/html' );
 		const updated = html.querySelector( '[data-role-settings]' );
 		if ( ! updated ) throw new Error();
+		const expanded = new Set( Array.from( form.querySelectorAll( 'details[data-group][open]' ), group => group.dataset.group ) );
+		updated.querySelectorAll( 'details[data-group]' ).forEach( group => {
+			group.open = expanded.has( group.dataset.group );
+		} );
 		form.replaceWith( updated );
 		const saved = updated.querySelector( '[data-save-status]' );
 		saved.textContent = saved.dataset.saved;

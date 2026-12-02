@@ -202,13 +202,13 @@ final class Settings {
 					<?php wp_nonce_field( 'itc_mcp_role_policy_' . $role ); ?>
 					<h3><?php echo esc_html( translate_user_role( $roles[ $role ] ) ); ?></h3>
 					<p><?php esc_html_e( 'Tick each action assistants may use for this role. WordPress also checks the user’s permissions.', 'itc-abilities-mcp' ); ?></p>
-					<?php foreach ( Levels::groups() as $group ) : ?>
-						<fieldset class="itc-mcp-card">
-							<legend><strong><?php echo esc_html( $group['label'] ); ?></strong></legend>
+					<?php foreach ( Levels::groups() as $key => $group ) : ?>
+						<details class="itc-mcp-card itc-mcp-ability-group" data-group="<?php echo esc_attr( $key ); ?>">
+							<summary><strong><?php echo esc_html( $group['label'] ); ?></strong><span class="itc-mcp-toggle" aria-hidden="true"></span></summary>
 							<?php foreach ( $group['abilities'] as $name => $ability ) : ?>
 								<p><label><input type="checkbox" name="abilities[]" value="<?php echo esc_attr( $name ); ?>" <?php checked( in_array( $name, $allowed, true ) ); ?>> <?php echo esc_html( $ability->get_label() ); ?></label><br><span class="description"><?php echo esc_html( $ability->get_description() ); ?></span></p>
 							<?php endforeach; ?>
-						</fieldset>
+						</details>
 					<?php endforeach; ?>
 					<?php if ( self::large_role( $role ) ) : ?>
 						<p><label><input type="checkbox" name="confirm_large" value="1"> <?php esc_html_e( 'Confirm new access for this large role.', 'itc-abilities-mcp' ); ?></label></p>
