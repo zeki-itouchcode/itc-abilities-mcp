@@ -235,61 +235,145 @@ final class Admin {
 		exit;
 	}
 
+	/** Roles with more people than this need an extra confirmation. */
+	public const LARGE_ROLE = 50;
+
+	/** @return array<string, int> Role => number of people. */
+	private static function people(): array {
+		$counts = count_users();
+		return array_map( 'intval', (array) ( $counts['avail_roles'] ?? [] ) );
+	}
+
+	private static function people_label( int $count ): string {
+		/* translators: %s: number of people with a role. */
+		return sprintf( _n( '%s person', '%s people', $count, 'itc-abilities-mcp' ), number_format_i18n( $count ) );
+	}
+
 	public static function render_roles(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
 		$groups  = Levels::groups();
 		$roles   = wp_roles()->get_names();
+		$people  = self::people();
 		$options = [
-			'off'  => __( 'Off', 'itc-abilities-mcp' ),
 			'read' => __( 'Read', 'itc-abilities-mcp' ),
 			'edit' => __( 'Read and edit', 'itc-abilities-mcp' ),
 			'all'  => __( 'All', 'itc-abilities-mcp' ),
+			'off'  => __( 'No access', 'itc-abilities-mcp' ),
 		];
+		uksort( $roles, static fn ( string $a, string $b ): int => ( $people[ $b ] ?? 0 ) <=> ( $people[ $a ] ?? 0 ) ?: strcasecmp( $a, $b ) );
+		$has_large = (bool) array_filter( $people, static fn ( int $count ): bool => $count > self::LARGE_ROLE );
 		?>
-		<div class="wrap itc-mcp-admin is-wide">
+		<div class="wrap itc-mcp-admin">
 			<?php self::header( __( 'Roles', 'itc-abilities-mcp' ) ); ?>
-			<p><?php esc_html_e( 'Choose what assistants may do for people with each role. Read only looks, Edit makes changes, All also publishes and changes settings. A person with several roles gets them combined. Each plugin still checks the person’s own WordPress permissions.', 'itc-abilities-mcp' ); ?></p>
+			<?php if ( 'large' === ( $_GET['error'] ?? '' ) ) : ?>
+				<div class="notice notice-error inline"><p><?php esc_html_e( 'Nothing was saved. Confirm that roles with many people may use assistants, or leave them out.', 'itc-abilities-mcp' ); ?></p></div>
+			<?php endif; ?>
+			<p class="itc-mcp-legend">
+				<strong><?php esc_html_e( 'Read', 'itc-abilities-mcp' ); ?></strong> <?php esc_html_e( 'only looks.', 'itc-abilities-mcp' ); ?>
+				<strong><?php esc_html_e( 'Read and edit', 'itc-abilities-mcp' ); ?></strong> <?php esc_html_e( 'also creates and changes drafts.', 'itc-abilities-mcp' ); ?>
+				<strong><?php esc_html_e( 'All', 'itc-abilities-mcp' ); ?></strong> <?php esc_html_e( 'also publishes and changes settings.', 'itc-abilities-mcp' ); ?>
+				<?php esc_html_e( 'Each plugin still checks the person’s own WordPress permissions.', 'itc-abilities-mcp' ); ?>
+			</p>
 			<?php if ( ! $groups ) : ?>
 				<p><?php esc_html_e( 'No plugin on this site offers abilities to assistants yet.', 'itc-abilities-mcp' ); ?></p>
 			<?php else : ?>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itc-mcp-stack">
 					<input type="hidden" name="action" value="itc_mcp_roles">
 					<?php wp_nonce_field( 'itc_mcp_roles' ); ?>
-					<div class="itc-mcp-table-wrap">
-						<table class="widefat striped itc-mcp-matrix">
-							<thead>
-								<tr>
-									<th scope="col"><?php esc_html_e( 'Abilities from', 'itc-abilities-mcp' ); ?></th>
-									<?php foreach ( $roles as $label ) : ?>
-										<th scope="col"><?php echo esc_html( translate_user_role( $label ) ); ?></th>
+					<?php foreach ( $groups as $key => $group ) : ?>
+						<?php
+						$with    = [];
+						$without = [];
+						foreach ( $roles as $role => $label ) {
+							$setting = Levels::setting( $group['abilities'], AbilityAccess::defaults( $role ) );
+							if ( 'off' === $setting ) {
+								$without[ $role ] = $label;
+							} else {
+								$with[ $role ] = $setting;
+							}
+						}
+						$total   = array_sum( array_map( static fn ( string $role ): int => $people[ $role ] ?? 0, array_keys( $with ) ) );
+						$empty   = array_filter( $without, static fn ( string $role ): bool => empty( $people[ $role ] ), ARRAY_FILTER_USE_KEY );
+						$staffed = array_diff_key( $without, $empty );
+						$id      = 'itc-mcp-group-' . sanitize_html_class( $key );
+						?>
+						<section class="itc-mcp-card itc-mcp-role-card" aria-labelledby="<?php echo esc_attr( $id ); ?>">
+							<header class="itc-mcp-card-header">
+								<h2 id="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $group['label'] ); ?></h2>
+								<span class="description">
+									<?php
+									echo $with
+										/* translators: %s: number of people. */
+										? esc_html( sprintf( _n( '%s person can use this', '%s people can use this', $total, 'itc-abilities-mcp' ), number_format_i18n( $total ) ) )
+										: esc_html__( 'Off for all roles', 'itc-abilities-mcp' );
+									?>
+									· <?php echo esc_html( self::level_summary( $group['abilities'] ) ); ?>
+								</span>
+							</header>
+							<?php if ( $with ) : ?>
+								<ul class="itc-mcp-role-list">
+									<?php foreach ( $with as $role => $setting ) : ?>
+										<li class="itc-mcp-role-row">
+											<label for="<?php echo esc_attr( $id . '-' . $role ); ?>">
+												<strong><?php echo esc_html( translate_user_role( $roles[ $role ] ) ); ?></strong>
+												<span class="description"><?php echo esc_html( self::people_label( $people[ $role ] ?? 0 ) ); ?></span>
+											</label>
+											<select id="<?php echo esc_attr( $id . '-' . $role ); ?>" name="setting[<?php echo esc_attr( $role ); ?>][<?php echo esc_attr( $key ); ?>]">
+												<?php if ( 'custom' === $setting ) : ?>
+													<option value="custom" selected><?php esc_html_e( 'Chosen one by one', 'itc-abilities-mcp' ); ?></option>
+												<?php endif; ?>
+												<?php foreach ( $options as $value => $text ) : ?>
+													<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $setting, $value ); ?>><?php echo esc_html( $text ); ?></option>
+												<?php endforeach; ?>
+											</select>
+										</li>
 									<?php endforeach; ?>
-								</tr>
-							</thead>
-							<tbody>
-								<?php foreach ( $groups as $key => $group ) : ?>
-									<tr>
-										<th scope="row"><?php echo esc_html( $group['label'] ); ?><br><span class="description"><?php echo esc_html( self::level_summary( $group['abilities'] ) ); ?></span></th>
-										<?php foreach ( $roles as $role => $label ) : ?>
-											<?php $current = Levels::setting( $group['abilities'], AbilityAccess::defaults( $role ) ); ?>
-											<td>
-												<select name="setting[<?php echo esc_attr( $role ); ?>][<?php echo esc_attr( $key ); ?>]" aria-label="<?php echo esc_attr( translate_user_role( $label ) . ' · ' . $group['label'] ); ?>">
-													<?php foreach ( $options as $value => $text ) : ?>
-														<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $current, $value ); ?>><?php echo esc_html( $text ); ?></option>
-													<?php endforeach; ?>
-													<?php if ( 'custom' === $current ) : ?>
-														<option value="custom" selected><?php esc_html_e( 'Custom', 'itc-abilities-mcp' ); ?></option>
-													<?php endif; ?>
-												</select>
-											</td>
+								</ul>
+							<?php endif; ?>
+							<?php if ( $without ) : ?>
+								<details class="itc-mcp-add" <?php echo $with ? '' : 'open'; ?>>
+									<summary><?php echo $with ? esc_html__( 'Give another role access', 'itc-abilities-mcp' ) : esc_html__( 'Give a role access', 'itc-abilities-mcp' ); ?></summary>
+									<p class="description"><?php esc_html_e( 'New roles start at Read. You can change the level after saving.', 'itc-abilities-mcp' ); ?></p>
+									<?php if ( count( $without ) > 6 ) : ?>
+										<p><label class="screen-reader-text" for="<?php echo esc_attr( $id . '-filter' ); ?>"><?php esc_html_e( 'Filter roles', 'itc-abilities-mcp' ); ?></label>
+										<input type="search" id="<?php echo esc_attr( $id . '-filter' ); ?>" class="regular-text" placeholder="<?php esc_attr_e( 'Filter roles…', 'itc-abilities-mcp' ); ?>" data-itc-mcp-filter hidden></p>
+									<?php endif; ?>
+									<div class="itc-mcp-role-choices" data-itc-mcp-filter-list>
+										<?php foreach ( $staffed as $role => $label ) : ?>
+											<?php self::render_role_choice( $key, $role, $label, $people[ $role ] ?? 0 ); ?>
 										<?php endforeach; ?>
-									</tr>
-								<?php endforeach; ?>
-							</tbody>
-						</table>
+										<?php if ( $empty ) : ?>
+											<details class="itc-mcp-empty-roles">
+												<summary>
+													<?php
+													/* translators: %s: number of roles. */
+													echo esc_html( sprintf( _n( '%s role without people', '%s roles without people', count( $empty ), 'itc-abilities-mcp' ), number_format_i18n( count( $empty ) ) ) );
+													?>
+												</summary>
+												<?php foreach ( $empty as $role => $label ) : ?>
+													<?php self::render_role_choice( $key, $role, $label, 0 ); ?>
+												<?php endforeach; ?>
+											</details>
+										<?php endif; ?>
+									</div>
+								</details>
+							<?php endif; ?>
+							<p class="itc-mcp-card-footer"><a href="<?php echo esc_url( self::url( self::ROLES ) . '#fine-tune' ); ?>"><?php esc_html_e( 'Choose abilities one by one', 'itc-abilities-mcp' ); ?></a></p>
+						</section>
+					<?php endforeach; ?>
+					<div class="itc-mcp-card itc-mcp-save">
+						<p class="itc-mcp-large-confirm" data-itc-mcp-large <?php echo $has_large ? '' : 'hidden'; ?>>
+							<label><input type="checkbox" name="confirm_large" value="1">
+								<?php
+								/* translators: %s: number of people. */
+								echo esc_html( sprintf( __( 'Yes, roles with more than %s people may use assistants.', 'itc-abilities-mcp' ), number_format_i18n( self::LARGE_ROLE ) ) );
+								?>
+							</label>
+						</p>
+						<?php submit_button( __( 'Save roles', 'itc-abilities-mcp' ), 'primary', 'save', false ); ?>
 					</div>
-					<?php submit_button( __( 'Save roles', 'itc-abilities-mcp' ) ); ?>
 				</form>
 				<?php Settings::render_role_fine_tune(); ?>
 			<?php endif; ?>
@@ -297,17 +381,45 @@ final class Admin {
 		<?php
 	}
 
+	private static function render_role_choice( string $group, string $role, string $label, int $count ): void {
+		$large = $count > self::LARGE_ROLE;
+		?>
+		<label class="itc-mcp-role-choice" data-itc-mcp-filter-item>
+			<input type="checkbox" name="add[<?php echo esc_attr( $group ); ?>][]" value="<?php echo esc_attr( $role ); ?>" <?php echo $large ? 'data-itc-mcp-large-role' : ''; ?>>
+			<span><?php echo esc_html( translate_user_role( $label ) ); ?></span>
+			<span class="description"><?php echo esc_html( self::people_label( $count ) ); ?></span>
+			<?php if ( $large ) : ?>
+				<span class="itc-mcp-warning"><?php esc_html_e( 'Many people: assistant access is meant for staff.', 'itc-abilities-mcp' ); ?></span>
+			<?php endif; ?>
+		</label>
+		<?php
+	}
+
 	public static function save_roles(): void {
 		self::require_admin_post();
 		check_admin_referer( 'itc_mcp_roles' );
 		$input  = isset( $_POST['setting'] ) && is_array( $_POST['setting'] ) ? wp_unslash( $_POST['setting'] ) : [];
+		$add    = isset( $_POST['add'] ) && is_array( $_POST['add'] ) ? wp_unslash( $_POST['add'] ) : [];
 		$groups = Levels::groups();
-		foreach ( array_keys( wp_roles()->get_names() ) as $role ) {
+		$people = self::people();
+		$roles  = array_keys( wp_roles()->get_names() );
+		foreach ( $add as $key => $added ) {
+			foreach ( (array) $added as $role ) {
+				if ( is_string( $role ) && in_array( $role, $roles, true ) && isset( $groups[ $key ] ) ) {
+					$input[ $role ][ $key ] = 'read';
+					if ( ( $people[ $role ] ?? 0 ) > self::LARGE_ROLE && empty( $_POST['confirm_large'] ) ) {
+						wp_safe_redirect( self::url( self::ROLES, [ 'error' => 'large' ] ) );
+						exit;
+					}
+				}
+			}
+		}
+		foreach ( $roles as $role ) {
 			$names = AbilityAccess::defaults( $role );
 			foreach ( $groups as $key => $group ) {
-				$setting = $input[ $role ][ $key ] ?? 'custom';
+				$setting = $input[ $role ][ $key ] ?? null;
 				if ( ! in_array( $setting, [ 'off', 'read', 'edit', 'all' ], true ) ) {
-					continue; // Custom: keep the abilities chosen one by one.
+					continue; // Not shown, or chosen one by one: keep it.
 				}
 				$names = array_merge( array_diff( $names, array_keys( $group['abilities'] ) ), Levels::names( $group['abilities'], $setting ) );
 				if ( 'off' !== $setting ) {

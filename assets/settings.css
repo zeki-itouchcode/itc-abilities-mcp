@@ -13,6 +13,10 @@
 	gap: 16px;
 }
 
+.itc-mcp-stack > * {
+	min-inline-size: 0;
+}
+
 .itc-mcp-card {
 	padding: 20px;
 	background: #fff;
@@ -235,4 +239,108 @@
 
 .itc-mcp-danger {
 	border-color: #d9a3a3;
+}
+
+/* Roles page */
+.itc-mcp-legend {
+	max-inline-size: 72ch;
+}
+
+.itc-mcp-role-card .itc-mcp-card-header {
+	align-items: baseline;
+}
+
+.itc-mcp-role-list {
+	margin: 12px 0 0;
+}
+
+.itc-mcp-role-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 220px;
+	align-items: center;
+	gap: 8px 16px;
+	margin: 0;
+	padding-block: 10px;
+	border-block-start: 1px solid var(--itc-mcp-border);
+}
+
+.itc-mcp-role-row label {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	align-items: baseline;
+}
+
+.itc-mcp-role-row select {
+	inline-size: 100%;
+	max-inline-size: none;
+	min-block-size: 40px;
+}
+
+.itc-mcp-add,
+.itc-mcp-empty-roles {
+	margin-block-start: 12px;
+}
+
+.itc-mcp-add > summary,
+.itc-mcp-empty-roles > summary {
+	min-block-size: 40px;
+	display: flex;
+	align-items: center;
+	color: var(--itc-mcp-accent);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.itc-mcp-add input[type="search"] {
+	inline-size: 100%;
+	max-inline-size: 360px;
+}
+
+.itc-mcp-role-choices {
+	display: grid;
+	gap: 4px;
+}
+
+.itc-mcp-role-choice {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 12px;
+	min-block-size: 36px;
+}
+
+.itc-mcp-role-choice[hidden] {
+	display: none;
+}
+
+.itc-mcp-role-choice .description {
+	color: var(--itc-mcp-muted);
+}
+
+.itc-mcp-warning {
+	padding: 2px 8px;
+	border-radius: 4px;
+	background: #fcf0d0;
+	color: #5c4200;
+}
+
+.itc-mcp-card-footer {
+	margin-block: 12px 0;
+}
+
+.itc-mcp-save {
+	position: sticky;
+	inset-block-end: 0;
+	z-index: 1;
+}
+
+.itc-mcp-large-confirm {
+	margin-block-start: 0;
+}
+
+@media (max-width: 600px) {
+	.itc-mcp-role-row {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }

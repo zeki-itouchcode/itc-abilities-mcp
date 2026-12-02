@@ -8,7 +8,7 @@ ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins
 
 - **Overview:** turn connections on or off, copy the MCP URL, and see the abilities each plugin offers. Abilities are grouped by plugin and sorted into Read, Edit, and Publish and settings using their standard `readonly` and `destructive` annotations.
 - **Connections:** every connected app, who connected it, and when it was last used. End all connections at once.
-- **Roles:** per role and plugin, choose Off, Read, Read and edit, or All. You can also choose abilities one by one.
+- **Roles:** one card per plugin. It lists the roles that have access, each with one level: Read, Read and edit, All, or No access. Other roles are added from a short list sorted by how many people have them; roles without people are folded away, and a filter appears when there are many. Giving access to a role with more than 50 people needs an extra confirmation. You can also choose abilities one by one.
 - **Activity:** who used which ability, when, and the result. Inputs and results are never stored. The log keeps 90 days by default; choose 1 to 3650 days. A notice in wp-admin and an email after each change can be switched on or off.
 
 ### For plugin developers
