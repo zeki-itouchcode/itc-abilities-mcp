@@ -177,31 +177,44 @@ final class Settings {
 	}
 
 	/** One role, ability by ability. Shown under the Roles table. */
-	public static function render_role_fine_tune(): void {
+	public static function render_role_access(): void {
 		$roles = wp_roles()->get_names();
 		$role  = self::selected_role( $_GET );
+		$allowed = $role ? AbilityAccess::defaults( $role ) : [];
 		?>
 		<section class="itc-mcp-card" id="fine-tune">
-			<h2><?php esc_html_e( 'Choose abilities one by one', 'itc-abilities-mcp' ); ?></h2>
+			<h2><?php esc_html_e( 'Choose a WordPress role', 'itc-abilities-mcp' ); ?></h2>
 			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="itc-mcp-actions">
 				<input type="hidden" name="page" value="<?php echo esc_attr( Admin::ROLES ); ?>">
 				<label for="itc-mcp-role"><?php esc_html_e( 'Role', 'itc-abilities-mcp' ); ?></label>
 				<select name="role" id="itc-mcp-role" required>
 					<option value=""><?php esc_html_e( 'Select a role', 'itc-abilities-mcp' ); ?></option>
 					<?php foreach ( $roles as $key => $label ) : ?>
-						<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $role, $key ); ?>><?php echo esc_html( translate_user_role( $label ) . ' · ' . self::ability_count( count( AbilityAccess::defaults( $key ) ) ) ); ?></option>
+						<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $role, $key ); ?>><?php echo esc_html( translate_user_role( $label ) ); ?></option>
 					<?php endforeach; ?>
 				</select>
 				<?php submit_button( __( 'Show abilities', 'itc-abilities-mcp' ), 'secondary', '', false ); ?>
 			</form>
 			<?php if ( '' !== $role ) : ?>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itc-mcp-policy-form">
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itc-mcp-policy-form" data-role-settings data-error="<?php esc_attr_e( 'Could not confirm the save. Your selections are still here.', 'itc-abilities-mcp' ); ?>">
 					<input type="hidden" name="action" value="itc_abilities_mcp_role_policy">
 					<input type="hidden" name="role" value="<?php echo esc_attr( $role ); ?>">
 					<?php wp_nonce_field( 'itc_mcp_role_policy_' . $role ); ?>
 					<h3><?php echo esc_html( translate_user_role( $roles[ $role ] ) ); ?></h3>
-					<?php self::render_ability_picker( AbilityAccess::defaults( $role ) ); ?>
-					<?php submit_button( __( 'Save this role', 'itc-abilities-mcp' ), 'primary', 'submit', false ); ?>
+					<p><?php esc_html_e( 'Tick each action assistants may use for this role. WordPress also checks the user’s permissions.', 'itc-abilities-mcp' ); ?></p>
+					<?php foreach ( Levels::groups() as $group ) : ?>
+						<fieldset class="itc-mcp-card">
+							<legend><strong><?php echo esc_html( $group['label'] ); ?></strong></legend>
+							<?php foreach ( $group['abilities'] as $name => $ability ) : ?>
+								<p><label><input type="checkbox" name="abilities[]" value="<?php echo esc_attr( $name ); ?>" <?php checked( in_array( $name, $allowed, true ) ); ?>> <?php echo esc_html( $ability->get_label() ); ?></label><br><span class="description"><?php echo esc_html( $ability->get_description() ); ?></span></p>
+							<?php endforeach; ?>
+						</fieldset>
+					<?php endforeach; ?>
+					<?php if ( self::large_role( $role ) ) : ?>
+						<p><label><input type="checkbox" name="confirm_large" value="1"> <?php esc_html_e( 'Confirm new access for this large role.', 'itc-abilities-mcp' ); ?></label></p>
+					<?php endif; ?>
+					<span role="status" data-save-status data-saved="<?php esc_attr_e( 'Role access saved.', 'itc-abilities-mcp' ); ?>"></span>
+					<?php submit_button( sprintf( __( 'Save %s access', 'itc-abilities-mcp' ), translate_user_role( $roles[ $role ] ) ), 'primary', 'submit', false ); ?>
 				</form>
 			<?php endif; ?>
 		</section>
@@ -240,6 +253,10 @@ final class Settings {
 		self::redirect_to_account( $user_id );
 	}
 
+	private static function large_role( string $role ): bool {
+		return ( count_users()['avail_roles'][ $role ] ?? 0 ) > Admin::LARGE_ROLE;
+	}
+
 	public static function save_role_policy(): void {
 		self::require_admin_post();
 		$role = self::selected_role( $_POST );
@@ -247,7 +264,12 @@ final class Settings {
 		if ( '' === $role ) {
 			wp_die( esc_html__( 'Choose a valid WordPress role.', 'itc-abilities-mcp' ), '', [ 'response' => 400 ] );
 		}
-		update_option( AbilityAccess::role_key( $role ), self::submitted_abilities(), false );
+		$abilities = self::submitted_abilities();
+		if ( array_diff( $abilities, AbilityAccess::defaults( $role ) ) && self::large_role( $role ) && empty( $_POST['confirm_large'] ) ) {
+			wp_die( esc_html__( 'Confirm new access for this large role.', 'itc-abilities-mcp' ), '', [ 'response' => 400, 'back_link' => true ] );
+		}
+		update_option( AbilityAccess::role_key( $role ), $abilities, false );
+		Admin::mark_known( $abilities );
 		wp_safe_redirect( self::role_url( [ 'role' => $role, 'saved' => '1' ] ) . '#fine-tune' );
 		exit;
 	}
