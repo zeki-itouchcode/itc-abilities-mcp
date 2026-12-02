@@ -147,6 +147,7 @@ final class Admin {
 						<input type="hidden" name="action" value="itc_abilities_mcp_save">
 						<?php wp_nonce_field( 'itc_abilities_mcp_toggle' ); ?>
 						<label><input type="checkbox" name="enabled" value="1" <?php checked( $connected ); disabled( ! $ready ); ?>> <?php esc_html_e( 'Allow assistants to connect', 'itc-abilities-mcp' ); ?></label>
+						<label><input type="checkbox" name="content_drafts" value="1" <?php checked( get_option( DraftAbilities::OPTION, false ) ); ?>> <?php esc_html_e( 'Offer post and page draft abilities in Roles', 'itc-abilities-mcp' ); ?></label>
 						<?php submit_button( __( 'Save', 'itc-abilities-mcp' ), 'secondary', 'submit', false ); ?>
 					</form>
 					<?php if ( $connected && $ready ) : ?>

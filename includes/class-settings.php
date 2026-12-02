@@ -441,6 +441,7 @@ final class Settings {
 		if ( '' === $uuid ) {
 			check_admin_referer( 'itc_abilities_mcp_toggle' );
 			update_option( ConnectionPolicy::ENABLED, isset( $_POST['enabled'] ) && ! Readiness::problems(), false );
+			update_option( DraftAbilities::OPTION, isset( $_POST['content_drafts'] ), false );
 			wp_safe_redirect( Admin::url( Admin::OVERVIEW, [ 'saved' => '1' ] ) );
 			exit;
 		} else {

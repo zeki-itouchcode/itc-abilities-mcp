@@ -1,0 +1,37 @@
+# Add an ability to ITC MCP
+
+An active WordPress plugin can provide its own abilities. ITC discovers eligible tools through the WordPress Abilities API. Use a stable namespace belonging to your plugin. The namespace groups tools together on the Roles screen.
+
+## Try a small provider
+
+Save this PHP file in its own plugin directory and activate it on a test site.
+
+```php
+<?php
+/**
+ * Plugin Name: Editorial tools example
+ */
+
+add_action( 'wp_abilities_api_init', static function () {
+    wp_register_ability( 'editorial-tools/get-site-title', [
+        'label'               => 'Read the site title',
+        'description'         => 'Return the configured title of this site.',
+        'category'            => 'site',
+        'output_schema'       => [ 'type' => 'string' ],
+        'permission_callback' => static fn () => current_user_can( 'read' ),
+        'execute_callback'    => static fn () => get_bloginfo( 'name' ),
+        'meta'                => [
+            'mcp'         => [ 'public' => true ],
+            'annotations' => [ 'readonly' => true, 'destructive' => false, 'idempotent' => true ],
+        ],
+    ] );
+} );
+```
+
+Open **ITC MCP → Roles** and grant **Read the site title** to the intended role. Connect as a member of that role and ask for the site title. Verify a second account without the grant cannot call the ability. User overrides and narrower connection grants can affect the result. The public metadata makes a tool eligible for discovery; the permission callback still governs execution.
+
+## Add a write operation
+
+See the [draft provider](../includes/class-draft-abilities.php) for two separately grantable tools sharing one implementation. Enable them under **ITC MCP → Overview**, then grant either **Create a draft post** or **Create a draft page** under **Roles**. Ask the assistant to create one draft and follow its editor link to review it.
+
+For a new write tool, define accepted fields and reject additional properties. Check the WordPress capability for the operation and target. Set author and status on the server when they are part of the tool’s promise. Describe side effects and repeat-call behavior. Return the smallest useful result, such as an ID and editor link. Test the denied path as well as a successful call, then check the saved object and Activity entry.

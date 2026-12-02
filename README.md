@@ -12,6 +12,7 @@ ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins
 - **Activity:** who used which ability, when, and the result. Inputs and results are never stored. The log keeps 90 days by default; choose 1 to 3650 days. A notice in wp-admin and an email after each change can be switched on or off.
 
 ### For plugin developers
+[Add an ability](docs/extend.md) includes a minimal provider, role setup and a working draft-creation example. Coding assistants can start with [AGENTS.md](AGENTS.md).
 
 Register abilities with `meta.mcp.public = true` and the standard annotations. ITC MCP picks them up automatically. Keep permission checks in your ability's `permission_callback`. When an ability only previews a change, return `preview: true` in its result; the call is then logged as a preview and does not trigger the notice or email. To limit one connection, filter `itc_abilities_mcp_tool_args` (return a `WP_Error` to refuse) or `itc_abilities_mcp_tool_result`; both receive the ability name, user ID and connection ID.
 

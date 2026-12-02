@@ -16,6 +16,7 @@ declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/includes/class-account-access.php';
+require_once __DIR__ . '/includes/class-draft-abilities.php';
 require_once __DIR__ . '/includes/class-ability-access.php';
 require_once __DIR__ . '/includes/class-levels.php';
 require_once __DIR__ . '/includes/class-activity.php';
@@ -28,3 +29,4 @@ require_once __DIR__ . '/includes/class-settings.php';
 add_action( 'plugins_loaded', [ \ItouchCode\AbilitiesMcp\ConnectionPolicy::class, 'boot' ], 20 );
 \ItouchCode\AbilitiesMcp\Settings::register();
 \ItouchCode\AbilitiesMcp\Admin::register();
+\ItouchCode\AbilitiesMcp\DraftAbilities::register();
