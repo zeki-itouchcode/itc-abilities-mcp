@@ -1,0 +1,167 @@
+.itc-mcp-admin {
+	--itc-mcp-ink: #182326;
+	--itc-mcp-muted: #596569;
+	--itc-mcp-accent: #244b57;
+	--itc-mcp-border: #c9cfcc;
+	--itc-mcp-soft: #dce7e8;
+	max-inline-size: 920px;
+	color: var(--itc-mcp-ink);
+}
+
+.itc-mcp-stack {
+	display: grid;
+	gap: 16px;
+}
+
+.itc-mcp-card {
+	padding: 20px;
+	background: #fff;
+	border: 1px solid var(--itc-mcp-border);
+	border-radius: 4px;
+	overflow-wrap: anywhere;
+}
+
+.itc-mcp-card h2 {
+	margin-block: 0 8px;
+}
+
+.itc-mcp-card-header,
+.itc-mcp-actions,
+.itc-mcp-connection summary {
+	display: flex;
+	align-items: center;
+	gap: 8px 16px;
+	flex-wrap: wrap;
+}
+
+.itc-mcp-card-header,
+.itc-mcp-connection summary {
+	justify-content: space-between;
+}
+
+.itc-mcp-card-header h2 {
+	margin: 0;
+}
+
+.itc-mcp-connection {
+	margin-block-start: 12px;
+	border: 1px solid var(--itc-mcp-border);
+	border-radius: 4px;
+}
+
+.itc-mcp-connection summary,
+.itc-mcp-connection form {
+	padding: 12px;
+}
+
+.itc-mcp-connection summary {
+	list-style: none;
+	cursor: pointer;
+	min-block-size: 44px;
+	box-sizing: border-box;
+}
+
+.itc-mcp-connection summary::-webkit-details-marker {
+	display: none;
+}
+
+.itc-mcp-connection summary::after {
+	content: "";
+	inline-size: 7px;
+	block-size: 7px;
+	border-inline-end: 2px solid currentColor;
+	border-block-end: 2px solid currentColor;
+	transform: rotate(45deg);
+	margin-inline: 4px;
+}
+
+.itc-mcp-connection[open] summary::after {
+	transform: rotate(225deg);
+}
+
+.itc-mcp-connection[open] summary {
+	border-block-end: 1px solid var(--itc-mcp-border);
+}
+
+.itc-mcp-summary-name {
+	display: grid;
+	gap: 3px;
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.itc-mcp-badge {
+	background: var(--itc-mcp-soft);
+	color: var(--itc-mcp-accent);
+	border-radius: 4px;
+	padding: 4px 8px;
+	font-weight: 600;
+}
+
+.itc-mcp-choices {
+	display: grid;
+	gap: 10px;
+	margin-block: 12px;
+}
+
+.itc-mcp-choices legend {
+	font-weight: 600;
+	margin-block-end: 8px;
+}
+
+.itc-mcp-abilities fieldset {
+	margin-block: 16px;
+	padding-inline-start: 12px;
+	border-inline-start: 2px solid var(--itc-mcp-border);
+}
+
+.itc-mcp-policy-form {
+	margin-block-start: 16px;
+	padding-block-start: 16px;
+	border-block-start: 1px solid var(--itc-mcp-border);
+}
+
+.itc-mcp-admin form:has(input[name="policy"][value="inherit"]:checked) .itc-mcp-custom-picks,
+.itc-mcp-admin form:has(input[name="connection_policy"][value="user-policy"]:checked) .itc-mcp-custom-picks,
+.itc-mcp-admin form:has(input[name="connection_policy"][value="custom"]:checked) .itc-mcp-effective {
+	display: none;
+}
+
+.itc-mcp-connection summary:focus-visible {
+	outline: 2px solid var(--itc-mcp-accent);
+	outline-offset: 2px;
+}
+
+@media (max-width: 782px) {
+	.itc-mcp-card {
+		padding: 14px;
+	}
+
+	.itc-mcp-choices label,
+	.itc-mcp-abilities label {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 6px;
+		min-block-size: 44px;
+	}
+}
+
+.itc-mcp-policy-summary {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-block: 0 16px;
+}
+
+.itc-mcp-policy-summary li {
+	margin: 0;
+	padding: 4px 8px;
+	border: 1px solid var(--itc-mcp-border);
+	border-radius: 4px;
+}
+
+.itc-mcp-policy-summary .description {
+	margin-inline-start: 4px;
+	color: var(--itc-mcp-muted);
+}

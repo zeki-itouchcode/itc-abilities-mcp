@@ -111,8 +111,7 @@ final class ConnectionPolicy {
 			|| ( self::connection( $user_id, $uuid )['app_id'] ?? null ) !== ( $claims['client_id'] ?? '' ) ) {
 			return [];
 		}
-		$grant = get_user_meta( $user_id, self::grant_key( $uuid ), true );
-		return is_array( $grant ) ? $grant : [];
+		return AbilityAccess::connection_abilities( $user_id, $uuid );
 	}
 
 	public static function check_tool( mixed $args, string $tool, mixed $instance, object $server ): mixed {

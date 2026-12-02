@@ -23,6 +23,7 @@ namespace WPMedia\MCP\OAuth\Auth {
 }
 
 namespace {
+	use ItouchCode\AbilitiesMcp\AbilityAccess;
 	use ItouchCode\AbilitiesMcp\ClientRegistry;
 	use ItouchCode\AbilitiesMcp\ConnectionPolicy;
 	use ItouchCode\AbilitiesMcp\OAuthAccessGuard;
@@ -50,6 +51,7 @@ namespace {
 		public function get_server_id(): string { return $this->id; }
 	}
 
+	function get_userdata( int $id ): object { return (object) [ 'roles' => [ 'editor', 'author' ] ]; }
 	function get_current_user_id(): int { return 7; }
 	function get_option( string $name, mixed $default = false ): mixed { return $GLOBALS['options'][$name] ?? $default; }
 	function get_current_blog_id(): int { return 1; }
@@ -72,6 +74,7 @@ namespace {
 	function wp_send_json( array $value, int $status ): never { throw new RuntimeException( $value['error'], $status ); }
 
 	require dirname( __DIR__ ) . '/includes/class-account-access.php';
+	require dirname( __DIR__ ) . '/includes/class-ability-access.php';
 	require dirname( __DIR__ ) . '/includes/class-client-registry.php';
 	require dirname( __DIR__ ) . '/includes/class-connection-policy.php';
 	require dirname( __DIR__ ) . '/includes/class-oauth-access-guard.php';
@@ -132,6 +135,18 @@ namespace {
 	ConnectionPolicy::capture_request( null, [], new WP_REST_Request( $route, [ 'authorization' => 'Bearer valid' ] ) );
 	expect( is_wp_error( ConnectionPolicy::check_tool( $draft, $execute, null, $server ) ), 'A new connection must have no grants.' );
 	expect( [] === ConnectionPolicy::filter_catalog( $catalog, [], $discover, null, $server )['abilities'], 'A new catalog must be empty.' );
+
+	$GLOBALS['options'][AbilityAccess::role_key( 'editor' )] = [ 'forms/draft', 'forms/publish' ];
+	$GLOBALS['options'][AbilityAccess::role_key( 'author' )] = [ 'media/list' ];
+	expect( is_wp_error( ConnectionPolicy::check_tool( $draft, $execute, null, $server ) ), 'Role defaults must not approve a new connection.' );
+	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = AbilityAccess::FOLLOW_POLICY;
+	expect( [ 'forms/draft', 'media/list' ] === AbilityAccess::connection_abilities( 7, $uuid ), 'An approved policy connection combines eligible role defaults.' );
+	$GLOBALS['grants'][AbilityAccess::override_key()] = [ 'media/list' ];
+	expect( is_wp_error( ConnectionPolicy::check_tool( $draft, $execute, null, $server ) ), 'A user override replaces the role policy.' );
+	$GLOBALS['grants'][AbilityAccess::override_key()] = [];
+	expect( [] === AbilityAccess::connection_abilities( 7, $uuid ), 'An empty override must not fall back to role grants.' );
+	unset( $GLOBALS['grants'][AbilityAccess::override_key()] );
+	expect( $draft === ConnectionPolicy::check_tool( $draft, $execute, null, $server ), 'Removing the override restores the current role policy.' );
 
 	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = [ 'forms/draft', 'forms/publish', 'mcp-adapter/execute-ability' ];
 	$GLOBALS['grants'][ConnectionPolicy::grant_key( $other_uuid )] = [ 'media/list' ];
