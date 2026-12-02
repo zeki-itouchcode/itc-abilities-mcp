@@ -124,19 +124,35 @@ final class ConnectionPolicy {
 		$name    = $args['ability_name'] ?? null;
 		$ability = is_string( $name ) && in_array( $name, self::allowed_abilities(), true ) ? wp_get_ability( $name ) : null;
 		if ( in_array( $tool, [ 'mcp-adapter-get-ability-info', 'mcp-adapter-execute-ability' ], true ) && $ability && self::eligible( $ability ) ) {
-			return $args;
+			$scope = self::collection_scope();
+			return null !== $scope && 'mcp-adapter-execute-ability' === $tool ? MediaReview::scope_arguments( $args, $scope ) : $args;
 		}
 		return new WP_Error( 'itc_abilities_mcp_denied', __( 'This ability is not approved for this connection.', 'itc-abilities-mcp' ) );
 	}
 
+	private static function collection_scope(): ?int {
+		$uuid = self::$claims['app_pass_id'] ?? null;
+		return is_string( $uuid ) && wp_is_uuid( $uuid ) ? AbilityAccess::collection_scope( get_current_user_id(), $uuid ) : null;
+	}
+
 	public static function filter_catalog( mixed $result, array $args, string $tool, mixed $instance, object $server ): mixed {
-		if ( self::SERVER !== $server->get_server_id() || 'mcp-adapter-discover-abilities' !== $tool || ! is_array( $result ) ) {
+		if ( self::SERVER !== $server->get_server_id() || ! is_array( $result ) ) {
+			return $result;
+		}
+		$scope = self::collection_scope();
+		if ( 'mcp-adapter-execute-ability' === $tool && MediaReview::ABILITY === ( $args['ability_name'] ?? '' ) && null !== $scope ) {
+			return MediaReview::filter_results( $result, $scope );
+		}
+		if ( 'mcp-adapter-discover-abilities' !== $tool ) {
 			return $result;
 		}
 
 		$allowed = self::allowed_abilities();
 		if ( ! $allowed ) {
 			$result['message'] = __( 'Ask a WordPress administrator to approve abilities for this connection.', 'itc-abilities-mcp' );
+		} elseif ( null !== $scope ) {
+			/* translators: %s: the approved Media Workspace collection name. */
+			$result['message'] = sprintf( __( 'Review images missing alt text in %s. This connection has read-only access to that collection and its subcollections.', 'itc-abilities-mcp' ), MediaReview::term( $scope )->name );
 		}
 		$result['abilities'] = array_values( array_filter(
 			$result['abilities'] ?? [],

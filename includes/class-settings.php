@@ -416,6 +416,17 @@ final class Settings {
 				<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user_id ); ?>">
 				<input type="hidden" name="connection" value="<?php echo esc_attr( $uuid ); ?>">
 				<?php wp_nonce_field( 'itc_abilities_mcp_' . $uuid ); ?>
+				<?php if ( 'media-review' === $mode ) : ?>
+					<?php $collection = MediaReview::term( (int) AbilityAccess::collection_scope( $user_id, $uuid ) ); ?>
+					<p><strong><?php esc_html_e( 'Review missing alt text', 'itc-abilities-mcp' ); ?></strong></p>
+					<?php if ( $collection && $allowed ) : ?>
+						<p><?php printf( esc_html__( 'Read-only access to %s and its subcollections.', 'itc-abilities-mcp' ), esc_html( $collection->name ) ); ?></p>
+						<label for="itc-task-prompt-<?php echo esc_attr( $uuid ); ?>"><?php esc_html_e( 'Prompt for your assistant', 'itc-abilities-mcp' ); ?></label>
+						<input type="text" class="large-text" readonly id="itc-task-prompt-<?php echo esc_attr( $uuid ); ?>" value="<?php echo esc_attr( sprintf( __( 'Find editable images missing alt text in the %s collection. List the results for review.', 'itc-abilities-mcp' ), $collection->name ) ); ?>">
+					<?php else : ?>
+						<p><?php esc_html_e( 'This task is unavailable because its ability or collection is missing.', 'itc-abilities-mcp' ); ?></p>
+					<?php endif; ?>
+				<?php else : ?>
 				<fieldset class="itc-mcp-choices">
 					<legend><?php esc_html_e( 'Permission source', 'itc-abilities-mcp' ); ?></legend>
 					<label><input type="radio" name="connection_policy" value="user-policy" <?php checked( 'custom' !== $mode ); ?>> <?php esc_html_e( 'Follow user policy', 'itc-abilities-mcp' ); ?></label>
@@ -427,7 +438,8 @@ final class Settings {
 				<?php submit_button( 'pending' === $mode ? __( 'Approve connection', 'itc-abilities-mcp' ) : __( 'Save connection access', 'itc-abilities-mcp' ), 'primary', 'save', false ); ?>
 				<?php
 				$sources = array_filter( $connections, static fn ( array $source ): bool => $source['uuid'] !== $uuid
-					&& $source['app_id'] === $item['app_id'] && AbilityAccess::connection_abilities( $user_id, $source['uuid'] ) );
+					&& $source['app_id'] === $item['app_id'] && null === AbilityAccess::collection_scope( $user_id, $source['uuid'] )
+					&& AbilityAccess::connection_abilities( $user_id, $source['uuid'] ) );
 				if ( ! $allowed && $sources ) :
 					?>
 					<p>
@@ -440,6 +452,7 @@ final class Settings {
 						</select>
 						<?php submit_button( __( 'Copy and approve', 'itc-abilities-mcp' ), 'secondary', 'copy_grant', false ); ?>
 					</p>
+				<?php endif; ?>
 				<?php endif; ?>
 				<p><label><input type="checkbox" name="confirm_revoke" value="1"> <?php esc_html_e( 'Confirm that this connection should be revoked.', 'itc-abilities-mcp' ); ?></label></p>
 				<?php submit_button( __( 'Revoke connection', 'itc-abilities-mcp' ), 'delete', 'revoke', false ); ?>
@@ -513,11 +526,14 @@ final class Settings {
 					wp_die( esc_html( $result->get_error_message() ) );
 				}
 			} else {
+				if ( null !== AbilityAccess::collection_scope( $user_id, $uuid ) ) {
+					wp_die( esc_html__( 'This connection is limited to an approved media collection. Revoke it to approve a different task.', 'itc-abilities-mcp' ), '', [ 'response' => 400 ] );
+				}
 				if ( isset( $_POST['copy_grant'] ) ) {
 					$source = isset( $_POST['copy_from'] ) && is_string( $_POST['copy_from'] ) ? wp_unslash( $_POST['copy_from'] ) : '';
 					$original = wp_is_uuid( $source ) && $source !== $uuid ? ConnectionPolicy::connection( $user_id, $source ) : null;
 					$target = ConnectionPolicy::connection( $user_id, $uuid );
-					if ( ! $original || ! $target || $original['app_id'] !== $target['app_id'] || AbilityAccess::connection_abilities( $user_id, $uuid ) ) {
+					if ( ! $original || ! $target || $original['app_id'] !== $target['app_id'] || null !== AbilityAccess::collection_scope( $user_id, $source ) || AbilityAccess::connection_abilities( $user_id, $uuid ) ) {
 						wp_die( esc_html__( 'Choose another connection for this user and client.', 'itc-abilities-mcp' ), '', [ 'response' => 400, 'back_link' => true ] );
 					}
 					update_user_meta( $user_id, ConnectionPolicy::grant_key( $uuid ), array_values( AbilityAccess::connection_abilities( $user_id, $source ) ) );

@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace ItouchCode\AbilitiesMcp;
 
 use WP_Application_Passwords;
+use WPMedia\MCP\OAuth\Auth\AuthorizeCallback;
 use WPMedia\MCP\OAuth\Auth\JWT;
 use WPMedia\MCP\OAuth\Auth\ParseBodyTrait;
 use WPMedia\MCP\OAuth\Auth\Rewrite;
 use WPMedia\MCP\OAuth\Auth\SecretManager;
+use WPMedia\MCP\OAuth\Views\Render;
 
 final class OAuthAccessGuard {
 	use ParseBodyTrait;
@@ -16,6 +18,8 @@ final class OAuthAccessGuard {
 	private const CODE_PREFIX = 'mcp_oauth_code_';
 
 	private string $consent_state = '';
+
+	private ?array $task_grant = null;
 
 	public function register(): void {
 		add_action( 'template_redirect', [ $this, 'check_request' ], 8 );
@@ -32,18 +36,41 @@ final class OAuthAccessGuard {
 			}
 
 			if ( 'authorize-callback' === $endpoint ) {
+				if ( MediaReview::collections() ) {
+					( new AuthorizeCallback( new Render( dirname( __DIR__ ) . '/views/' ) ) )->handle_request();
+					return;
+				}
 				add_filter( 'gettext_mcp-oauth', [ $this, 'consent_copy' ], 10, 2 );
 			}
 
-			if ( 'consent' === $endpoint && '' !== $state && 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
-				$this->consent_state = $state;
-				add_action( 'set_transient', [ $this, 'record_consent' ], 10, 3 );
+			if ( 'consent' === $endpoint && 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+				$this->task_grant = $this->submitted_task();
+				if ( '' !== $state || $this->task_grant ) {
+					$this->consent_state = $state;
+					add_action( 'set_transient', [ $this, 'record_consent' ], 10, 3 );
+				}
 			}
 		}
 
 		if ( 'token' === $endpoint && 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
 			$this->check_exchange();
 		}
+	}
+
+	private function submitted_task(): ?array {
+		$selected = $_POST['itc_task_collection'] ?? '';
+		if ( '' === $selected || 'allow' !== ( $_POST['mcp_action'] ?? '' ) ) {
+			return null;
+		}
+
+		$oauth_state = isset( $_POST['state'] ) && is_string( $_POST['state'] ) ? sanitize_text_field( wp_unslash( $_POST['state'] ) ) : '';
+		$id = is_string( $selected ) && ctype_digit( $selected ) ? (int) $selected : 0;
+		check_admin_referer( 'mcp_consent_' . $oauth_state, 'mcp_consent_nonce' );
+		if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'upload_files' ) || ! MediaReview::available() || ! MediaReview::term( $id ) ) {
+			nocache_headers();
+			wp_die( esc_html__( 'This media collection cannot be approved. Restart the connection and choose an available collection.', 'itc-abilities-mcp' ), '', [ 'response' => 403 ] );
+		}
+		return MediaReview::grant( $id );
 	}
 
 	public function consent_copy( string $translated, string $source ): string {
@@ -66,6 +93,9 @@ final class OAuthAccessGuard {
 		}
 
 		$data['itc_access_state'] = $this->consent_state;
+		if ( $this->task_grant ) {
+			$data['itc_task_grant'] = $this->task_grant;
+		}
 		set_transient( $key, $data, $expiration );
 	}
 
@@ -86,8 +116,17 @@ final class OAuthAccessGuard {
 				}
 
 				// Check again at credential creation in case the account changed during this exchange.
-				add_action( 'wp_create_application_password', function ( int $created_for, array $item ) use ( $user_id, $state ): void {
-					if ( $created_for === $user_id && ! AccountAccess::record_session( $user_id, $item['uuid'], $state ) ) {
+				$grant = $code['itc_task_grant'] ?? null;
+				$collection = MediaReview::collection_id( $grant );
+				if ( null !== $collection && ( ! user_can( $user_id, 'manage_options' ) || ! user_can( $user_id, 'upload_files' ) || ! MediaReview::available() || ! MediaReview::term( $collection ) ) ) {
+					$this->deny_exchange();
+				}
+				add_action( 'wp_create_application_password', function ( int $created_for, array $item ) use ( $user_id, $state, $grant, $collection, $code ): void {
+					if ( $created_for !== $user_id || ( $item['app_id'] ?? '' ) !== ( $code['client_id'] ?? '' ) ) {
+						return;
+					}
+					if ( ! AccountAccess::record_session( $user_id, $item['uuid'], $state )
+						|| ( null !== $collection && ! update_user_meta( $user_id, ConnectionPolicy::grant_key( $item['uuid'] ), $grant ) ) ) {
 						WP_Application_Passwords::delete_application_password( $user_id, $item['uuid'] );
 						$this->deny_exchange();
 					}

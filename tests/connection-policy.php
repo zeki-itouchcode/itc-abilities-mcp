@@ -27,6 +27,7 @@ namespace {
 	use ItouchCode\AbilitiesMcp\ClientRegistry;
 	use ItouchCode\AbilitiesMcp\ConnectionPolicy;
 	use ItouchCode\AbilitiesMcp\OAuthAccessGuard;
+	use ItouchCode\AbilitiesMcp\MediaReview;
 
 	final class WP_Ability {
 		public function __construct( private string $name, private array $meta ) {}
@@ -43,6 +44,10 @@ namespace {
 		public function get_route(): string { return $this->route; }
 		public function get_header( string $name ): ?string { return $this->headers[$name] ?? null; }
 	}
+	final class WP_Term {
+		public function __construct( public string $name ) {}
+	}
+
 	final class WP_Error {
 		public function __construct( public string $code, public string $message, public array $data = [] ) {}
 	}
@@ -69,12 +74,17 @@ namespace {
 	function wp_json_encode( mixed $value, int $flags ): string { return json_encode( $value, $flags, 512 ); }
 	function wp_parse_url( string $url, int $component ): mixed { return parse_url( $url, $component ); }
 
+	function get_term( int $id, string $taxonomy ): ?WP_Term { return 11 === $id ? new WP_Term( 'Review collection' ) : null; }
+	function get_term_children( int $id, string $taxonomy ): array { return 11 === $id ? [ 12 ] : []; }
+	function has_term( array $terms, string $taxonomy, int $id ): bool { return in_array( $id, $terms, true ); }
+
 	function get_query_var( string $name ): string { return $GLOBALS['query'][$name] ?? ''; }
 	function nocache_headers(): void {}
 	function wp_send_json( array $value, int $status ): never { throw new RuntimeException( $value['error'], $status ); }
 
 	require dirname( __DIR__ ) . '/includes/class-account-access.php';
 	require dirname( __DIR__ ) . '/includes/class-ability-access.php';
+	require dirname( __DIR__ ) . '/includes/class-media-review.php';
 	require dirname( __DIR__ ) . '/includes/class-client-registry.php';
 	require dirname( __DIR__ ) . '/includes/class-connection-policy.php';
 	require dirname( __DIR__ ) . '/includes/class-oauth-access-guard.php';
@@ -147,6 +157,15 @@ namespace {
 	expect( [] === AbilityAccess::connection_abilities( 7, $uuid ), 'An empty override must not fall back to role grants.' );
 	unset( $GLOBALS['grants'][AbilityAccess::override_key()] );
 	expect( $draft === ConnectionPolicy::check_tool( $draft, $execute, null, $server ), 'Removing the override restores the current role policy.' );
+
+	$GLOBALS['abilities'][MediaReview::ABILITY] = new WP_Ability( MediaReview::ABILITY, [ 'public' => true, 'annotations' => [ 'readonly' => true ] ] );
+	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = MediaReview::grant( 11 );
+	$review = [ 'ability_name' => MediaReview::ABILITY ];
+	expect( [ 'collection_id' => 11 ] === ConnectionPolicy::check_tool( $review, $execute, null, $server )['parameters'], 'A scoped call uses its approved collection when the app omits the ID.' );
+	expect( is_wp_error( ConnectionPolicy::check_tool( $review + [ 'parameters' => [ 'collection_id' => 14 ] ], $execute, null, $server ) ), 'Other collections must be denied.' );
+	expect( is_wp_error( ConnectionPolicy::check_tool( $draft, $execute, null, $server ) ), 'A media task cannot call another ability.' );
+	$results = ConnectionPolicy::filter_catalog( [ 'items' => [ [ 'id' => 11 ], [ 'id' => 12 ], [ 'id' => 14 ] ], 'next_cursor' => 'scope-test' ], $review, $execute, null, $server );
+	expect( [ 'items' => [ [ 'id' => 11 ], [ 'id' => 12 ] ], 'next_cursor' => '' ] === $results, 'Stale results must not expose out-of-scope images or their cursor.' );
 
 	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = [ 'forms/draft', 'forms/publish', 'mcp-adapter/execute-ability' ];
 	$GLOBALS['grants'][ConnectionPolicy::grant_key( $other_uuid )] = [ 'media/list' ];

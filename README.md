@@ -78,6 +78,10 @@ Gemini CLI and MCP Remote use public client IDs, which are URLs and can be copie
 
 Direct support for **Open WebUI with Ollama**, **Microsoft Copilot Studio**, and **Perplexity** is pending. These integrations need dynamic registration or a confidential OAuth client. The current OAuth library supports public clients only.
 
+## Review missing alt text
+
+When Media Workspace’s **Connected assistants** integration is enabled, a WordPress administrator can choose **Review missing alt text** during OAuth consent and select a collection. The connection can list matching images from that collection and its subcollections. It has no write access. Open the user’s **MCP access** page to review the scope or revoke the connection.
+
 ## Role defaults and user overrides
 
 In **Users → MCP role access**, select a WordPress role and choose its default abilities. Users with more than one role inherit the combined set. From a user’s **MCP access** page, you can replace that set with a user override, including an empty override.

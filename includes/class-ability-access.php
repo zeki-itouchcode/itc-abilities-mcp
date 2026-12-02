@@ -48,10 +48,17 @@ final class AbilityAccess {
 		return array_values( array_unique( $names ) );
 	}
 
+	public static function collection_scope( int $user_id, string $uuid ): ?int {
+		return MediaReview::collection_id( get_user_meta( $user_id, ConnectionPolicy::grant_key( $uuid ), true ) );
+	}
+
 	public static function connection_mode( int $user_id, string $uuid ): string {
 		$grant = get_user_meta( $user_id, ConnectionPolicy::grant_key( $uuid ), true );
 		if ( self::FOLLOW_POLICY === $grant ) {
 			return self::FOLLOW_POLICY;
+		}
+		if ( null !== MediaReview::collection_id( $grant ) ) {
+			return 'media-review';
 		}
 		return is_array( $grant ) && $grant ? 'custom' : 'pending';
 	}
@@ -60,6 +67,10 @@ final class AbilityAccess {
 		$grant = get_user_meta( $user_id, ConnectionPolicy::grant_key( $uuid ), true );
 		if ( self::FOLLOW_POLICY === $grant ) {
 			return self::user_policy( $user_id );
+		}
+		$collection = MediaReview::collection_id( $grant );
+		if ( null !== $collection ) {
+			return MediaReview::term( $collection ) && MediaReview::available() ? [ MediaReview::ABILITY ] : [];
 		}
 		return is_array( $grant ) ? self::eligible_names( $grant ) : [];
 	}
