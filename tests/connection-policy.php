@@ -16,6 +16,7 @@ namespace WPMedia\MCP\OAuth\Auth {
 }
 
 namespace {
+	use ItouchCode\AbilitiesMcp\ClientRegistry;
 	use ItouchCode\AbilitiesMcp\ConnectionPolicy;
 
 	final class WP_Ability {
@@ -52,6 +53,12 @@ namespace {
 	function untrailingslashit( string $value ): string { return rtrim( $value, '/' ); }
 	function __( string $message, string $domain ): string { return $message; }
 
+	function wp_remote_retrieve_response_code( array $response ): int { return $response['status']; }
+	function wp_remote_retrieve_body( array $response ): string { return $response['body']; }
+	function wp_json_encode( mixed $value, int $flags ): string { return json_encode( $value, $flags, 512 ); }
+	function wp_parse_url( string $url, int $component ): mixed { return parse_url( $url, $component ); }
+
+	require dirname( __DIR__ ) . '/includes/class-client-registry.php';
 	require dirname( __DIR__ ) . '/includes/class-connection-policy.php';
 
 	function expect( bool $passed, string $message ): void {
@@ -59,6 +66,26 @@ namespace {
 			throw new RuntimeException( $message );
 		}
 	}
+
+	$publishers = ClientRegistry::trusted_publishers( [ 'external' => [] ] );
+	foreach ( [ 'claude', 'openai', 'vscode', 'cursor', 'antigravity', 'itc-abilities-mcp' ] as $publisher ) {
+		foreach ( $publishers[ $publisher ]['client_ids'] as $client_id ) {
+			expect( ClientRegistry::includes( $client_id ), 'Every advertised client must be eligible for a connection grant.' );
+			expect( wp_parse_url( $client_id, PHP_URL_HOST ) === $publishers[ $publisher ]['host'], 'The registered host must match the client document.' );
+		}
+	}
+	expect( isset( $publishers['external'] ), 'Keep publishers configured by other integrations.' );
+	expect( ! ClientRegistry::includes( 'https://vscode.dev/oauth/unapproved.json' ), 'An approved hostname must not grant an unapproved client access.' );
+
+	$chatgpt = 'https://chatgpt.com/oauth/client.json';
+	$document = [ 'client_id' => $chatgpt, 'token_endpoint_auth_method' => 'private_key_jwt' ];
+	$response = [ 'status' => 200, 'body' => json_encode( $document ) ];
+	expect( $response === ClientRegistry::select_chatgpt_auth( $response, [], $chatgpt ), 'A signed-only client must not be changed into a public client.' );
+	$document['token_endpoint_auth_methods_supported'] = [ 'none', 'private_key_jwt' ];
+	$response['body'] = json_encode( $document );
+	expect( $response === ClientRegistry::select_chatgpt_auth( $response, [], 'https://example.test/other.json' ), 'Other HTTP responses must not be changed.' );
+	$selected = json_decode( ClientRegistry::select_chatgpt_auth( $response, [], $chatgpt )['body'], true );
+	expect( 'none' === $selected['token_endpoint_auth_method'], 'ChatGPT explicitly offers the public exchange.' );
 
 	$server = new Server( ConnectionPolicy::SERVER );
 	$uuid = 'b72d04b1-d12c-4283-9edb-885d991a43d3';

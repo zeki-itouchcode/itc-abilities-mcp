@@ -37,7 +37,7 @@ final class Settings {
 		?>
 		<div class="wrap">
 			<h1>ITC Abilities MCP</h1>
-			<p><?php esc_html_e( 'Connect Claude or Codex with browser approval. Select abilities for each connection below.', 'itc-abilities-mcp' ); ?></p>
+			<p><?php esc_html_e( 'Connect a supported MCP client with browser approval. Select abilities for each connection below.', 'itc-abilities-mcp' ); ?></p>
 			<?php if ( ! $ready ) : ?>
 				<div class="notice notice-error inline"><p><?php esc_html_e( 'HTTPS, the active MCP Adapter plugin and the Composer dependencies are required.', 'itc-abilities-mcp' ); ?></p></div>
 			<?php endif; ?>

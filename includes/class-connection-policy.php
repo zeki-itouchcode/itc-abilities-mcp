@@ -17,12 +17,6 @@ final class ConnectionPolicy {
 
 	private static string $authorization = '';
 
-	private const CLIENTS = [
-		'https://claude.ai/oauth/claude-code-client-metadata',
-		'https://claude.ai/oauth/mcp-oauth-client-metadata',
-		'https://chatgpt.com/oauth/codex/client.json',
-	];
-
 	public static function boot(): void {
 		if ( ! get_option( self::ENABLED ) || ! is_ssl() || ! self::dependencies_available() ) {
 			return;
@@ -32,7 +26,7 @@ final class ConnectionPolicy {
 		add_filter( 'rest_request_before_callbacks', [ self::class, 'capture_request' ], 10, 3 );
 		add_filter( 'mcp_adapter_pre_tool_call', [ self::class, 'check_tool' ], PHP_INT_MAX, 4 );
 		add_filter( 'mcp_adapter_tool_call_result', [ self::class, 'filter_catalog' ], PHP_INT_MAX, 5 );
-		add_filter( 'wpmedia_mcp_oauth_trusted_publishers', [ self::class, 'trust_codex' ] );
+		ClientRegistry::register();
 		add_filter( 'itc_forms_mcp_abilities_public', [ self::class, 'forms_exposure' ] );
 		Bootstrap::instance();
 	}
@@ -43,14 +37,6 @@ final class ConnectionPolicy {
 			require_once $autoload;
 		}
 		return class_exists( Bootstrap::class ) && class_exists( \WP\MCP\Core\McpAdapter::class ) && function_exists( 'wp_get_abilities' );
-	}
-
-	public static function trust_codex( array $publishers ): array {
-		$publishers['codex'] = [
-			'host'       => 'chatgpt.com',
-			'client_ids' => [ 'https://chatgpt.com/oauth/codex/client.json' ],
-		];
-		return $publishers;
 	}
 
 	/** Expose Forms to this connector's catalog and admin screen only. */
@@ -99,7 +85,7 @@ final class ConnectionPolicy {
 
 	public static function connection( int $user_id, string $uuid ): ?array {
 		$item = WP_Application_Passwords::get_user_application_password( $user_id, $uuid );
-		if ( ! is_array( $item ) || ! in_array( $item['app_id'] ?? '', self::CLIENTS, true ) ) {
+		if ( ! is_array( $item ) || ! ClientRegistry::includes( (string) ( $item['app_id'] ?? '' ) ) ) {
 			return null;
 		}
 		return $item;

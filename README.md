@@ -1,6 +1,6 @@
 # ITC Abilities MCP
 
-Give Claude Code or Codex access to selected WordPress abilities through one MCP URL. Use the AI subscription in the client and sign in to WordPress when the client asks to connect.
+Give an MCP client access to selected WordPress abilities through one URL. Use your existing AI subscription or a local model. Sign in to WordPress when the client asks to connect.
 
 ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) for MCP and [WP Media MCP OAuth](https://github.com/wp-media/mcp-oauth) for browser authorization. It works with MCP-enabled tool abilities registered by other plugins or themes. ITC Forms and ITC Block Library are optional providers.
 
@@ -26,13 +26,64 @@ Run `codex mcp add wordpress --url YOUR_MCP_URL`. If it does not prompt you imme
 
 Run `claude mcp add --transport http wordpress YOUR_MCP_URL`, then `claude mcp login wordpress`. Versions that do not provide the login command can use the authentication option in `/mcp`. The client must use Claude's published OAuth client metadata.
 
+### More clients
+
+These paths passed OAuth and ability checks on a WordPress test site using the client identities and redirects below. MCP Remote 0.17.2 also completed sign-in and listed WordPress tools. The corresponding app interfaces still need end-to-end testing.
+
+| Client | Setup |
+| --- | --- |
+| [ChatGPT](https://developers.openai.com/plugins/build/auth) | Add the URL as an OAuth app in Developer mode and select Client ID Metadata Documents. This server supports ChatGPT's public OAuth exchange. |
+| [VS Code Copilot](https://code.visualstudio.com/docs/agent-customization/mcp-servers) | Add an HTTP MCP server with the URL. The VS Code client uses its published OAuth metadata. |
+| [Cursor](https://cursor.com/docs/mcp) and [Google Antigravity](https://antigravity.google/) | Add the URL as a remote MCP server. The server recognizes each app's published OAuth metadata. |
+| [Gemini CLI](https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md) | Add an HTTP MCP server and set its OAuth client ID to the site-hosted document shown below. |
+| [LM Studio](https://lmstudio.ai/docs/app/mcp) with a local model | Add the MCP Remote bridge as a local MCP server. The bridge handles WordPress browser sign-in. Native LM Studio OAuth has not been verified. |
+
+For Gemini CLI, replace the example domain in `settings.json`:
+
+```json
+{
+  "mcpServers": {
+    "wordpress": {
+      "httpUrl": "https://example.com/wp-json/mcp/mcp-oauth-server",
+      "oauth": {
+        "enabled": true,
+        "clientId": "https://example.com/wp-json/itc-abilities-mcp/v1/clients/gemini-cli"
+      }
+    }
+  }
+}
+```
+
+For LM Studio, use a local model that supports tool calling. Add this to `mcp.json` for the [MCP Remote bridge](https://github.com/punkpeye/mcp-remote):
+
+```json
+{
+  "mcpServers": {
+    "wordpress": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote@0.17.2",
+        "https://example.com/wp-json/mcp/mcp-oauth-server",
+        "--client-metadata-url",
+        "https://example.com/wp-json/itc-abilities-mcp/v1/clients/mcp-remote"
+      ]
+    }
+  }
+}
+```
+
+Gemini CLI and MCP Remote use public client IDs, which are URLs and can be copied into configuration. Neither path requires a client secret or provider API key. The server must be able to fetch those metadata URLs from its own public site address.
+
+Direct support for **Open WebUI with Ollama**, **Microsoft Copilot Studio**, and **Perplexity** is pending. These integrations need dynamic registration or a confidential OAuth client. The current OAuth library supports public clients only.
+
 ## Permissions and revocation
 
 The connector exposes the adapter's discover, inspect, and execute tools. Discovery and execution are limited to the grant for each OAuth connection. The provider's MCP exposure flag and WordPress ability permission callback still apply. The adapter's own helper abilities cannot be granted as nested tools.
 
 Use **Revoke connection** on the settings page to end access. The OAuth dependency uses an internally generated WordPress Application Password record as its revocation handle. The password itself is discarded and users never paste one into the client. A disabled ability is removed from discovery and blocked at execution, even if it is still in a saved grant.
 
-The OAuth layer reserves its own discovery, authorization, and MCP routes. Run one owner of those routes on a site. Other REST and MCP endpoints keep their existing permissions. This plugin selects MCP tool abilities only. Hosted clients that require dynamic client registration are outside this first version.
+The OAuth layer reserves its own discovery, authorization, and MCP routes. Run one owner of those routes on a site. Other REST and MCP endpoints keep their existing permissions. This plugin selects MCP tool abilities only. A client that requires dynamic registration cannot connect with this build.
 
 ## Development
 

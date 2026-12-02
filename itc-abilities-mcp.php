@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 defined( 'ABSPATH' ) || exit;
 
+require_once __DIR__ . '/includes/class-client-registry.php';
 require_once __DIR__ . '/includes/class-connection-policy.php';
 require_once __DIR__ . '/includes/class-settings.php';
 
