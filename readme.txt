@@ -1,4 +1,5 @@
 === ITC Abilities MCP ===
+Contributors: aytac
 Tags: mcp, abilities, permissions, editorial, multisite
 Requires at least: 6.9
 Tested up to: 7.1
@@ -10,6 +11,8 @@ License URI: https://www.gnu.org/licenses/gpl-3.0.html
 Connect an AI assistant to WordPress and choose which editorial and plugin actions each role or person can use.
 
 == Description ==
+
+ITC Abilities MCP is developed by [iTouchCode](https://itouchcode.com/).
 
 ITC Abilities MCP is a public beta. It gives compatible assistants a site-specific MCP URL. People sign in to WordPress in their browser. Administrators assign abilities by role or person, and WordPress checks the signed-in user's permissions on each operation.
 

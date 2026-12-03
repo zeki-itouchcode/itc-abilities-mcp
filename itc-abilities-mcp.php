@@ -7,6 +7,7 @@
  * Requires PHP: 8.2
  * Requires Plugins: mcp-adapter
  * Author: iTouchCode
+ * Author URI: https://itouchcode.com/
  * Plugin URI: https://github.com/zeki-itouchcode/itc-abilities-mcp
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  * License: GPL-3.0-or-later
