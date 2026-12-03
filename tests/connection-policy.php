@@ -38,7 +38,7 @@ namespace {
 	}
 	final class WP_Application_Passwords {
 		public static function get_user_application_password( int $user, string $uuid ): ?array {
-			return $GLOBALS['passwords'][$user][$uuid] ?? null;
+			return isset( $GLOBALS['passwords'][$user][$uuid] ) ? $GLOBALS['passwords'][$user][$uuid] + [ 'uuid' => $uuid ] : null;
 		}
 	}
 	final class WP_REST_Request {
@@ -66,6 +66,8 @@ namespace {
 	function get_current_user_id(): int { return 7; }
 	function get_option( string $name, mixed $default = false ): mixed { return $GLOBALS['options'][$name] ?? $default; }
 	function get_current_blog_id(): int { return 1; }
+	function is_multisite(): bool { return false; }
+	function sanitize_text_field( mixed $text ): string { return is_scalar( $text ) ? trim( (string) $text ) : ''; }
 	function home_url(): string { return 'https://test.example'; }
 	function rest_url( string $path ): string { return home_url() . '/wp-json/' . $path; }
 	function get_user_meta( int $user, string $key, bool $single ): mixed { return $GLOBALS['grants'][$key] ?? null; }
@@ -78,7 +80,7 @@ namespace {
 	function wp_remote_retrieve_response_code( array $response ): int { return $response['status']; }
 	function wp_remote_retrieve_body( array $response ): string { return $response['body']; }
 	function wp_json_encode( mixed $value, int $flags ): string { return json_encode( $value, $flags, 512 ); }
-	function wp_parse_url( string $url, int $component ): mixed { return parse_url( $url, $component ); }
+	function wp_parse_url( string $url, int $component = -1 ): mixed { return parse_url( $url, $component ); }
 
 	const DAY_IN_SECONDS = 86400;
 	function update_option( string $name, mixed $value, bool $autoload = true ): bool { $GLOBALS['options'][$name] = $value; return true; }
@@ -92,6 +94,7 @@ namespace {
 	function nocache_headers(): void {}
 	function wp_send_json( array $value, int $status ): never { throw new RuntimeException( $value['error'], $status ); }
 
+	require dirname( __DIR__ ) . '/includes/class-site-context.php';
 	require dirname( __DIR__ ) . '/includes/class-account-access.php';
 	require dirname( __DIR__ ) . '/includes/class-ability-access.php';
 	require dirname( __DIR__ ) . '/includes/class-levels.php';

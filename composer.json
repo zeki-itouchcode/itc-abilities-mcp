@@ -12,6 +12,8 @@
     "sort-packages": true
   },
   "scripts": {
-    "test": "@php tests/connection-policy.php"
+    "test": ["@php tests/connection-policy.php", "@php tests/multisite.php"],
+    "post-install-cmd": "@php build/prepare-oauth.php",
+    "post-update-cmd": "@php build/prepare-oauth.php"
   }
 }

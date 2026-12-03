@@ -7,6 +7,7 @@ namespace ItouchCode\AbilitiesMcp;
 use WP_Error;
 use WP_REST_Request;
 use WPMedia\MCP\OAuth\Auth\Rewrite;
+use WPMedia\MCP\OAuth\Auth\TokenEndpoint;
 
 final class ClientRegistry {
 	private const CHATGPT = 'https://chatgpt.com/oauth/client.json';
@@ -33,6 +34,9 @@ final class ClientRegistry {
 	];
 
 	public static function register(): void {
+		if ( is_multisite() ) {
+			add_filter( TokenEndpoint::APPLICATION_ID_FILTER, [ self::class, 'application_id' ] );
+		}
 		add_filter( 'wpmedia_mcp_oauth_trusted_publishers', [ self::class, 'trusted_publishers' ] );
 		add_action( 'rest_api_init', [ self::class, 'register_routes' ] );
 		add_action( 'template_redirect', [ self::class, 'check_authorization_client' ], 9 );
@@ -63,6 +67,24 @@ final class ClientRegistry {
 		}
 
 		return false;
+	}
+
+	/** Core stores Application Passwords per person across the entire network. */
+	public static function application_id( string $client_id ): string {
+		return is_multisite() ? 'itc-mcp:' . get_current_blog_id() . ':' . $client_id : $client_id;
+	}
+
+	public static function local_application( string $app_id ): bool {
+		$prefix = self::application_id( '' );
+		return str_starts_with( $app_id, $prefix ) && self::includes( substr( $app_id, strlen( $prefix ) ) );
+	}
+
+	/** When WordPress deletes a shared user's credential, clean up on its issuing site. */
+	public static function issuing_site( string $app_id ): int {
+		if ( ! is_multisite() ) {
+			return self::includes( $app_id ) ? get_current_blog_id() : 0;
+		}
+		return preg_match( '~^itc-mcp:([1-9][0-9]*):https://~', $app_id, $match ) ? (int) $match[1] : 0;
 	}
 
 	/** Reject unknown IDs before the OAuth dependency attempts to fetch metadata. */

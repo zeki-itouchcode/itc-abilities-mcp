@@ -31,11 +31,47 @@ final class AbilityAccess {
 	}
 
 	public static function user_override( int $user_id ): ?array {
-		$names = get_user_meta( $user_id, self::override_key(), true );
-		return is_array( $names ) ? self::eligible_names( $names ) : null;
+		$saved = get_user_meta( $user_id, self::override_key(), true );
+		if ( ! is_array( $saved ) ) {
+			return null;
+		}
+		if ( ! is_multisite() ) {
+			return self::eligible_names( $saved );
+		}
+		if ( ! isset( $saved['membership'] ) ) {
+			// Older overrides may restrict a more permissive role. Keep access closed until review.
+			return [];
+		}
+		if ( $saved['membership'] !== AccountAccess::membership_id( $user_id ) ) {
+			return null;
+		}
+		return is_array( $saved['abilities'] ?? null ) ? self::eligible_names( $saved['abilities'] ) : [];
+	}
+
+	public static function legacy_override( int $user_id ): ?array {
+		if ( ! is_multisite() ) {
+			return null;
+		}
+		$saved = get_user_meta( $user_id, self::override_key(), true );
+		return is_array( $saved ) && ! isset( $saved['membership'] ) ? self::eligible_names( $saved ) : null;
+	}
+
+	public static function save_user_override( int $user_id, array $names ): bool {
+		$value = $names;
+		if ( is_multisite() ) {
+			$membership = AccountAccess::membership_id( $user_id );
+			if ( ! $membership ) {
+				return false;
+			}
+			$value = [ 'membership' => $membership, 'abilities' => $names ];
+		}
+		return (bool) update_user_meta( $user_id, self::override_key(), $value ) || $value === get_user_meta( $user_id, self::override_key(), true );
 	}
 
 	public static function user_policy( int $user_id ): array {
+		if ( ! AccountAccess::is_site_member( $user_id ) ) {
+			return [];
+		}
 		$override = self::user_override( $user_id );
 		if ( null !== $override ) {
 			return $override;

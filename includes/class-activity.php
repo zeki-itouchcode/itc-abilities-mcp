@@ -93,14 +93,18 @@ final class Activity {
 		return $ability ? (string) $ability->get_label() : $name;
 	}
 
+	private static function seen_key(): string {
+		return is_multisite() ? self::SEEN . '_' . get_current_blog_id() : self::SEEN;
+	}
+
 	/** Changes since the current user last opened the Activity page. */
 	public static function unseen_changes(): int {
-		$seen = (int) get_user_meta( get_current_user_id(), self::SEEN, true );
+		$seen = (int) get_user_meta( get_current_user_id(), self::seen_key(), true );
 		return count( array_filter( self::entries(), static fn ( array $entry ): bool => $entry['time'] > $seen && 'done' === $entry['outcome'] && ! self::readonly( $entry['ability'] ) ) );
 	}
 
 	public static function mark_seen(): void {
-		update_user_meta( get_current_user_id(), self::SEEN, time() );
+		update_user_meta( get_current_user_id(), self::seen_key(), time() );
 	}
 
 	public static function notice(): void {

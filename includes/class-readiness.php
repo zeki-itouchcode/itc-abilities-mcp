@@ -7,6 +7,7 @@ namespace ItouchCode\AbilitiesMcp;
 use ReflectionClass;
 use WP\MCP\Core\McpAdapter;
 use WPMedia\MCP\OAuth\Bootstrap;
+use WPMedia\MCP\OAuth\Auth\TokenEndpoint;
 
 final class Readiness {
 	private const ADAPTER_VERSION = '0.7.2';
@@ -20,6 +21,9 @@ final class Readiness {
 
 		if ( ! class_exists( Bootstrap::class ) || ! function_exists( 'wp_get_abilities' ) ) {
 			$problems[] = __( 'Use WordPress 6.9 or later and install the packaged connector with its Composer dependencies.', 'itc-abilities-mcp' );
+		}
+		if ( is_multisite() && ! defined( TokenEndpoint::class . '::APPLICATION_ID_FILTER' ) ) {
+			$problems[] = __( 'Install the packaged OAuth dependency with site-specific connections before enabling MCP on Multisite.', 'itc-abilities-mcp' );
 		}
 		if ( ! self::adapter_supported() ) {
 			/* translators: %s: tested MCP Adapter version. */

@@ -8,7 +8,7 @@ ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins
 
 - **Overview:** turn connections on or off, copy the MCP URL, and see the abilities each plugin offers. Abilities are grouped by plugin and sorted into Read, Edit, and Publish and settings using their standard `readonly` and `destructive` annotations.
 - **Connections:** every connected app, who connected it, and when it was last used. End all connections at once.
-- **Roles:** one card per plugin. It lists the roles that have access, each with one level: Read, Read and edit, All, or No access. Other roles are added from a short list sorted by how many people have them; roles without people are folded away, and a filter appears when there are many. Giving access to a role with more than 50 people needs an extra confirmation. You can also choose abilities one by one.
+- **Roles:** choose a WordPress role, expand a plugin and select individual abilities. New grants for a role with more than 50 people require confirmation. Under **Reuse a role policy** you can preview the differences before copying a setup from another site.
 - **Activity:** who used which ability, when, and the result. Inputs and results are never stored. The log keeps 90 days by default; choose 1 to 3650 days. A notice in wp-admin and an email after each change can be switched on or off.
 
 ### For plugin developers
@@ -25,8 +25,8 @@ Register abilities with `meta.mcp.public = true` and the standard annotations. I
 
 ## Connect
 
-1. Install the plugin ZIP and the WordPress MCP Adapter. For a source checkout, first run `composer install --no-dev --no-plugins --no-scripts`.
-2. Open **ITC MCP → Overview**, check **Allow assistants to connect**, and copy the MCP URL. It normally ends in `/wp-json/mcp/mcp-oauth-server`.
+1. Install the plugin ZIP and the WordPress MCP Adapter. For a source checkout, first run `composer install --no-dev --no-plugins`.
+2. Open **ITC MCP → Overview**, check **Allow assistants to connect on this site**, and copy the MCP URL. It normally ends in `/wp-json/mcp/mcp-oauth-server`.
 3. Configure your client with the URL. Sign in to your AI client using its normal subscription login.
 4. In WordPress, an administrator turns on abilities per plugin on **ITC MCP → Overview** or per role on **ITC MCP → Roles**, or for one person on their **MCP access** page under Users. New abilities from any plugin stay off until someone turns them on. Use the minimum WordPress capabilities needed.
 5. Sign in to WordPress from the client and confirm the connection. WordPress applies the assigned abilities immediately. Ask the assistant “What can I do on this WordPress site?” to see the list. The client decides how to present discovery results.
@@ -120,6 +120,22 @@ Connections follow the current user policy automatically. Changes apply on the n
 
 Existing custom and collection grants are retained as restrictions. A previously granted ability requires a matching role default or user override after upgrading.
 
+## Agencies and WordPress Multisite
+
+**Separate client installations.** Connect each client site using its own MCP URL. Overview shows the site name, domain and path and provides a site-specific Codex command. Use distinct connector names in your assistant so staff can tell a staging site from a live one. Discovery identifies the site before listing its abilities.
+
+To reuse an Editor setup, open **ITC MCP → Roles → Editor → Reuse a role policy** and select **Copy saved policy**. On the destination, choose Editor, paste the policy and preview it. Review which abilities Editor would gain or lose and which are unavailable, select **Use these selections**, then **Save Editor access**. A policy contains the role key, format version and ability IDs. People, credentials, site URLs, activity and individual overrides stay on their original site.
+
+**One WordPress network.** Network-activate the connector and its supported adapter for network-wide management. Site administrators still turn MCP on and set grants separately for each site. A network administrator can:
+
+- Open **Network Admin → Sites** and follow a site's MCP setup or role access link.
+- Share the current site's saved role policy as a network template from **Reuse a role policy**. Other sites preview and adopt that template from their own role editor. Withdrawing or updating a template preserves existing site choices.
+- Pause access across the current network under **Network Admin → Settings**. Each site can still edit its preference. The network uses those saved choices when access resumes. To offboard one client, block the account under **Users → MCP access** on that site, or remove its site membership.
+
+A person needs a WordPress role on the site to use its assistant connection, including a network administrator. A native membership that is removed and recreated starts fresh even if the connector was inactive during offboarding. Blocking, reconnecting or removing a user on one site leaves their other sites' connections intact. The activity log and its read marker belong to the site. On upgrade from a previous Multisite beta, reconnect each assistant once: the older WordPress credential has no trustworthy issuing-site identifier. On **Users → MCP access**, review any old per-user overrides. Until the administrator saves one again, it grants no access. Existing single-site credentials and policies retain their original format.
+
+On a subdirectory network, OAuth clients start discovery at the host root. Network activation lets WordPress direct those requests to the right subsite. If the connector is active only on individual subsites, the host must route each path-qualified discovery request to that subsite. Both the host-root and site-local `/.well-known/` paths must reach WordPress. For a domain-mapped site, connect using its own public HTTPS URL. Live verification on a two-site network is still pending.
+
 ## Permissions and revocation
 
 The connector exposes the adapter's discover, inspect, and execute tools. Discovery and execution are limited to the user policy and any restriction on the OAuth connection. The provider's MCP exposure flag and WordPress ability permission callback still apply. The adapter's own helper abilities cannot be granted as nested tools.
@@ -135,9 +151,11 @@ The OAuth layer reserves its own discovery, authorization, and MCP routes. Run o
 ## Development
 
 ```sh
-composer install --no-dev --no-plugins --no-scripts
+composer install --no-dev --no-plugins
 composer test
 composer audit
 ```
+
+The root Composer install script prepares the locked OAuth dependency for site-specific session limits. When installing with `--no-scripts`, run `php build/prepare-oauth.php` before packaging. The build rejects unreviewed changes to that dependency.
 
 Source is available under GPL-3.0-or-later. Dependencies retain their own licenses.

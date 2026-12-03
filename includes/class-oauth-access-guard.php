@@ -26,9 +26,9 @@ final class OAuthAccessGuard {
 		if ( in_array( $endpoint, [ 'authorize', 'authorize-callback', 'consent' ], true ) ) {
 			$user_id = get_current_user_id();
 			$state = AccountAccess::authorization_state( $user_id );
-			if ( $user_id && AccountAccess::is_blocked( $user_id ) ) {
+			if ( $user_id && ! AccountAccess::can_connect( $user_id ) ) {
 				nocache_headers();
-				wp_die( esc_html__( 'MCP access is blocked for your account.', 'itc-abilities-mcp' ), '', [ 'response' => 403 ] );
+				wp_die( esc_html__( 'Your account cannot connect to assistants on this site.', 'itc-abilities-mcp' ), '', [ 'response' => 403 ] );
 			}
 
 			if ( 'authorize-callback' === $endpoint ) {
@@ -38,6 +38,16 @@ final class OAuthAccessGuard {
 			if ( 'consent' === $endpoint && '' !== $state && 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
 				$this->consent_state = $state;
 				add_action( 'set_transient', [ $this, 'record_consent' ], 10, 3 );
+			}
+		}
+
+		if ( is_multisite() && 'revoke' === $endpoint && 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+			$token = $this->parse_body()['token'] ?? '';
+			$claims = is_string( $token ) && '' !== $token ? JWT::decode( $token, SecretManager::get_secret(), false ) : null;
+			if ( '' !== $token && ( home_url() !== ( $claims['iss'] ?? '' )
+				|| null === ConnectionPolicy::connection( (int) ( $claims['sub'] ?? 0 ), (string) ( $claims['app_pass_id'] ?? '' ) ) ) ) {
+				nocache_headers();
+				wp_send_json( new \stdClass() );
 			}
 		}
 
@@ -70,7 +80,7 @@ final class OAuthAccessGuard {
 	}
 
 	private function check_exchange(): void {
-		$body = $this->parse_body();
+		$body = array_map( 'sanitize_text_field', $this->parse_body() );
 		switch ( $body['grant_type'] ?? '' ) {
 			case 'authorization_code':
 				$code_key = self::code_key( $body['code'] ?? null );
@@ -81,7 +91,7 @@ final class OAuthAccessGuard {
 
 				$user_id = (int) ( $code['user_id'] ?? 0 );
 				$state   = (string) ( $code['itc_access_state'] ?? '' );
-				if ( AccountAccess::is_blocked( $user_id ) || $state !== AccountAccess::authorization_state( $user_id ) ) {
+				if ( ! AccountAccess::can_connect( $user_id ) || $state !== AccountAccess::authorization_state( $user_id ) ) {
 					$this->deny_exchange();
 				}
 
@@ -98,7 +108,7 @@ final class OAuthAccessGuard {
 				$token = $body['refresh_token'] ?? '';
 				$claims = is_string( $token ) && '' !== $token ? JWT::decode( $token, SecretManager::get_secret() ) : null;
 				if ( 'refresh' === ( $claims['type'] ?? '' ) && home_url() === ( $claims['iss'] ?? '' )
-					&& ! AccountAccess::allows_session( (int) ( $claims['sub'] ?? 0 ), (string) ( $claims['app_pass_id'] ?? '' ) ) ) {
+					&& null === ConnectionPolicy::connection( (int) ( $claims['sub'] ?? 0 ), (string) ( $claims['app_pass_id'] ?? '' ) ) ) {
 					$this->deny_exchange();
 				}
 				return;

@@ -416,3 +416,43 @@
 .itc-mcp-policy-form > .itc-mcp-ability-group + .itc-mcp-ability-group {
 	margin-block-start: 16px;
 }
+
+.itc-mcp-site {
+	overflow-wrap: anywhere;
+}
+
+.itc-mcp-template {
+	margin-block: 12px 20px;
+}
+
+.itc-mcp-template-body {
+	padding: 0 14px 12px;
+}
+
+.itc-mcp-template textarea {
+	display: block;
+	margin-block-start: 4px;
+	resize: vertical;
+}
+
+.itc-mcp-template [data-change] {
+	margin-block: 8px;
+}
+
+.itc-mcp-template [data-change] ul {
+	list-style: disc;
+	padding-inline-start: 20px;
+}
+
+.itc-mcp-template [hidden],
+.itc-mcp-template [role="status"]:empty {
+	display: none;
+}
+
+@media (max-width: 782px) {
+	.itc-mcp-admin .itc-mcp-template button,
+	.itc-mcp-admin [data-role-settings] > input[type=submit],
+	.itc-mcp-admin [data-role-discard] {
+		min-block-size: 44px;
+	}
+}

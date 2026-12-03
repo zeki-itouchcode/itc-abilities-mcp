@@ -113,6 +113,7 @@ final class Admin {
 
 	private static function header( string $title ): void {
 		echo '<h1>' . esc_html( $title ) . '</h1>';
+		SiteContext::render();
 		if ( '1' === ( $_GET['saved'] ?? '' ) ) {
 			echo '<div class="notice notice-success inline"><p>' . esc_html__( 'Saved.', 'itc-abilities-mcp' ) . '</p></div>';
 		}
@@ -146,11 +147,12 @@ final class Admin {
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itc-mcp-actions">
 						<input type="hidden" name="action" value="itc_abilities_mcp_save">
 						<?php wp_nonce_field( 'itc_abilities_mcp_toggle' ); ?>
-						<label><input type="checkbox" name="enabled" value="1" <?php checked( $connected ); disabled( ! $ready ); ?>> <?php esc_html_e( 'Allow assistants to connect', 'itc-abilities-mcp' ); ?></label>
+						<?php if ( $ready ) : ?><input type="hidden" name="edit_site_preference" value="1"><?php endif; ?>
+						<label><input type="checkbox" name="enabled" value="1" <?php checked( $connected ); disabled( ! $ready ); ?>> <?php esc_html_e( 'Allow assistants to connect on this site', 'itc-abilities-mcp' ); ?></label>
 						<label><input type="checkbox" name="content_drafts" value="1" <?php checked( get_option( DraftAbilities::OPTION, false ) ); ?>> <?php esc_html_e( 'Offer post and page draft abilities in Roles', 'itc-abilities-mcp' ); ?></label>
 						<?php submit_button( __( 'Save', 'itc-abilities-mcp' ), 'secondary', 'submit', false ); ?>
 					</form>
-					<?php if ( $connected && $ready ) : ?>
+					<?php if ( $connected && $ready && ! NetworkSettings::paused() ) : ?>
 						<p><label for="itc-ability-url"><?php esc_html_e( 'MCP URL for your assistant', 'itc-abilities-mcp' ); ?></label></p>
 						<p class="itc-mcp-actions">
 							<input type="url" id="itc-ability-url" class="large-text code" readonly value="<?php echo esc_url( ConnectionPolicy::endpoint() ); ?>">
@@ -160,12 +162,13 @@ final class Admin {
 						<h3><?php esc_html_e( 'Connect your assistant', 'itc-abilities-mcp' ); ?></h3>
 						<details class="itc-mcp-connection">
 							<summary><?php esc_html_e( 'Claude app', 'itc-abilities-mcp' ); ?></summary>
-							<p><?php esc_html_e( 'Copy the MCP URL above. In Claude, open Settings → Connectors, add a custom connector, paste the URL and sign in with your WordPress account.', 'itc-abilities-mcp' ); ?></p>
+							<p><?php esc_html_e( 'In Claude, open Settings → Connectors and add a custom connector. Give it the name below, paste this site’s MCP URL and sign in with your WordPress account.', 'itc-abilities-mcp' ); ?></p>
+							<p><strong><?php echo esc_html( SiteContext::label() ); ?></strong></p>
 						</details>
 						<details class="itc-mcp-connection">
 							<summary><?php esc_html_e( 'Codex CLI', 'itc-abilities-mcp' ); ?></summary>
 							<p><?php esc_html_e( 'Run this command in your terminal, then follow the WordPress sign-in prompt.', 'itc-abilities-mcp' ); ?></p>
-							<p><code style="overflow-wrap:anywhere"><?php echo esc_html( 'codex mcp add wordpress --url ' . escapeshellarg( ConnectionPolicy::endpoint() ) ); ?></code></p>
+							<p><code style="overflow-wrap:anywhere"><?php echo esc_html( 'codex mcp add ' . SiteContext::client_alias() . ' --url ' . escapeshellarg( ConnectionPolicy::endpoint() ) ); ?></code></p>
 						</details>
 						<p><a href="https://github.com/zeki-itouchcode/itc-abilities-mcp#more-clients"><?php esc_html_e( 'Other assistants and local models', 'itc-abilities-mcp' ); ?></a></p>
 						<h3><?php esc_html_e( 'Check access', 'itc-abilities-mcp' ); ?></h3>
@@ -174,7 +177,7 @@ final class Admin {
 							<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Review role permissions', 'itc-abilities-mcp' ); ?></a> ·
 							<a href="<?php echo esc_url( admin_url( 'site-health.php' ) ); ?>"><?php esc_html_e( 'Troubleshoot the connection', 'itc-abilities-mcp' ); ?></a></p>
 					<?php else : ?>
-						<p class="description"><?php esc_html_e( 'Turning this off pauses all assistants. Connections and permissions are kept.', 'itc-abilities-mcp' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Turning this site off pauses its assistants. Its connections and permissions are kept.', 'itc-abilities-mcp' ); ?></p>
 					<?php endif; ?>
 				</section>
 
@@ -268,7 +271,7 @@ final class Admin {
 		$users = get_users( [ 'meta_key' => '_application_passwords', 'fields' => 'all' ] );
 		foreach ( $users as $user ) {
 			foreach ( WP_Application_Passwords::get_user_application_passwords( $user->ID ) as $item ) {
-				if ( null !== ConnectionPolicy::connection( $user->ID, $item['uuid'] ) ) {
+				if ( ConnectionPolicy::active_record( $user->ID, $item ) ) {
 					$rows[] = [ 'user' => $user, 'item' => $item ];
 				}
 			}
@@ -311,7 +314,7 @@ final class Admin {
 									<td><strong><?php echo esc_html( $item['name'] ); ?></strong></td>
 									<td><a href="<?php echo esc_url( Settings::user_url( $row['user']->ID ) ); ?>"><?php echo esc_html( $row['user']->display_name ); ?></a></td>
 									<td><?php echo esc_html( wp_date( $format, (int) $item['created'] ) ); ?></td>
-									<td><?php echo $item['last_used'] ? esc_html( wp_date( $format, (int) $item['last_used'] ) ) : esc_html__( 'Never', 'itc-abilities-mcp' ); ?></td>
+									<td><?php echo $item['last_used'] ? esc_html( wp_date( $format, (int) $item['last_used'] ) ) : esc_html__( 'No recorded use', 'itc-abilities-mcp' ); ?></td>
 									<td><?php echo esc_html( Settings::ability_count( count( AbilityAccess::connection_abilities( $row['user']->ID, $item['uuid'] ) ) ) ); ?></td>
 								</tr>
 							<?php endforeach; ?>

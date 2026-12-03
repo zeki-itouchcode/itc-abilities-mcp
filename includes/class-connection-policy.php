@@ -18,6 +18,10 @@ final class ConnectionPolicy {
 	private static ?array $claims = null;
 
 	public static function boot(): void {
+		if ( NetworkSettings::paused() ) {
+			add_filter( 'wpmedia_mcp_oauth_server_enabled', '__return_false', PHP_INT_MAX );
+			return;
+		}
 		if ( ! get_option( self::ENABLED ) ) {
 			return;
 		}
@@ -48,11 +52,11 @@ final class ConnectionPolicy {
 		self::$claims = str_starts_with( $bearer, 'Bearer ' ) ? JWT::decode( substr( $bearer, 7 ), SecretManager::get_secret() ) : null;
 		$claims       = self::$claims;
 		if ( home_url() === ( $claims['iss'] ?? '' ) && self::endpoint() === ( $claims['aud'] ?? '' )
-			&& ! AccountAccess::allows_session( (int) ( $claims['sub'] ?? 0 ), (string) ( $claims['app_pass_id'] ?? '' ) ) ) {
+			&& null === self::connection( (int) ( $claims['sub'] ?? 0 ), (string) ( $claims['app_pass_id'] ?? '' ) ) ) {
 			return new WP_Error( 'itc_abilities_mcp_access_revoked', __( 'This MCP connection has been revoked.', 'itc-abilities-mcp' ), [ 'status' => 401 ] );
 		}
 		$origin = $request->get_header( 'origin' );
-		if ( $origin && untrailingslashit( $origin ) !== untrailingslashit( home_url() ) ) {
+		if ( $origin && strtolower( untrailingslashit( $origin ) ) !== SiteContext::origin() ) {
 			return new WP_Error( 'itc_abilities_mcp_origin', __( 'This browser origin is not allowed.', 'itc-abilities-mcp' ), [ 'status' => 403 ] );
 		}
 		return $response;
@@ -69,15 +73,18 @@ final class ConnectionPolicy {
 
 	public static function connection( int $user_id, string $uuid ): ?array {
 		$item = WP_Application_Passwords::get_user_application_password( $user_id, $uuid );
-		if ( ! is_array( $item ) || ! ClientRegistry::includes( (string) ( $item['app_id'] ?? '' ) ) || ! AccountAccess::allows_session( $user_id, $uuid ) ) {
-			return null;
-		}
-		return $item;
+		return is_array( $item ) && self::active_record( $user_id, $item ) ? $item : null;
+	}
+
+	public static function active_record( int $user_id, array $item ): bool {
+		return is_string( $item['uuid'] ?? null ) && wp_is_uuid( $item['uuid'] )
+			&& ClientRegistry::local_application( (string) ( $item['app_id'] ?? '' ) )
+			&& AccountAccess::allows_session( $user_id, $item['uuid'] );
 	}
 
 	/** Grant IDs are tied to the site, WordPress user and revocable OAuth session. */
-	public static function grant_key( string $uuid ): string {
-		return 'itc_abilities_mcp_' . get_current_blog_id() . '_' . $uuid;
+	public static function grant_key( string $uuid, ?int $site_id = null ): string {
+		return 'itc_abilities_mcp_' . ( $site_id ?? get_current_blog_id() ) . '_' . $uuid;
 	}
 
 	private static function allowed_abilities(): array {
@@ -88,7 +95,7 @@ final class ConnectionPolicy {
 			|| (string) $user_id !== ( $claims['sub'] ?? null )
 			|| self::endpoint() !== ( $claims['aud'] ?? null )
 			|| home_url() !== ( $claims['iss'] ?? null )
-			|| ( self::connection( $user_id, $uuid )['app_id'] ?? null ) !== ( $claims['client_id'] ?? '' ) ) {
+			|| ( self::connection( $user_id, $uuid )['app_id'] ?? null ) !== ClientRegistry::application_id( (string) ( $claims['client_id'] ?? '' ) ) ) {
 			return [];
 		}
 		return AbilityAccess::connection_abilities( $user_id, $uuid );
@@ -168,7 +175,7 @@ final class ConnectionPolicy {
 			$result['abilities'] ?? [],
 			static fn ( array $row ): bool => in_array( $row['name'] ?? '', $allowed, true )
 		) );
-		$result['message'] = self::discovery_message( $allowed, $result['abilities'] );
+		$result['message'] = SiteContext::label() . ' — ' . self::discovery_message( $allowed, $result['abilities'] );
 		return $result;
 	}
 
