@@ -11,6 +11,7 @@ final class AccountAccess {
 
 	/** Request-local: another request can remove and re-add a membership while the plugin is inactive. */
 	private static array $memberships = [];
+	private static array $departing_accounts = [];
 
 	public static function membership_id( int $user_id ): int {
 		if ( $user_id < 1 || ! is_multisite() ) {
@@ -69,6 +70,7 @@ final class AccountAccess {
 		if ( $blocked ) {
 			self::revoke_connections( $user_id );
 		}
+		Activity::access_change( $blocked ? 'blocked' : 'unblocked', $user_id );
 		return true;
 	}
 
@@ -101,6 +103,20 @@ final class AccountAccess {
 		delete_user_meta( $user_id, self::key( $uuid, $site_id ) );
 	}
 
+	/** Remember only accounts with MCP access, while their policy and credentials still exist. */
+	public static function before_user_deletion( int $user_id ): void {
+		if ( self::state( $user_id ) || AbilityAccess::user_policy( $user_id ) || Settings::connections( $user_id ) ) {
+			self::$departing_accounts[ $user_id ] = true;
+		}
+	}
+
+	public static function user_deleted( int $user_id ): void {
+		if ( isset( self::$departing_accounts[ $user_id ] ) ) {
+			unset( self::$departing_accounts[ $user_id ] );
+			Activity::access_change( 'account_deleted', $user_id );
+		}
+	}
+
 	/** Core switches to the departing site before firing remove_user_from_blog. */
 	public static function leave_site( int $user_id, int $site_id ): void {
 		if ( $site_id && get_current_blog_id() !== $site_id ) {
@@ -111,6 +127,7 @@ final class AccountAccess {
 		}
 		delete_user_meta( $user_id, AbilityAccess::override_key() );
 		self::revoke_connections( $user_id );
+		Activity::access_change( 'membership_ended', $user_id );
 	}
 
 	private static function revoke_connections( int $user_id ): void {

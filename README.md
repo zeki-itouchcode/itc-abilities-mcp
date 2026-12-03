@@ -9,7 +9,8 @@ ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins
 - **Overview:** turn connections on or off, copy the MCP URL, and see the abilities each plugin offers. Abilities are grouped by plugin and sorted into Read, Edit, and Publish and settings using their standard `readonly` and `destructive` annotations.
 - **Connections:** every connected app, who connected it, and when it was last used. End all connections at once.
 - **Roles:** choose a WordPress role, expand a plugin and select individual abilities. New grants for a role with more than 50 people require confirmation. Under **Reuse a role policy** you can preview the differences before copying a setup from another site.
-- **Activity:** who used which ability, when, and the result. Inputs and results are never stored. The log keeps 90 days by default; choose 1 to 3650 days. A notice in wp-admin and an email after each change can be switched on or off.
+- **My assistant access:** Open your WordPress profile to find the connection instructions for this site, your assigned abilities, your connected apps and their first confirmed ability check. You can disconnect your own app here.
+- **Activity:** who used which ability, when, and the result. Blocking, unblocking, ending connections and removing a Multisite membership also record who acted and whose access changed when logging is enabled. Inputs and results are never stored. The log keeps up to 1,000 events for 90 days by default; choose 1 to 3650 days. A notice in wp-admin and an email after each change can be switched on or off.
 
 ### For plugin developers
 [Add an ability](docs/extend.md) includes a minimal provider, role setup and a working draft-creation example. Coding assistants can start with [AGENTS.md](AGENTS.md).

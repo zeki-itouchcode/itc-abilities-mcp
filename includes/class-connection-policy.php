@@ -87,7 +87,7 @@ final class ConnectionPolicy {
 		return 'itc_abilities_mcp_' . ( $site_id ?? get_current_blog_id() ) . '_' . $uuid;
 	}
 
-	private static function allowed_abilities(): array {
+	private static function authenticated_connection_id(): string {
 		$claims = self::$claims;
 		$user_id = get_current_user_id();
 		$uuid    = $claims['app_pass_id'] ?? '';
@@ -96,9 +96,14 @@ final class ConnectionPolicy {
 			|| self::endpoint() !== ( $claims['aud'] ?? null )
 			|| home_url() !== ( $claims['iss'] ?? null )
 			|| ( self::connection( $user_id, $uuid )['app_id'] ?? null ) !== ClientRegistry::application_id( (string) ( $claims['client_id'] ?? '' ) ) ) {
-			return [];
+			return '';
 		}
-		return AbilityAccess::connection_abilities( $user_id, $uuid );
+		return $uuid;
+	}
+
+	private static function allowed_abilities(): array {
+		$uuid = self::authenticated_connection_id();
+		return '' === $uuid ? [] : AbilityAccess::connection_abilities( get_current_user_id(), $uuid );
 	}
 
 	public static function check_tool( mixed $args, string $tool, mixed $instance, object $server ): mixed {
@@ -140,6 +145,17 @@ final class ConnectionPolicy {
 		return is_string( $uuid ) && wp_is_uuid( $uuid ) ? $uuid : '';
 	}
 
+	public static function discovery_key( string $uuid, ?int $site_id = null ): string {
+		return self::grant_key( $uuid, $site_id ) . '_discovered';
+	}
+
+	public static function discovery_status( int $user_id, string $uuid ): string {
+		$first = (int) get_user_meta( $user_id, self::discovery_key( $uuid ), true );
+		return $first
+			? sprintf( /* translators: %s: first successful ability discovery date and time. */ __( 'Abilities checked on %s', 'itc-abilities-mcp' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $first ) )
+			: __( 'Awaiting an ability check', 'itc-abilities-mcp' );
+	}
+
 	private static function app_name(): string {
 		$uuid = self::connection_id();
 		$item = '' !== $uuid ? self::connection( get_current_user_id(), $uuid ) : null;
@@ -170,11 +186,18 @@ final class ConnectionPolicy {
 			return $result;
 		}
 
-		$allowed = self::allowed_abilities();
+		$uuid = self::authenticated_connection_id();
+		$allowed = '' === $uuid ? [] : AbilityAccess::connection_abilities( get_current_user_id(), $uuid );
 		$result['abilities'] = array_values( array_filter(
 			$result['abilities'] ?? [],
 			static fn ( array $row ): bool => in_array( $row['name'] ?? '', $allowed, true )
 		) );
+		if ( '' !== $uuid && ! self::failed( $result ) ) {
+			$key = self::discovery_key( $uuid );
+			if ( ! get_user_meta( get_current_user_id(), $key, true ) ) {
+				add_user_meta( get_current_user_id(), $key, time(), true );
+			}
+		}
 		$result['message'] = SiteContext::label() . ' — ' . self::discovery_message( $allowed, $result['abilities'] );
 		return $result;
 	}

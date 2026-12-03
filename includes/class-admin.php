@@ -153,18 +153,7 @@ final class Admin {
 						<?php submit_button( __( 'Save', 'itc-abilities-mcp' ), 'secondary', 'submit', false ); ?>
 					</form>
 					<?php if ( $connected && $ready && ! NetworkSettings::paused() ) : ?>
-						<p><label for="itc-ability-url"><?php esc_html_e( 'MCP URL for your assistant', 'itc-abilities-mcp' ); ?></label></p>
-						<p class="itc-mcp-actions" data-mcp-copy>
-							<input type="url" id="itc-ability-url" class="large-text code" readonly value="<?php echo esc_url( ConnectionPolicy::endpoint() ); ?>">
-							<button type="button" class="button button-primary" id="itc-copy-mcp-url" hidden><?php esc_html_e( 'Copy', 'itc-abilities-mcp' ); ?></button>
-							<span id="itc-copy-mcp-status" role="status" data-copied="<?php esc_attr_e( 'Copied.', 'itc-abilities-mcp' ); ?>" data-failed="<?php esc_attr_e( 'Copy the selected URL manually.', 'itc-abilities-mcp' ); ?>"></span>
-						</p>
-						<?php
-						require_once __DIR__ . '/class-assistant-guide.php';
-						AssistantGuide::render();
-						?>
-						<h3><?php esc_html_e( 'Check access', 'itc-abilities-mcp' ); ?></h3>
-						<p><?php esc_html_e( 'After signing in, ask your assistant: “Which WordPress abilities can I use on this site?”', 'itc-abilities-mcp' ); ?></p>
+						<?php AssistantGuide::setup(); ?>
 						<p><a href="<?php echo esc_url( self::url( self::CONNECTIONS ) ); ?>"><?php esc_html_e( 'Check who connected', 'itc-abilities-mcp' ); ?></a> ·
 							<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Review role permissions', 'itc-abilities-mcp' ); ?></a> ·
 							<a href="<?php echo esc_url( admin_url( 'site-health.php' ) ); ?>"><?php esc_html_e( 'Troubleshoot the connection', 'itc-abilities-mcp' ); ?></a></p>
@@ -281,6 +270,9 @@ final class Admin {
 		?>
 		<div class="wrap itc-mcp-admin is-wide">
 			<?php self::header( __( 'Connections', 'itc-abilities-mcp' ) ); ?>
+			<?php if ( isset( $_GET['ended'] ) ) : ?>
+				<div class="notice notice-success inline"><p><?php esc_html_e( 'Connection ended on this site.', 'itc-abilities-mcp' ); ?></p></div>
+			<?php endif; ?>
 			<?php if ( '1' === ( $_GET['revoked'] ?? '' ) ) : ?>
 				<div class="notice notice-success inline"><p><?php esc_html_e( 'All connections on this site were ended.', 'itc-abilities-mcp' ); ?></p></div>
 			<?php endif; ?>
@@ -303,7 +295,18 @@ final class Admin {
 							<?php foreach ( $rows as $row ) : ?>
 								<?php $item = $row['item']; ?>
 								<tr>
-									<td><strong><?php echo esc_html( $item['name'] ); ?></strong></td>
+									<td><strong><?php echo esc_html( $item['name'] ); ?></strong><br><?php echo esc_html( ConnectionPolicy::discovery_status( $row['user']->ID, $item['uuid'] ) ); ?>
+									<details class="itc-mcp-connection"><summary><?php esc_html_e( 'End connection', 'itc-abilities-mcp' ); ?></summary>
+										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+											<input type="hidden" name="action" value="itc_abilities_mcp_save">
+											<input type="hidden" name="connection" value="<?php echo esc_attr( $item['uuid'] ); ?>">
+											<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $row['user']->ID ); ?>">
+											<input type="hidden" name="from_connections" value="1">
+											<?php wp_nonce_field( 'itc_abilities_mcp_' . $item['uuid'] ); ?>
+											<label><input required type="checkbox" name="confirm_revoke" value="1"> <?php esc_html_e( 'Require a new sign-in for this connection.', 'itc-abilities-mcp' ); ?></label>
+											<?php submit_button( __( 'End connection', 'itc-abilities-mcp' ), 'delete', 'revoke', false, [ 'id' => '' ] ); ?>
+										</form>
+									</details></td>
 							<td><a href="<?php echo esc_url( Settings::user_url( $row['user']->ID ) . '#itc-mcp-connection-' . $item['uuid'] ); ?>"><?php echo esc_html( $row['user']->display_name ); ?></a></td>
 									<td><?php echo esc_html( wp_date( $format, (int) $item['created'] ) ); ?></td>
 									<td><?php echo $item['last_used'] ? esc_html( wp_date( $format, (int) $item['last_used'] ) ) : esc_html__( 'No recorded use', 'itc-abilities-mcp' ); ?></td>
@@ -346,37 +349,15 @@ final class Admin {
 		?>
 		<div class="wrap itc-mcp-admin is-wide">
 			<?php self::header( __( 'Activity', 'itc-abilities-mcp' ) ); ?>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itc-mcp-card itc-mcp-settings">
-				<input type="hidden" name="action" value="itc_mcp_activity">
-				<?php wp_nonce_field( 'itc_mcp_activity' ); ?>
-				<fieldset>
-					<legend class="screen-reader-text"><?php esc_html_e( 'Activity settings', 'itc-abilities-mcp' ); ?></legend>
-					<span class="itc-mcp-actions">
-						<label><input type="checkbox" name="log" value="1" <?php checked( $settings['log'] ); ?>> <?php esc_html_e( 'Keep a log', 'itc-abilities-mcp' ); ?></label>
-						<label for="itc-mcp-log-days"><?php esc_html_e( 'for', 'itc-abilities-mcp' ); ?></label>
-						<input type="number" id="itc-mcp-log-days" name="days" class="small-text" min="1" max="<?php echo esc_attr( (string) Activity::MAX_DAYS ); ?>" step="1" value="<?php echo esc_attr( (string) $settings['days'] ); ?>" aria-describedby="itc-mcp-log-days-help">
-						<span><?php esc_html_e( 'days', 'itc-abilities-mcp' ); ?></span>
-					</span>
-					<p class="description" id="itc-mcp-log-days-help"><?php esc_html_e( 'From 1 to 3650 days. Older entries are removed automatically, also right after you shorten the period.', 'itc-abilities-mcp' ); ?></p>
-					<label><input type="checkbox" name="notice" value="1" <?php checked( $settings['notice'] ); ?>> <?php esc_html_e( 'Show a notice in wp-admin after a change', 'itc-abilities-mcp' ); ?></label>
-					<label><input type="checkbox" name="email" value="1" <?php checked( $settings['email'] ); ?>> <?php esc_html_e( 'Email the site administrator after each change', 'itc-abilities-mcp' ); ?></label>
-				</fieldset>
-				<p class="description"><?php esc_html_e( 'The log keeps who, which action, when and the result. It never keeps what was sent or returned.', 'itc-abilities-mcp' ); ?></p>
-				<p class="itc-mcp-actions">
-					<?php submit_button( __( 'Save', 'itc-abilities-mcp' ), 'secondary', 'save', false ); ?>
-					<?php if ( $entries ) : ?>
-						<?php submit_button( __( 'Clear the log', 'itc-abilities-mcp' ), 'link-delete', 'clear', false ); ?>
-					<?php endif; ?>
-				</p>
-			</form>
+
 			<?php if ( ! $settings['log'] ) : ?>
 				<p><?php esc_html_e( 'The log is off.', 'itc-abilities-mcp' ); ?></p>
 			<?php elseif ( ! $entries ) : ?>
-				<p><?php esc_html_e( 'No assistant activity yet.', 'itc-abilities-mcp' ); ?></p>
+				<p><?php esc_html_e( 'No assistant activity or access changes recorded yet.', 'itc-abilities-mcp' ); ?></p>
 			<?php else : ?>
 				<?php
 				$people = [];
-				foreach ( array_unique( array_column( $entries, 'user' ) ) as $id ) {
+				foreach ( array_filter( array_unique( array_merge( array_column( $entries, 'user' ), array_column( $entries, 'actor' ) ) ) ) as $id ) {
 					$person = get_userdata( (int) $id );
 					$people[ $id ] = $person ? $person->display_name : '#' . $id;
 				}
@@ -387,7 +368,7 @@ final class Admin {
 						<label><?php esc_html_e( 'Person', 'itc-abilities-mcp' ); ?>
 							<select name="person"><option value=""><?php esc_html_e( 'All users', 'itc-abilities-mcp' ); ?></option>
 								<?php foreach ( $people as $id => $name ) : ?>
-									<option value="<?php echo esc_attr( (string) $id ); ?>"><?php echo esc_html( $name . ' (#' . $id . ')' ); ?></option>
+									<option value="<?php echo esc_attr( (string) $id ); ?>" <?php selected( (string) $id, is_string( $_GET['person'] ?? null ) ? $_GET['person'] : '' ); ?>><?php echo esc_html( $name . ' (#' . $id . ')' ); ?></option>
 								<?php endforeach; ?>
 							</select>
 						</label>
@@ -411,12 +392,17 @@ final class Admin {
 						</thead>
 						<tbody>
 							<?php foreach ( $entries as $entry ) : ?>
-								<?php $user = get_userdata( (int) $entry['user'] ); ?>
-								<tr data-activity-person="<?php echo esc_attr( (string) $entry['user'] ); ?>" data-minute="<?php echo esc_attr( wp_date( 'Y-m-d\TH:i', (int) $entry['time'] ) ); ?>">
+								<?php $event = isset( $entry['event'] ); ?>
+								<tr data-activity-actor="<?php echo esc_attr( (string) ( $entry['actor'] ?? '' ) ); ?>" data-activity-person="<?php echo esc_attr( (string) $entry['user'] ); ?>" data-minute="<?php echo esc_attr( wp_date( 'Y-m-d\TH:i', (int) $entry['time'] ) ); ?>">
 									<td><?php echo esc_html( wp_date( $format, (int) $entry['time'] ) ); ?></td>
-									<td><?php echo esc_html( Activity::label( (string) $entry['ability'] ) ); ?><br><code><?php echo esc_html( (string) $entry['ability'] ); ?></code></td>
-									<td><?php echo esc_html( $user ? $user->display_name : '#' . (int) $entry['user'] ); ?></td>
-									<td><?php echo esc_html( (string) $entry['app'] ); ?></td>
+									<td><?php if ( $event ) : ?>
+										<?php echo esc_html( Activity::access_label( $entry['event'] ) ); ?><br>
+										<span class="description"><?php printf( /* translators: %s: actor. */ esc_html__( 'By %s', 'itc-abilities-mcp' ), esc_html( $people[ $entry['actor'] ] ?? __( 'System', 'itc-abilities-mcp' ) ) ); ?></span>
+									<?php else : ?>
+										<?php echo esc_html( Activity::label( $entry['ability'] ) ); ?><br><code><?php echo esc_html( $entry['ability'] ); ?></code>
+									<?php endif; ?></td>
+									<td><?php echo esc_html( $people[ $entry['user'] ] ?? '—' ); ?></td>
+									<td><?php echo esc_html( $entry['app'] ?? '—' ); ?></td>
 									<td><?php echo esc_html( $outcomes[ $entry['outcome'] ] ?? (string) $entry['outcome'] ); ?></td>
 								</tr>
 							<?php endforeach; ?>
@@ -424,6 +410,33 @@ final class Admin {
 					</table>
 				</div>
 			<?php endif; ?>
+			<details class="itc-mcp-connection">
+				<summary><?php esc_html_e( 'Activity settings', 'itc-abilities-mcp' ); ?></summary>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itc-mcp-card itc-mcp-settings">
+				<input type="hidden" name="action" value="itc_mcp_activity">
+				<?php wp_nonce_field( 'itc_mcp_activity' ); ?>
+				<fieldset>
+					<legend class="screen-reader-text"><?php esc_html_e( 'Activity settings', 'itc-abilities-mcp' ); ?></legend>
+					<span class="itc-mcp-actions">
+						<label><input type="checkbox" name="log" value="1" <?php checked( $settings['log'] ); ?>> <?php esc_html_e( 'Keep a log', 'itc-abilities-mcp' ); ?></label>
+						<label for="itc-mcp-log-days"><?php esc_html_e( 'for', 'itc-abilities-mcp' ); ?></label>
+						<input type="number" id="itc-mcp-log-days" name="days" class="small-text" min="1" max="<?php echo esc_attr( (string) Activity::MAX_DAYS ); ?>" step="1" value="<?php echo esc_attr( (string) $settings['days'] ); ?>" aria-describedby="itc-mcp-log-days-help">
+						<span><?php esc_html_e( 'days', 'itc-abilities-mcp' ); ?></span>
+					</span>
+					<p class="description" id="itc-mcp-log-days-help"><?php esc_html_e( 'Keeps up to 1,000 events for the number of days you choose. Turning off logging clears the history.', 'itc-abilities-mcp' ); ?></p>
+					<label><input type="checkbox" name="notice" value="1" <?php checked( $settings['notice'] ); ?>> <?php esc_html_e( 'Show a notice in wp-admin after a change', 'itc-abilities-mcp' ); ?></label>
+					<label><input type="checkbox" name="email" value="1" <?php checked( $settings['email'] ); ?>> <?php esc_html_e( 'Email the site administrator after each change', 'itc-abilities-mcp' ); ?></label>
+				</fieldset>
+				<p class="description"><?php esc_html_e( 'The log keeps who, which action, when and the result. It never keeps what was sent or returned.', 'itc-abilities-mcp' ); ?></p>
+				<p class="itc-mcp-actions">
+					<?php submit_button( __( 'Save', 'itc-abilities-mcp' ), 'secondary', 'save', false ); ?>
+					<?php if ( $entries ) : ?>
+						<label><input type="checkbox" name="confirm_clear" value="1"> <?php esc_html_e( 'Confirm deleting the recorded history', 'itc-abilities-mcp' ); ?></label>
+					<?php submit_button( __( 'Clear the log', 'itc-abilities-mcp' ), 'link-delete', 'clear', false ); ?>
+					<?php endif; ?>
+				</p>
+			</form>
+			</details>
 		</div>
 		<?php
 	}
@@ -431,8 +444,13 @@ final class Admin {
 	public static function save_activity(): void {
 		self::require_admin_post();
 		check_admin_referer( 'itc_mcp_activity' );
+		$clearing = isset( $_POST['clear'] ) || empty( $_POST['log'] );
+		if ( $clearing && Activity::entries() && '1' !== ( $_POST['confirm_clear'] ?? '' ) ) {
+			wp_die( esc_html__( 'Confirm deleting the recorded history first.', 'itc-abilities-mcp' ), '', [ 'response' => 400, 'back_link' => true ] );
+		}
 		if ( isset( $_POST['clear'] ) ) {
 			Activity::clear();
+			Activity::access_change( 'cleared' );
 		} else {
 			Activity::save_settings( wp_unslash( $_POST ) );
 		}

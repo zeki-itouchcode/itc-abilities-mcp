@@ -25,8 +25,11 @@ final class Settings {
 		if ( is_multisite() ) {
 			add_action( 'added_user_meta', [ AccountAccess::class, 'forget_membership' ], 10, 3 );
 			add_action( 'deleted_user_meta', [ AccountAccess::class, 'forget_membership' ], 10, 3 );
+			add_action( 'remove_user_from_blog', [ AccountAccess::class, 'leave_site' ], 10, 2 );
+		} else {
+			add_action( 'delete_user', [ AccountAccess::class, 'before_user_deletion' ] );
+			add_action( 'deleted_user', [ AccountAccess::class, 'user_deleted' ] );
 		}
-		add_action( 'remove_user_from_blog', [ AccountAccess::class, 'leave_site' ], 10, 2 );
 		add_action( 'wp_delete_application_password', [ self::class, 'remove_grant' ], 10, 2 );
 	}
 
@@ -41,13 +44,14 @@ final class Settings {
 	}
 
 	public static function assets( string $hook ): void {
-		if ( '' === Admin::current_page() && 'users_page_' . self::USER_PAGE !== $hook ) {
+		$personal = PersonalAccess::is_screen( $hook );
+		if ( ! $personal && '' === Admin::current_page() && 'users_page_' . self::USER_PAGE !== $hook ) {
 			return;
 		}
 		$directory = dirname( __DIR__ );
 		$root = $directory . '/itc-abilities-mcp.php';
 		wp_enqueue_style( 'itc-abilities-mcp', plugins_url( 'assets/settings.css', $root ), [], (string) filemtime( $directory . '/assets/settings.css' ) );
-		if ( 'users_page_' . self::USER_PAGE === $hook || in_array( Admin::current_page(), [ Admin::OVERVIEW, Admin::ROLES, Admin::ACTIVITY ], true ) ) {
+		if ( $personal || 'users_page_' . self::USER_PAGE === $hook || in_array( Admin::current_page(), [ Admin::OVERVIEW, Admin::ROLES, Admin::ACTIVITY ], true ) ) {
 			wp_enqueue_script( 'itc-abilities-mcp', plugins_url( 'assets/settings.js', $root ), [], (string) filemtime( $directory . '/assets/settings.js' ), true );
 		}
 	}
@@ -56,6 +60,7 @@ final class Settings {
 		$site_id = ClientRegistry::issuing_site( (string) ( $item['app_id'] ?? '' ) );
 		if ( $site_id ) {
 			delete_user_meta( $user_id, ConnectionPolicy::grant_key( $item['uuid'], $site_id ) );
+			delete_user_meta( $user_id, ConnectionPolicy::discovery_key( $item['uuid'], $site_id ) );
 			AccountAccess::remove_session( $user_id, $item['uuid'], $site_id );
 		}
 	}
@@ -73,6 +78,7 @@ final class Settings {
 		if ( ! AccountAccess::revoke_all() ) {
 			wp_die( esc_html__( 'The connections could not be revoked.', 'itc-abilities-mcp' ), '', [ 'response' => 500 ] );
 		}
+		Activity::access_change( 'ended_all' );
 		wp_safe_redirect( Admin::url( Admin::CONNECTIONS, [ 'revoked' => '1' ] ) );
 		exit;
 	}
@@ -133,9 +139,12 @@ final class Settings {
 				<p class="description"><?php esc_html_e( 'Username', 'itc-abilities-mcp' ); ?> <code><?php echo esc_html( $user->user_login ); ?></code></p>
 			<?php endif; ?>
 			<?php if ( AccountAccess::is_blocked( $user->ID ) ) : ?>
-				<div class="notice notice-warning inline"><p><?php esc_html_e( 'MCP access is blocked for this user. Saved abilities apply when you unblock the account.', 'itc-abilities-mcp' ); ?> <a href="#itc-mcp-account"><?php esc_html_e( 'Manage account access', 'itc-abilities-mcp' ); ?></a></p></div>
+				<div class="notice notice-warning inline"><p><?php esc_html_e( 'MCP access is blocked for this user. Previous connections have ended. Unblocking allows a new sign-in with the saved abilities.', 'itc-abilities-mcp' ); ?> <a href="#itc-mcp-account"><?php esc_html_e( 'Manage account access', 'itc-abilities-mcp' ); ?></a></p></div>
 			<?php endif; ?>
 			<?php self::saved_notice(); ?>
+			<?php if ( Activity::settings()['log'] ) : ?>
+				<p><a href="<?php echo esc_url( Admin::url( Admin::ACTIVITY, [ 'person' => $user->ID ] ) ); ?>"><?php esc_html_e( 'View activity for this person', 'itc-abilities-mcp' ); ?></a></p>
+			<?php endif; ?>
 			<div class="itc-mcp-stack">
 				<?php self::render_user_policy( $user ); ?>
 				<section class="itc-mcp-card" id="itc-mcp-connections">
@@ -390,7 +399,7 @@ final class Settings {
 		self::redirect_to_account( $user_id, 'itc-mcp-account' );
 	}
 
-	private static function connections( int $user_id ): array {
+	public static function connections( int $user_id ): array {
 		return array_filter(
 			WP_Application_Passwords::get_user_application_passwords( $user_id ),
 			static fn ( array $item ): bool => ConnectionPolicy::active_record( $user_id, $item )
@@ -485,8 +494,13 @@ final class Settings {
 					wp_die( esc_html__( 'Confirm that you want to revoke this connection.', 'itc-abilities-mcp' ), '', [ 'response' => 400, 'back_link' => true ] );
 				}
 				$result = WP_Application_Passwords::delete_application_password( $user_id, $uuid );
-				if ( is_wp_error( $result ) ) {
-					wp_die( esc_html( $result->get_error_message() ) );
+				if ( true !== $result ) {
+					wp_die( esc_html__( 'The connection could not be revoked.', 'itc-abilities-mcp' ), '', [ 'response' => 500 ] );
+				}
+				Activity::access_change( 'disconnected', $user_id );
+				if ( isset( $_POST['from_connections'] ) ) {
+					wp_safe_redirect( Admin::url( Admin::CONNECTIONS, [ 'ended' => '1' ] ) );
+					exit;
 				}
 			} else {
 				$user_policy = AbilityAccess::user_policy( $user_id );

@@ -28,11 +28,14 @@ require_once __DIR__ . '/includes/class-client-registry.php';
 require_once __DIR__ . '/includes/class-connection-policy.php';
 require_once __DIR__ . '/includes/class-readiness.php';
 require_once __DIR__ . '/includes/class-role-template.php';
+require_once __DIR__ . '/includes/class-assistant-guide.php';
+require_once __DIR__ . '/includes/class-personal-access.php';
 require_once __DIR__ . '/includes/class-settings.php';
 
 add_action( 'admin_init', [ \ItouchCode\AbilitiesMcp\NetworkSettings::class, 'register_admin' ] );
 add_action( 'plugins_loaded', [ \ItouchCode\AbilitiesMcp\NetworkSettings::class, 'register' ] );
 add_action( 'plugins_loaded', [ \ItouchCode\AbilitiesMcp\ConnectionPolicy::class, 'boot' ], 20 );
+\ItouchCode\AbilitiesMcp\PersonalAccess::register();
 \ItouchCode\AbilitiesMcp\Settings::register();
 \ItouchCode\AbilitiesMcp\Admin::register();
 \ItouchCode\AbilitiesMcp\DraftAbilities::register();

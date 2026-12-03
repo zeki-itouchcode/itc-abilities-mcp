@@ -70,6 +70,11 @@ namespace {
 	function sanitize_text_field( mixed $text ): string { return is_scalar( $text ) ? trim( (string) $text ) : ''; }
 	function home_url(): string { return 'https://test.example'; }
 	function rest_url( string $path ): string { return home_url() . '/wp-json/' . $path; }
+	function add_user_meta( int $user, string $key, mixed $value, bool $unique ): bool {
+		if ( $unique && isset( $GLOBALS['grants'][ $key ] ) ) { return false; }
+		$GLOBALS['grants'][ $key ] = $value;
+		return true;
+	}
 	function get_user_meta( int $user, string $key, bool $single ): mixed { return $GLOBALS['grants'][$key] ?? null; }
 	function wp_get_ability( string $name ): ?WP_Ability { return $GLOBALS['abilities'][$name] ?? null; }
 	function wp_is_uuid( string $uuid ): bool { return (bool) preg_match( '/^[0-9a-f-]{36}$/D', $uuid ); }
@@ -165,7 +170,10 @@ namespace {
 	$GLOBALS['options'][AbilityAccess::role_key( 'editor' )] = [ 'forms/draft', 'forms/publish' ];
 	$GLOBALS['options'][AbilityAccess::role_key( 'author' )] = [ 'media/list' ];
 	expect( $draft === ConnectionPolicy::check_tool( $draft, $execute, null, $server ), 'A new connection automatically uses role defaults.' );
+	$verified_at = get_user_meta( 7, ConnectionPolicy::discovery_key( $uuid ), true );
+	expect( is_int( $verified_at ) && $verified_at > 0, 'An authenticated discovery confirms the connection even when no tools are assigned.' );
 	$available = ConnectionPolicy::filter_catalog( $catalog, [], $discover, null, $server );
+	expect( $verified_at === get_user_meta( 7, ConnectionPolicy::discovery_key( $uuid ), true ), 'Later discovery keeps the first confirmed check.' );
 	expect( [ 'forms/draft', 'media/list' ] === array_column( $available['abilities'], 'name' ), 'Discovery exposes only eligible role abilities.' );
 	expect( str_contains( $available['message'], 'forms/draft, media/list' ) && ! str_contains( $available['message'], 'forms/publish' ), 'The summary names only available abilities.' );
 	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = [];

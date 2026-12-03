@@ -234,6 +234,8 @@ check( 200 === $refresh->getCode(), 'A can refresh after repeated sign-ins on B.
 $GLOBALS['blog'] = 2;
 update_user_meta( PERSON, AbilityAccess::override_key(), [] );
 AccountAccess::leave_site( PERSON, 2 );
+$events = Activity::entries();
+check( 'membership_ended' === end( $events )['event'] && PERSON === end( $events )['actor'] && PERSON === end( $events )['user'], 'A membership removal records its actor and target on the departing site.' );
 $GLOBALS['members'][2][PERSON] = false;
 check( ! AccountAccess::can_connect( PERSON ) && [] === AbilityAccess::user_policy( PERSON ) && '' === get_user_meta( PERSON, AbilityAccess::override_key(), true ), 'Offboarding on B clears its override and requires local membership.' );
 $GLOBALS['members'][2][PERSON] = true;
@@ -243,6 +245,7 @@ check( null !== ConnectionPolicy::connection( PERSON, $new['uuid'] ), 'A returni
 AccountAccess::set_blocked( PERSON, true );
 check( null === ConnectionPolicy::connection( PERSON, $new['uuid'] ), 'Blocking on B removes its own connection.' );
 $GLOBALS['blog'] = 1;
+check( ! in_array( 'membership_ended', array_column( Activity::entries(), 'event' ), true ), 'Site A does not see site B’s offboarding record.' );
 check( null !== ConnectionPolicy::connection( PERSON, $a['uuid'] ) && [ 'forms/draft' ] === AbilityAccess::user_policy( PERSON ), 'Offboarding and blocking on B leave A’s session and role intact.' );
 check( 200 === call_endpoint( 'revoke', [ 'token' => $refresh->body['refresh_token'] ] )->getCode() && null === ConnectionPolicy::connection( PERSON, $a['uuid'] ), 'A can revoke its own connection with the packaged OAuth endpoint.' );
 

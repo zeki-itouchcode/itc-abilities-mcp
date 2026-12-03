@@ -63,13 +63,36 @@ final class Activity {
 		$settings = self::settings();
 		$changes  = 'done' === $outcome && ! self::readonly( $ability );
 		if ( $settings['log'] ) {
-			$entries   = self::entries();
-			$entries[] = [ 'time' => time(), 'user' => $user_id, 'app' => mb_substr( $app, 0, 80 ), 'ability' => $ability, 'outcome' => $outcome ];
-			update_option( self::LOG, array_slice( $entries, -self::MAX ), false );
+			self::append( [ 'time' => time(), 'user' => $user_id, 'app' => mb_substr( $app, 0, 80 ), 'ability' => $ability, 'outcome' => $outcome ] );
 		}
 		if ( $changes && $settings['email'] ) {
 			self::email( $user_id, $app, $ability );
 		}
+	}
+
+	private static function append( array $entry ): void {
+		$entries = self::entries();
+		$entries[] = $entry;
+		update_option( self::LOG, array_slice( $entries, -self::MAX ), false );
+	}
+
+	public static function access_change( string $event, int $person = 0 ): void {
+		if ( self::settings()['log'] ) {
+			self::append( [ 'time' => time(), 'user' => $person, 'actor' => get_current_user_id(), 'event' => $event, 'outcome' => 'done' ] );
+		}
+	}
+
+	public static function access_label( string $event ): string {
+		return match ( $event ) {
+			'blocked'          => __( 'MCP access blocked', 'itc-abilities-mcp' ),
+			'unblocked'        => __( 'MCP access unblocked', 'itc-abilities-mcp' ),
+			'account_deleted'  => __( 'MCP access ended on account deletion', 'itc-abilities-mcp' ),
+			'membership_ended' => __( 'MCP access ended on membership removal', 'itc-abilities-mcp' ),
+			'disconnected'     => __( 'Assistant connection ended', 'itc-abilities-mcp' ),
+			'ended_all'        => __( 'All site connections ended', 'itc-abilities-mcp' ),
+			'cleared'          => __( 'Activity log cleared', 'itc-abilities-mcp' ),
+			default            => __( 'Access changed', 'itc-abilities-mcp' ),
+		};
 	}
 
 	/** @return list<array{time:int, user:int, app:string, ability:string, outcome:string}> Oldest first, within the retention period. */
@@ -100,7 +123,7 @@ final class Activity {
 	/** Changes since the current user last opened the Activity page. */
 	public static function unseen_changes(): int {
 		$seen = (int) get_user_meta( get_current_user_id(), self::seen_key(), true );
-		return count( array_filter( self::entries(), static fn ( array $entry ): bool => $entry['time'] > $seen && 'done' === $entry['outcome'] && ! self::readonly( $entry['ability'] ) ) );
+		return count( array_filter( self::entries(), static fn ( array $entry ): bool => $entry['time'] > $seen && ! isset( $entry['event'] ) && 'done' === $entry['outcome'] && ! self::readonly( $entry['ability'] ) ) );
 	}
 
 	public static function mark_seen(): void {

@@ -100,7 +100,7 @@ if ( activityFilters ) {
 		let count = 0;
 		for ( const row of rows ) {
 			const { activityPerson, minute } = row.dataset;
-			row.hidden = Boolean( ( person.value && person.value !== activityPerson ) ||
+			row.hidden = Boolean( ( person.value && person.value !== activityPerson && person.value !== row.dataset.activityActor ) ||
 				( from.value && minute < from.value ) || ( through.value && minute > through.value ) );
 			if ( ! row.hidden ) count++;
 		}

@@ -6,7 +6,23 @@ namespace ItouchCode\AbilitiesMcp;
 
 /** In-admin instructions use the current site's URL and the client IDs accepted by its OAuth server. */
 final class AssistantGuide {
-	public static function render(): void {
+	public static function setup(): void {
+		?>
+		<p><label for="itc-ability-url"><?php esc_html_e( 'MCP URL for your assistant', 'itc-abilities-mcp' ); ?></label></p>
+		<p class="itc-mcp-actions" data-mcp-copy>
+			<input type="url" id="itc-ability-url" class="large-text code" readonly value="<?php echo esc_url( ConnectionPolicy::endpoint() ); ?>">
+			<button type="button" class="button button-primary" id="itc-copy-mcp-url" hidden><?php esc_html_e( 'Copy', 'itc-abilities-mcp' ); ?></button>
+			<span id="itc-copy-mcp-status" role="status" data-copied="<?php esc_attr_e( 'Copied.', 'itc-abilities-mcp' ); ?>" data-failed="<?php esc_attr_e( 'Copy the selected URL manually.', 'itc-abilities-mcp' ); ?>"></span>
+		</p>
+		<?php
+		self::render();
+		?>
+		<h3><?php esc_html_e( 'Check access', 'itc-abilities-mcp' ); ?></h3>
+		<p><?php esc_html_e( 'After signing in, ask your assistant: “Which WordPress site am I connected to, and which abilities can I use here?”', 'itc-abilities-mcp' ); ?></p>
+		<?php
+	}
+
+	private static function render(): void {
 		$url = ConnectionPolicy::endpoint();
 		$alias = SiteContext::client_alias();
 		?>
