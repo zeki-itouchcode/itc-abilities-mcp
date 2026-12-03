@@ -18,6 +18,7 @@ use WPMedia\MCP\OAuth\Auth\SecretManager;
 use WPMedia\MCP\OAuth\Auth\TokenEndpoint;
 
 require dirname( __DIR__ ) . '/vendor/autoload.php';
+require dirname( __DIR__ ) . '/includes/class-request.php';
 foreach ( [ 'site-context', 'network-settings', 'account-access', 'client-registry', 'connection-policy', 'ability-access', 'settings', 'editorial-activity', 'activity', 'oauth-access-guard', 'role-template', 'admin' ] as $class ) {
 	require dirname( __DIR__ ) . '/includes/class-' . $class . '.php';
 }

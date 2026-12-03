@@ -1,4 +1,9 @@
 <?php
+/**
+ * Record and display site-scoped assistant activity.
+ *
+ * @package ITC_Abilities_MCP
+ */
 
 declare(strict_types=1);
 
@@ -17,31 +22,47 @@ final class Activity {
 	public const DAYS     = 90;
 	public const MAX_DAYS = 3650;
 
+	/**
+	 * Register the WordPress hooks for activity.
+	 */
 	public static function register(): void {
-		add_action( 'admin_notices', [ self::class, 'notice' ] );
+		add_action( 'admin_notices', array( self::class, 'notice' ) );
 	}
 
-	/** @return array{log:bool, notice:bool, email:bool, days:int} */
+	/**
+	 * Load the site activity preferences with their defaults.
+	 *
+	 * @return array{log:bool, notice:bool, email:bool, days:int}
+	 */
 	public static function settings(): array {
-		$saved = get_option( self::SETTINGS, [] );
-		$saved = is_array( $saved ) ? $saved : [];
-		return [
+		$saved = get_option( self::SETTINGS, array() );
+		$saved = is_array( $saved ) ? $saved : array();
+		return array(
 			'log'    => (bool) ( $saved['log'] ?? true ),
 			'notice' => (bool) ( $saved['notice'] ?? true ),
 			'email'  => (bool) ( $saved['email'] ?? false ),
 			'days'   => self::days( $saved['days'] ?? self::DAYS ),
-		];
+		);
 	}
 
-	/** A number of days between 1 and 3650; anything else becomes the default. */
+	/**
+	 * A number of days between 1 and 3650; anything else becomes the default.
+	 *
+	 * @param mixed $value Value.
+	 */
 	public static function days( mixed $value ): int {
 		$days = is_numeric( $value ) ? (int) $value : 0;
 		return $days >= 1 && $days <= self::MAX_DAYS ? $days : self::DAYS;
 	}
 
+	/**
+	 * Save the activity preferences and apply the new retention period.
+	 *
+	 * @param array $input Submitted operation fields.
+	 */
 	public static function save_settings( array $input ): void {
-		$settings = [];
-		foreach ( [ 'log', 'notice', 'email' ] as $key ) {
+		$settings = array();
+		foreach ( array( 'log', 'notice', 'email' ) as $key ) {
 			$settings[ $key ] = ! empty( $input[ $key ] );
 		}
 		$settings['days'] = self::days( $input['days'] ?? self::DAYS );
@@ -57,32 +78,67 @@ final class Activity {
 	/**
 	 * Record one ability call.
 	 *
+	 * @param int    $user_id WordPress user ID.
+	 * @param string $app Connected client label.
+	 * @param string $ability Ability being evaluated.
 	 * @param string $outcome done, failed, or denied.
 	 */
 	public static function record( int $user_id, string $app, string $ability, string $outcome ): void {
-		$settings = self::settings();
+		$settings  = self::settings();
 		$reference = EditorialActivity::finish( $ability, $outcome );
-		$changes  = 'done' === $outcome && ! self::readonly( $ability );
+		$changes   = 'done' === $outcome && ! self::readonly( $ability );
 		if ( $settings['log'] ) {
-			self::append( [ 'time' => time(), 'user' => $user_id, 'app' => mb_substr( $app, 0, 80 ), 'ability' => $ability, 'outcome' => $outcome ] + $reference );
+			self::append(
+				array(
+					'time'    => time(),
+					'user'    => $user_id,
+					'app'     => mb_substr( $app, 0, 80 ),
+					'ability' => $ability,
+					'outcome' => $outcome,
+				) + $reference
+			);
 		}
 		if ( $changes && $settings['email'] ) {
 			self::email( $user_id, $app, $ability );
 		}
 	}
 
+	/**
+	 * Append an event within the site's activity retention limits.
+	 *
+	 * @param array $entry Site activity record.
+	 */
 	private static function append( array $entry ): void {
-		$entries = self::entries();
+		$entries   = self::entries();
 		$entries[] = $entry;
 		update_option( self::LOG, array_slice( $entries, -self::MAX ), false );
 	}
 
+	/**
+	 * Record a change to an account or site access policy.
+	 *
+	 * @param string $event Event.
+	 * @param int    $person ID of the affected account.
+	 */
 	public static function access_change( string $event, int $person = 0 ): void {
 		if ( self::settings()['log'] ) {
-			self::append( [ 'time' => time(), 'user' => $person, 'actor' => get_current_user_id(), 'event' => $event, 'outcome' => 'done' ] );
+			self::append(
+				array(
+					'time'    => time(),
+					'user'    => $person,
+					'actor'   => get_current_user_id(),
+					'event'   => $event,
+					'outcome' => 'done',
+				)
+			);
 		}
 	}
 
+	/**
+	 * Return the display label for an access event.
+	 *
+	 * @param string $event Event.
+	 */
 	public static function access_label( string $event ): string {
 		return match ( $event ) {
 			'blocked'          => __( 'MCP access blocked', 'itc-abilities-mcp' ),
@@ -96,41 +152,69 @@ final class Activity {
 		};
 	}
 
-	/** @return list<array{time:int, user:int, app:string, ability:string, outcome:string}> Oldest first, within the retention period. */
+	/**
+	 * Read activity entries within the configured retention window.
+	 *
+	 * @return list<array{time:int, user:int, app:string, ability:string, outcome:string}> Oldest first, within the retention period.
+	 */
 	public static function entries(): array {
-		$entries = get_option( self::LOG, [] );
+		$entries = get_option( self::LOG, array() );
 		$cutoff  = time() - self::settings()['days'] * DAY_IN_SECONDS;
-		return array_values( array_filter( is_array( $entries ) ? $entries : [], static fn ( mixed $entry ): bool => is_array( $entry ) && (int) ( $entry['time'] ?? 0 ) >= $cutoff ) );
+		return array_values( array_filter( is_array( $entries ) ? $entries : array(), static fn ( mixed $entry ): bool => is_array( $entry ) && (int) ( $entry['time'] ?? 0 ) >= $cutoff ) );
 	}
 
+	/**
+	 * Clear this site's recorded activity.
+	 */
 	public static function clear(): void {
 		delete_option( self::LOG );
 	}
 
+	/**
+	 * Read the ability's declared read-only annotation.
+	 *
+	 * @param string $name Name.
+	 */
 	public static function readonly( string $name ): bool {
 		$ability = function_exists( 'wp_get_ability' ) ? wp_get_ability( $name ) : null;
 		return $ability && Levels::READ === Levels::of( $ability );
 	}
 
+	/**
+	 * Resolve the display label for the recorded ability.
+	 *
+	 * @param string $name Name.
+	 */
 	public static function label( string $name ): string {
 		$ability = function_exists( 'wp_get_ability' ) ? wp_get_ability( $name ) : null;
 		return $ability ? (string) $ability->get_label() : $name;
 	}
 
+	/**
+	 * Build the key for the current site's activity read marker.
+	 */
 	private static function seen_key(): string {
 		return is_multisite() ? self::SEEN . '_' . get_current_blog_id() : self::SEEN;
 	}
 
-	/** Changes since the current user last opened the Activity page. */
+	/**
+	 * Changes since the current user last opened the Activity page.
+	 */
 	public static function unseen_changes(): int {
 		$seen = (int) get_user_meta( get_current_user_id(), self::seen_key(), true );
 		return count( array_filter( self::entries(), static fn ( array $entry ): bool => $entry['time'] > $seen && ! isset( $entry['event'] ) && 'done' === $entry['outcome'] && ! self::readonly( $entry['ability'] ) ) );
 	}
 
+	/**
+	 * Advance the current administrator's activity read marker.
+	 */
 	public static function mark_seen(): void {
 		update_user_meta( get_current_user_id(), self::seen_key(), time() );
 	}
 
+	/**
+	 * Show a notice when the administrator has unseen activity.
+	 */
 	public static function notice(): void {
 		if ( ! current_user_can( 'manage_options' ) || ! self::settings()['notice'] || ! self::settings()['log'] || Admin::is_activity_screen() ) {
 			return;
@@ -144,13 +228,20 @@ final class Activity {
 		printf( '<div class="notice notice-info"><p>%s <a href="%s">%s</a></p></div>', esc_html( $text ), esc_url( Admin::url( Admin::ACTIVITY ) ), esc_html__( 'View activity', 'itc-abilities-mcp' ) );
 	}
 
+	/**
+	 * Send the configured activity notification to the site administrator.
+	 *
+	 * @param int    $user_id WordPress user ID.
+	 * @param string $app Connected client label.
+	 * @param string $ability Ability being evaluated.
+	 */
 	private static function email( int $user_id, string $app, string $ability ): void {
 		$user = get_userdata( $user_id );
 		/* translators: %s: site name. */
 		$subject = sprintf( __( '[%s] An AI assistant made a change', 'itc-abilities-mcp' ), wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ) );
 		$body    = implode(
 			"\n",
-			[
+			array(
 				/* translators: %s: ability label. */
 				sprintf( __( 'Action: %s', 'itc-abilities-mcp' ), self::label( $ability ) ),
 				/* translators: %s: WordPress user display name. */
@@ -159,7 +250,7 @@ final class Activity {
 				sprintf( __( 'App: %s', 'itc-abilities-mcp' ), $app ),
 				'',
 				Admin::url( Admin::ACTIVITY ),
-			]
+			)
 		);
 		wp_mail( (string) get_option( 'admin_email' ), $subject, $body );
 	}

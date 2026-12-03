@@ -1,4 +1,9 @@
 <?php
+/**
+ * Manage network-level availability and site discovery.
+ *
+ * @package ITC_Abilities_MCP
+ */
 
 declare(strict_types=1);
 
@@ -8,35 +13,52 @@ namespace ItouchCode\AbilitiesMcp;
 final class NetworkSettings {
 	public const PAUSED = 'itc_abilities_mcp_paused';
 
+	/**
+	 * Register the WordPress hooks for network settings.
+	 */
 	public static function register(): void {
 		if ( ! is_multisite() ) {
 			return;
 		}
-		add_action( 'template_redirect', [ self::class, 'route_discovery' ], 1 );
+		add_action( 'template_redirect', array( self::class, 'route_discovery' ), 1 );
 	}
 
+	/**
+	 * Register the network administration hooks.
+	 */
 	public static function register_admin(): void {
 		if ( ! is_network_admin() || ! self::active_for_network() ) {
 			return;
 		}
-		add_filter( 'wpmu_blogs_columns', [ self::class, 'site_columns' ] );
-		add_action( 'manage_sites_custom_column', [ self::class, 'site_column' ], 10, 2 );
-		add_action( 'wpmu_options', [ self::class, 'network_field' ] );
-		add_action( 'update_wpmu_options', [ self::class, 'save_network_field' ] );
+		add_filter( 'wpmu_blogs_columns', array( self::class, 'site_columns' ) );
+		add_action( 'manage_sites_custom_column', array( self::class, 'site_column' ), 10, 2 );
+		add_action( 'wpmu_options', array( self::class, 'network_field' ) );
+		add_action( 'update_wpmu_options', array( self::class, 'save_network_field' ) );
 	}
 
+	/**
+	 * Check whether the connector is network activated.
+	 */
 	public static function active_for_network(): bool {
 		if ( ! is_multisite() ) {
 			return false;
 		}
-		$plugins = get_network_option( get_current_network_id(), 'active_sitewide_plugins', [] );
+		$plugins = get_network_option( get_current_network_id(), 'active_sitewide_plugins', array() );
 		return isset( $plugins[ plugin_basename( dirname( __DIR__ ) . '/itc-abilities-mcp.php' ) ] );
 	}
 
+	/**
+	 * Check the network-wide pause switch.
+	 */
 	public static function paused(): bool {
 		return is_multisite() && (bool) get_network_option( get_current_network_id(), self::PAUSED, false );
 	}
 
+	/**
+	 * Add the connector status column to the network site list.
+	 *
+	 * @param array $columns Existing administration table columns.
+	 */
 	public static function site_columns( array $columns ): array {
 		if ( current_user_can( 'manage_sites' ) ) {
 			$columns['itc_mcp'] = __( 'MCP access', 'itc-abilities-mcp' );
@@ -44,6 +66,12 @@ final class NetworkSettings {
 		return $columns;
 	}
 
+	/**
+	 * Print this site's connector status and management link.
+	 *
+	 * @param string $column Column.
+	 * @param int    $site_id WordPress site ID.
+	 */
 	public static function site_column( string $column, int $site_id ): void {
 		if ( 'itc_mcp' !== $column || ! current_user_can( 'manage_sites' ) ) {
 			return;
@@ -64,6 +92,9 @@ final class NetworkSettings {
 		}
 	}
 
+	/**
+	 * Render the network-wide pause control.
+	 */
 	public static function network_field(): void {
 		if ( ! current_user_can( 'manage_network_options' ) ) {
 			return;
@@ -77,19 +108,31 @@ final class NetworkSettings {
 		<?php
 	}
 
+	/**
+	 * Save the authorized network pause selection.
+	 */
 	public static function save_network_field(): void {
 		if ( ! current_user_can( 'manage_network_options' ) || ! isset( $_POST['itc_mcp_network_nonce'] ) ) {
 			return;
 		}
 		check_admin_referer( 'itc_mcp_network_pause', 'itc_mcp_network_nonce' );
-		update_network_option( get_current_network_id(), self::PAUSED, '1' === ( $_POST['itc_mcp_pause'] ?? '' ) );
+		update_network_option( get_current_network_id(), self::PAUSED, '1' === Request::field( 'itc_mcp_pause' ) );
 	}
 
+	/**
+	 * Check that a site is available on the current network.
+	 *
+	 * @param \WP_Site|null $site WordPress site record.
+	 */
 	private static function available_site( ?\WP_Site $site ): bool {
-		return $site && (int) $site->network_id === get_current_network_id() && ! $site->archived && ! $site->spam && ! $site->deleted;
+		return $site && get_current_network_id() === (int) $site->network_id && ! $site->archived && ! $site->spam && ! $site->deleted;
 	}
 
-	/** RFC 8414 and RFC 9728 put /.well-known/ before the path of a subdirectory site. */
+	/**
+	 * RFC 8414 and RFC 9728 put /.well-known/ before the path of a subdirectory site.
+	 *
+	 * @param string $path Path.
+	 */
 	public static function discovery_target( string $path ): string {
 		if ( ! preg_match( '~^/\.well-known/oauth-(authorization-server|protected-resource)(/[^?#]+)$~D', $path, $match ) || self::paused() ) {
 			return '';
@@ -98,7 +141,7 @@ final class NetworkSettings {
 		if ( ! $site || ! self::available_site( $site ) || ! get_blog_option( (int) $site->blog_id, ConnectionPolicy::ENABLED, false ) ) {
 			return '';
 		}
-		$home = untrailingslashit( get_home_url( (int) $site->blog_id ) );
+		$home     = untrailingslashit( get_home_url( (int) $site->blog_id ) );
 		$resource = 'protected-resource' === $match[1] ? get_rest_url( (int) $site->blog_id, 'mcp/' . ConnectionPolicy::SERVER ) : $home;
 		if ( SiteContext::origin() . $match[2] !== $resource ) {
 			return '';
@@ -106,9 +149,12 @@ final class NetworkSettings {
 		return $home . '/.well-known/oauth-' . $match[1];
 	}
 
+	/**
+	 * Redirect subdirectory discovery to the issuing site's metadata.
+	 */
 	public static function route_discovery(): void {
-		$uri = (string) ( $_SERVER['REQUEST_URI'] ?? '' );
-		if ( ! str_starts_with( $uri, '/.well-known/oauth-' ) || ! in_array( $_SERVER['REQUEST_METHOD'] ?? '', [ 'GET', 'HEAD' ], true ) ) {
+		$uri = wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- discovery_target validates the exact resource path.
+		if ( ! str_starts_with( $uri, '/.well-known/oauth-' ) || ! in_array( Request::method(), array( 'GET', 'HEAD' ), true ) ) {
 			return;
 		}
 		$target = self::discovery_target( explode( '?', $uri, 2 )[0] );

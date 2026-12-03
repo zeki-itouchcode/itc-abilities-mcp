@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ITC Abilities MCP
  * Description: Let AI assistants use the abilities that plugins on this site offer, with browser sign-in, roles and an activity log.
- * Version: 0.1.0
+ * Version: 1.0.0
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Requires Plugins: mcp-adapter
@@ -12,12 +12,15 @@
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  * License: GPL-3.0-or-later
  * Text Domain: itc-abilities-mcp
+ *
+ * @package ITC_Abilities_MCP
  */
 
 declare(strict_types=1);
 
 defined( 'ABSPATH' ) || exit;
 
+require_once __DIR__ . '/includes/class-request.php';
 require_once __DIR__ . '/includes/class-site-context.php';
 require_once __DIR__ . '/includes/class-network-settings.php';
 require_once __DIR__ . '/includes/class-account-access.php';
@@ -37,9 +40,9 @@ require_once __DIR__ . '/includes/class-assistant-guide.php';
 require_once __DIR__ . '/includes/class-personal-access.php';
 require_once __DIR__ . '/includes/class-settings.php';
 
-add_action( 'admin_init', [ \ItouchCode\AbilitiesMcp\NetworkSettings::class, 'register_admin' ] );
-add_action( 'plugins_loaded', [ \ItouchCode\AbilitiesMcp\NetworkSettings::class, 'register' ] );
-add_action( 'plugins_loaded', [ \ItouchCode\AbilitiesMcp\ConnectionPolicy::class, 'boot' ], 20 );
+add_action( 'admin_init', array( \ItouchCode\AbilitiesMcp\NetworkSettings::class, 'register_admin' ) );
+add_action( 'plugins_loaded', array( \ItouchCode\AbilitiesMcp\NetworkSettings::class, 'register' ) );
+add_action( 'plugins_loaded', array( \ItouchCode\AbilitiesMcp\ConnectionPolicy::class, 'boot' ), 20 );
 \ItouchCode\AbilitiesMcp\PersonalAccess::register();
 \ItouchCode\AbilitiesMcp\Settings::register();
 \ItouchCode\AbilitiesMcp\Admin::register();

@@ -1,4 +1,9 @@
 <?php
+/**
+ * Manage assistant setup, roles, connections and activity screens.
+ *
+ * @package ITC_Abilities_MCP
+ */
 
 declare(strict_types=1);
 
@@ -14,17 +19,26 @@ final class Admin {
 	public const ACTIVITY    = 'itc-mcp-activity';
 	private const KNOWN      = 'itc_abilities_mcp_known_abilities';
 
+	/**
+	 * Register the WordPress hooks for admin.
+	 */
 	public static function register(): void {
-		add_action( 'admin_menu', [ self::class, 'menu' ] );
+		add_action( 'admin_menu', array( self::class, 'menu' ) );
 		// Before WordPress refuses the old page address, which happens ahead of admin_init.
-		add_action( 'admin_menu', [ self::class, 'redirect_old_pages' ], 0 );
-		add_action( 'admin_post_itc_mcp_group', [ self::class, 'save_group' ] );
-		add_action( 'admin_post_itc_mcp_activity', [ self::class, 'save_activity' ] );
+		add_action( 'admin_menu', array( self::class, 'redirect_old_pages' ), 0 );
+		add_action( 'admin_post_itc_mcp_group', array( self::class, 'save_group' ) );
+		add_action( 'admin_post_itc_mcp_activity', array( self::class, 'save_activity' ) );
 		Activity::register();
 	}
 
-	public static function url( string $page, array $args = [] ): string {
-		return add_query_arg( [ 'page' => $page ] + $args, admin_url( 'admin.php' ) );
+	/**
+	 * Build the URL for this administration screen.
+	 *
+	 * @param string $page Page.
+	 * @param array  $args Arguments supplied by the caller.
+	 */
+	public static function url( string $page, array $args = array() ): string {
+		return add_query_arg( array( 'page' => $page ) + $args, admin_url( 'admin.php' ) );
 	}
 
 	/**
@@ -32,49 +46,61 @@ final class Admin {
 	 * WordPress derives them from the menu title, which carries a counter.
 	 */
 	public static function current_page(): string {
-		$page = is_admin() && isset( $_GET['page'] ) && is_string( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
-		return in_array( $page, [ self::OVERVIEW, self::CONNECTIONS, self::ROLES, self::ACTIVITY ], true ) ? $page : '';
+		$page = is_admin() ? sanitize_key( Request::query( 'page' ) ) : '';
+		return in_array( $page, array( self::OVERVIEW, self::CONNECTIONS, self::ROLES, self::ACTIVITY ), true ) ? $page : '';
 	}
 
+	/**
+	 * Check whether the current page shows assistant activity.
+	 */
 	public static function is_activity_screen(): bool {
 		return self::ACTIVITY === self::current_page();
 	}
 
+	/**
+	 * Register the screen with the WordPress admin menu.
+	 */
 	public static function menu(): void {
 		$new   = count( self::new_abilities() );
 		$badge = $new ? ' <span class="awaiting-mod">' . esc_html( number_format_i18n( $new ) ) . '</span>' : '';
-		add_menu_page( __( 'ITC MCP: AI assistants', 'itc-abilities-mcp' ), 'ITC MCP' . $badge, 'manage_options', self::OVERVIEW, [ self::class, 'render_overview' ], 'dashicons-rest-api', 81 );
-		add_submenu_page( self::OVERVIEW, __( 'ITC MCP: AI assistants', 'itc-abilities-mcp' ), __( 'Overview', 'itc-abilities-mcp' ), 'manage_options', self::OVERVIEW, [ self::class, 'render_overview' ] );
-		add_submenu_page( self::OVERVIEW, __( 'Connections', 'itc-abilities-mcp' ), __( 'Connections', 'itc-abilities-mcp' ), 'manage_options', self::CONNECTIONS, [ self::class, 'render_connections' ] );
-		add_submenu_page( self::OVERVIEW, __( 'Roles', 'itc-abilities-mcp' ), __( 'Roles', 'itc-abilities-mcp' ), 'manage_options', self::ROLES, [ self::class, 'render_roles' ] );
-		add_submenu_page( self::OVERVIEW, __( 'Activity', 'itc-abilities-mcp' ), __( 'Activity', 'itc-abilities-mcp' ), 'manage_options', self::ACTIVITY, [ self::class, 'render_activity' ] );
+		add_menu_page( __( 'ITC MCP: AI assistants', 'itc-abilities-mcp' ), 'ITC MCP' . $badge, 'manage_options', self::OVERVIEW, array( self::class, 'render_overview' ), 'dashicons-rest-api', 81 );
+		add_submenu_page( self::OVERVIEW, __( 'ITC MCP: AI assistants', 'itc-abilities-mcp' ), __( 'Overview', 'itc-abilities-mcp' ), 'manage_options', self::OVERVIEW, array( self::class, 'render_overview' ) );
+		add_submenu_page( self::OVERVIEW, __( 'Connections', 'itc-abilities-mcp' ), __( 'Connections', 'itc-abilities-mcp' ), 'manage_options', self::CONNECTIONS, array( self::class, 'render_connections' ) );
+		add_submenu_page( self::OVERVIEW, __( 'Roles', 'itc-abilities-mcp' ), __( 'Roles', 'itc-abilities-mcp' ), 'manage_options', self::ROLES, array( self::class, 'render_roles' ) );
+		add_submenu_page( self::OVERVIEW, __( 'Activity', 'itc-abilities-mcp' ), __( 'Activity', 'itc-abilities-mcp' ), 'manage_options', self::ACTIVITY, array( self::class, 'render_activity' ) );
 	}
 
-	/** Pages from beta 6 and earlier lead to their new place. */
+	/**
+	 * Pages from beta 6 and earlier lead to their new place.
+	 */
 	public static function redirect_old_pages(): void {
 		global $pagenow;
-		$page = isset( $_GET['page'] ) && is_string( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
-		$map  = [
-			'options-general.php' => [ 'itc-abilities-mcp' => self::OVERVIEW ],
-			'users.php'           => [ 'itc-mcp-roles' => self::ROLES ],
-			'upload.php'          => [ 'itc-mcp-media-review' => self::CONNECTIONS ],
-		];
+		$page = sanitize_key( Request::query( 'page' ) );
+		$map  = array(
+			'options-general.php' => array( 'itc-abilities-mcp' => self::OVERVIEW ),
+			'users.php'           => array( 'itc-mcp-roles' => self::ROLES ),
+			'upload.php'          => array( 'itc-mcp-media-review' => self::CONNECTIONS ),
+		);
 		if ( isset( $map[ $pagenow ][ $page ] ) && current_user_can( 'manage_options' ) ) {
 			wp_safe_redirect( self::url( $map[ $pagenow ][ $page ] ) );
 			exit;
 		}
 	}
 
-	/** @return list<string> Eligible abilities nobody has turned on or dismissed yet. */
+	/**
+	 * List registered abilities still awaiting administrator review.
+	 *
+	 * @return list<string> Eligible abilities nobody has turned on or dismissed yet.
+	 */
 	public static function new_abilities(): array {
 		$known = get_option( self::KNOWN, null );
-		$all   = [];
+		$all   = array();
 		foreach ( Levels::groups() as $group ) {
 			$all = array_merge( $all, array_keys( $group['abilities'] ) );
 		}
 		if ( ! is_array( $known ) ) {
 			// First run: abilities already granted to a role count as known.
-			$granted = [];
+			$granted = array();
 			foreach ( array_keys( wp_roles()->get_names() ) as $role ) {
 				$granted = array_merge( $granted, AbilityAccess::defaults( $role ) );
 			}
@@ -84,14 +110,23 @@ final class Admin {
 		return array_values( array_diff( $all, $known ) );
 	}
 
+	/**
+	 * Remember which abilities an administrator has reviewed.
+	 *
+	 * @param array $names Registered ability names.
+	 */
 	public static function mark_known( array $names ): void {
-		$known = get_option( self::KNOWN, [] );
-		update_option( self::KNOWN, array_values( array_unique( array_merge( is_array( $known ) ? $known : [], $names ) ) ), false );
+		$known = get_option( self::KNOWN, array() );
+		update_option( self::KNOWN, array_values( array_unique( array_merge( is_array( $known ) ? $known : array(), $names ) ) ), false );
 	}
 
-	/** Roles that have at least one ability of the group. */
+	/**
+	 * Roles that have at least one ability of the group.
+	 *
+	 * @param array $abilities Abilities included in the operation.
+	 */
 	private static function roles_with( array $abilities ): array {
-		$roles = [];
+		$roles = array();
 		foreach ( wp_roles()->get_names() as $role => $label ) {
 			if ( array_intersect( array_keys( $abilities ), AbilityAccess::defaults( $role ) ) ) {
 				$roles[] = translate_user_role( $label );
@@ -100,9 +135,14 @@ final class Admin {
 		return $roles;
 	}
 
+	/**
+	 * Summarize the access levels represented in a set of abilities.
+	 *
+	 * @param array $abilities Abilities included in the operation.
+	 */
 	private static function level_summary( array $abilities ): string {
-		$counts = array_count_values( array_map( [ Levels::class, 'of' ], $abilities ) );
-		$parts  = [];
+		$counts = array_count_values( array_map( array( Levels::class, 'of' ), $abilities ) );
+		$parts  = array();
 		foreach ( Levels::labels() as $level => $label ) {
 			if ( ! empty( $counts[ $level ] ) ) {
 				$parts[] = number_format_i18n( $counts[ $level ] ) . ' ' . mb_strtolower( $label );
@@ -111,14 +151,22 @@ final class Admin {
 		return implode( ' · ', $parts );
 	}
 
+	/**
+	 * Print the screen heading and current site identity.
+	 *
+	 * @param string $title Title.
+	 */
 	private static function header( string $title ): void {
 		echo '<h1>' . esc_html( $title ) . '</h1>';
 		SiteContext::render();
-		if ( '1' === ( $_GET['saved'] ?? '' ) ) {
+		if ( '1' === Request::query( 'saved' ) ) {
 			echo '<div class="notice notice-success inline"><p>' . esc_html__( 'Saved.', 'itc-abilities-mcp' ) . '</p></div>';
 		}
 	}
 
+	/**
+	 * Display setup instructions and connector readiness.
+	 */
 	public static function render_overview(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
@@ -147,8 +195,16 @@ final class Admin {
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itc-mcp-actions">
 						<input type="hidden" name="action" value="itc_abilities_mcp_save">
 						<?php wp_nonce_field( 'itc_abilities_mcp_toggle' ); ?>
-						<?php if ( $ready ) : ?><input type="hidden" name="edit_site_preference" value="1"><?php endif; ?>
-						<label><input type="checkbox" name="enabled" value="1" <?php checked( $connected ); disabled( ! $ready ); ?>> <?php esc_html_e( 'Allow assistants to connect on this site', 'itc-abilities-mcp' ); ?></label>
+						<?php
+						if ( $ready ) :
+							?>
+							<input type="hidden" name="edit_site_preference" value="1"><?php endif; ?>
+						<label><input type="checkbox" name="enabled" value="1"
+						<?php
+						checked( $connected );
+						disabled( ! $ready );
+						?>
+						> <?php esc_html_e( 'Allow assistants to connect on this site', 'itc-abilities-mcp' ); ?></label>
 						<?php submit_button( __( 'Save', 'itc-abilities-mcp' ), 'secondary', 'submit', false ); ?>
 					</form>
 					<?php if ( $connected && $ready && ! NetworkSettings::paused() ) : ?>
@@ -174,9 +230,9 @@ final class Admin {
 					<ul class="itc-mcp-groups">
 						<?php foreach ( $groups as $key => $group ) : ?>
 							<?php
-							$names     = array_keys( $group['abilities'] );
-							$fresh     = array_intersect( $names, $new );
-							$roles     = self::roles_with( $group['abilities'] );
+							$names = array_keys( $group['abilities'] );
+							$fresh = array_intersect( $names, $new );
+							$roles = self::roles_with( $group['abilities'] );
 							?>
 							<li class="itc-mcp-group">
 								<div>
@@ -216,13 +272,23 @@ final class Admin {
 		<?php
 	}
 
+	/**
+	 * Apply a reviewed change to a group of abilities.
+	 */
 	public static function save_group(): void {
 		self::require_admin_post();
 		$key = isset( $_POST['group'] ) && is_string( $_POST['group'] ) ? sanitize_text_field( wp_unslash( $_POST['group'] ) ) : '';
 		check_admin_referer( 'itc_mcp_group_' . $key );
 		$groups = Levels::groups();
 		if ( 'itc-content' === $key || ! isset( $groups[ $key ] ) ) {
-			wp_die( esc_html__( 'These abilities are no longer available.', 'itc-abilities-mcp' ), '', [ 'response' => 404, 'back_link' => true ] );
+			wp_die(
+				esc_html__( 'These abilities are no longer available.', 'itc-abilities-mcp' ),
+				'',
+				array(
+					'response'  => 404,
+					'back_link' => true,
+				)
+			);
 		}
 		$names = array_keys( $groups[ $key ]['abilities'] );
 		if ( isset( $_POST['turn_on'] ) ) {
@@ -230,13 +296,16 @@ final class Admin {
 			update_option( AbilityAccess::role_key( 'administrator' ), array_values( array_unique( array_merge( $current, $names ) ) ), false );
 		}
 		self::mark_known( $names );
-		wp_safe_redirect( self::url( self::OVERVIEW, [ 'saved' => '1' ] ) );
+		wp_safe_redirect( self::url( self::OVERVIEW, array( 'saved' => '1' ) ) );
 		exit;
 	}
 
 	/** Roles with more people than this need an extra confirmation. */
 	public const LARGE_ROLE = 50;
 
+	/**
+	 * Display the site's role policy editor.
+	 */
 	public static function render_roles(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
@@ -247,14 +316,26 @@ final class Admin {
 		echo '</div>';
 	}
 
-	/** @return list<array{user:\WP_User, item:array}> Assistant connections on this site, newest first. */
+	/**
+	 * Collect active connections belonging to users on this site.
+	 *
+	 * @return list<array{user:\WP_User, item:array}> Assistant connections on this site, newest first.
+	 */
 	private static function all_connections(): array {
-		$rows  = [];
-		$users = get_users( [ 'meta_key' => '_application_passwords', 'fields' => 'all' ] );
+		$rows  = array();
+		$users = get_users(
+			array(
+				'meta_key' => '_application_passwords', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Only accounts with Application Passwords can have OAuth connections.
+				'fields'   => 'all',
+			)
+		);
 		foreach ( $users as $user ) {
 			foreach ( WP_Application_Passwords::get_user_application_passwords( $user->ID ) as $item ) {
 				if ( ConnectionPolicy::active_record( $user->ID, $item ) ) {
-					$rows[] = [ 'user' => $user, 'item' => $item ];
+					$rows[] = array(
+						'user' => $user,
+						'item' => $item,
+					);
 				}
 			}
 		}
@@ -262,6 +343,9 @@ final class Admin {
 		return $rows;
 	}
 
+	/**
+	 * Display the active assistant connections and their controls.
+	 */
 	public static function render_connections(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
@@ -271,10 +355,10 @@ final class Admin {
 		?>
 		<div class="wrap itc-mcp-admin is-wide">
 			<?php self::header( __( 'Connections', 'itc-abilities-mcp' ) ); ?>
-			<?php if ( isset( $_GET['ended'] ) ) : ?>
+			<?php if ( '' !== Request::query( 'ended' ) ) : ?>
 				<div class="notice notice-success inline"><p><?php esc_html_e( 'Connection ended on this site.', 'itc-abilities-mcp' ); ?></p></div>
 			<?php endif; ?>
-			<?php if ( '1' === ( $_GET['revoked'] ?? '' ) ) : ?>
+			<?php if ( '1' === Request::query( 'revoked' ) ) : ?>
 				<div class="notice notice-success inline"><p><?php esc_html_e( 'All connections on this site were ended.', 'itc-abilities-mcp' ); ?></p></div>
 			<?php endif; ?>
 			<p><?php esc_html_e( 'Apps that people connected with their own WordPress account. Open a person to limit one connection or block their access.', 'itc-abilities-mcp' ); ?></p>
@@ -305,7 +389,7 @@ final class Admin {
 											<input type="hidden" name="from_connections" value="1">
 											<?php wp_nonce_field( 'itc_abilities_mcp_' . $item['uuid'] ); ?>
 											<label><input required type="checkbox" name="confirm_revoke" value="1"> <?php esc_html_e( 'Require a new sign-in for this connection.', 'itc-abilities-mcp' ); ?></label>
-											<?php submit_button( __( 'End connection', 'itc-abilities-mcp' ), 'delete', 'revoke', false, [ 'id' => '' ] ); ?>
+											<?php submit_button( __( 'End connection', 'itc-abilities-mcp' ), 'delete', 'revoke', false, array( 'id' => '' ) ); ?>
 										</form>
 									</details></td>
 							<td><a href="<?php echo esc_url( Settings::user_url( $row['user']->ID ) . '#itc-mcp-connection-' . $item['uuid'] ); ?>"><?php echo esc_html( $row['user']->display_name ); ?></a></td>
@@ -333,6 +417,9 @@ final class Admin {
 		<?php
 	}
 
+	/**
+	 * Display the site's activity history, filters and settings.
+	 */
 	public static function render_activity(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
@@ -340,12 +427,12 @@ final class Admin {
 		$settings = Activity::settings();
 		$entries  = array_reverse( Activity::entries() );
 		$format   = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
-		$outcomes = [
-			'done'   => __( 'Done', 'itc-abilities-mcp' ),
-			'failed' => __( 'Failed', 'itc-abilities-mcp' ),
+		$outcomes = array(
+			'done'    => __( 'Done', 'itc-abilities-mcp' ),
+			'failed'  => __( 'Failed', 'itc-abilities-mcp' ),
 			'denied'  => __( 'Not allowed', 'itc-abilities-mcp' ),
 			'preview' => __( 'Preview, nothing changed', 'itc-abilities-mcp' ),
-		];
+		);
 		Activity::mark_seen();
 		?>
 		<div class="wrap itc-mcp-admin is-wide">
@@ -357,9 +444,9 @@ final class Admin {
 				<p><?php esc_html_e( 'No assistant activity or access changes recorded yet.', 'itc-abilities-mcp' ); ?></p>
 			<?php else : ?>
 				<?php
-				$people = [];
+				$people = array();
 				foreach ( array_filter( array_unique( array_merge( array_column( $entries, 'user' ), array_column( $entries, 'actor' ) ) ) ) as $id ) {
-					$person = get_userdata( (int) $id );
+					$person        = get_userdata( (int) $id );
 					$people[ $id ] = $person ? $person->display_name : '#' . $id;
 				}
 				natcasesort( $people );
@@ -369,7 +456,7 @@ final class Admin {
 						<label><?php esc_html_e( 'Person', 'itc-abilities-mcp' ); ?>
 							<select name="person"><option value=""><?php esc_html_e( 'All users', 'itc-abilities-mcp' ); ?></option>
 								<?php foreach ( $people as $id => $name ) : ?>
-									<option value="<?php echo esc_attr( (string) $id ); ?>" <?php selected( (string) $id, is_string( $_GET['person'] ?? null ) ? $_GET['person'] : '' ); ?>><?php echo esc_html( $name . ' (#' . $id . ')' ); ?></option>
+									<option value="<?php echo esc_attr( (string) $id ); ?>" <?php selected( (string) $id, absint( Request::query( 'person' ) ) ); ?>><?php echo esc_html( $name . ' (#' . $id . ')' ); ?></option>
 								<?php endforeach; ?>
 							</select>
 						</label>
@@ -434,7 +521,7 @@ final class Admin {
 					<?php submit_button( __( 'Save', 'itc-abilities-mcp' ), 'secondary', 'save', false ); ?>
 					<?php if ( $entries ) : ?>
 						<label><input type="checkbox" name="confirm_clear" value="1"> <?php esc_html_e( 'Confirm deleting the recorded history', 'itc-abilities-mcp' ); ?></label>
-					<?php submit_button( __( 'Clear the log', 'itc-abilities-mcp' ), 'link-delete', 'clear', false ); ?>
+						<?php submit_button( __( 'Clear the log', 'itc-abilities-mcp' ), 'link-delete', 'clear', false ); ?>
 					<?php endif; ?>
 				</p>
 			</form>
@@ -443,26 +530,46 @@ final class Admin {
 		<?php
 	}
 
+	/**
+	 * Validate and save the selected activity settings or clear the log.
+	 */
 	public static function save_activity(): void {
 		self::require_admin_post();
 		check_admin_referer( 'itc_mcp_activity' );
 		$clearing = isset( $_POST['clear'] ) || empty( $_POST['log'] );
-		if ( $clearing && Activity::entries() && '1' !== ( $_POST['confirm_clear'] ?? '' ) ) {
-			wp_die( esc_html__( 'Confirm deleting the recorded history first.', 'itc-abilities-mcp' ), '', [ 'response' => 400, 'back_link' => true ] );
+		if ( $clearing && Activity::entries() && '1' !== Request::field( 'confirm_clear' ) ) {
+			wp_die(
+				esc_html__( 'Confirm deleting the recorded history first.', 'itc-abilities-mcp' ),
+				'',
+				array(
+					'response'  => 400,
+					'back_link' => true,
+				)
+			);
 		}
 		if ( isset( $_POST['clear'] ) ) {
 			Activity::clear();
 			Activity::access_change( 'cleared' );
 		} else {
-			Activity::save_settings( wp_unslash( $_POST ) );
+			Activity::save_settings(
+				array(
+					'log'    => Request::field( 'log' ),
+					'notice' => Request::field( 'notice' ),
+					'email'  => Request::field( 'email' ),
+					'days'   => Request::field( 'days' ),
+				)
+			);
 		}
-		wp_safe_redirect( self::url( self::ACTIVITY, [ 'saved' => '1' ] ) );
+		wp_safe_redirect( self::url( self::ACTIVITY, array( 'saved' => '1' ) ) );
 		exit;
 	}
 
+	/**
+	 * Require a POST request from a site administrator.
+	 */
 	private static function require_admin_post(): void {
-		if ( ! current_user_can( 'manage_options' ) || 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
-			wp_die( esc_html__( 'Access denied.', 'itc-abilities-mcp' ), '', [ 'response' => 403 ] );
+		if ( ! current_user_can( 'manage_options' ) || 'POST' !== Request::method() ) {
+			wp_die( esc_html__( 'Access denied.', 'itc-abilities-mcp' ), '', array( 'response' => 403 ) );
 		}
 	}
 }

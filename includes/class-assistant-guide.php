@@ -1,4 +1,9 @@
 <?php
+/**
+ * Display site-specific client connection instructions.
+ *
+ * @package ITC_Abilities_MCP
+ */
 
 declare(strict_types=1);
 
@@ -6,6 +11,9 @@ namespace ItouchCode\AbilitiesMcp;
 
 /** In-admin instructions use the current site's URL and the client IDs accepted by its OAuth server. */
 final class AssistantGuide {
+	/**
+	 * Display the available assistant connection instructions.
+	 */
 	public static function setup(): void {
 		?>
 		<p><label for="itc-ability-url"><?php esc_html_e( 'MCP URL for your assistant', 'itc-abilities-mcp' ); ?></label></p>
@@ -22,8 +30,11 @@ final class AssistantGuide {
 		<?php
 	}
 
+	/**
+	 * Display site-specific client connection instructions.
+	 */
 	private static function render(): void {
-		$url = ConnectionPolicy::endpoint();
+		$url   = ConnectionPolicy::endpoint();
 		$alias = SiteContext::client_alias();
 		?>
 		<h3><?php esc_html_e( 'Connect your assistant', 'itc-abilities-mcp' ); ?></h3>
@@ -47,25 +58,41 @@ final class AssistantGuide {
 				self::app( 'ChatGPT', __( 'In developer mode, add a custom MCP server using the URL above. Choose OAuth and Client ID Metadata Document (CIMD), then connect your WordPress account.', 'itc-abilities-mcp' ) );
 				self::app( 'Claude Code', __( 'Add this site in your terminal. If the browser does not open, enter /mcp in Claude Code and authenticate the server.', 'itc-abilities-mcp' ), 'claude mcp add --transport http ' . $alias . ' ' . escapeshellarg( $url ) );
 				self::app( 'VS Code Copilot', __( 'Run “MCP: Add Server” from the Command Palette, choose HTTP and enter the MCP URL above. Start the server and follow the sign-in prompt.', 'itc-abilities-mcp' ) );
-				self::app( 'Cursor', __( 'Add this server to mcp.json in Cursor’s MCP settings, then connect it. Keep any other servers already in the file.', 'itc-abilities-mcp' ), self::server_json( $alias, [ 'url' => $url ] ) );
-				self::app( 'Google Antigravity', __( 'Add this server to your Antigravity mcp_config.json, then connect it. Keep any other servers already in the file.', 'itc-abilities-mcp' ), self::server_json( $alias, [ 'serverUrl' => $url ] ) );
-				self::app( 'Gemini CLI', __( 'Add this server to your Gemini settings.json and start Gemini CLI. Complete the WordPress sign-in in your browser.', 'itc-abilities-mcp' ), self::server_json( $alias, [
-					'httpUrl' => $url,
-					'oauth'   => [ 'enabled' => true, 'clientId' => ClientRegistry::site_client_id( 'gemini-cli' ) ],
-				] ) );
+				self::app( 'Cursor', __( 'Add this server to mcp.json in Cursor’s MCP settings, then connect it. Keep any other servers already in the file.', 'itc-abilities-mcp' ), self::server_json( $alias, array( 'url' => $url ) ) );
+				self::app( 'Google Antigravity', __( 'Add this server to your Antigravity mcp_config.json, then connect it. Keep any other servers already in the file.', 'itc-abilities-mcp' ), self::server_json( $alias, array( 'serverUrl' => $url ) ) );
+				self::app(
+					'Gemini CLI',
+					__( 'Add this server to your Gemini settings.json and start Gemini CLI. Complete the WordPress sign-in in your browser.', 'itc-abilities-mcp' ),
+					self::server_json(
+						$alias,
+						array(
+							'httpUrl' => $url,
+							'oauth'   => array(
+								'enabled'  => true,
+								'clientId' => ClientRegistry::site_client_id( 'gemini-cli' ),
+							),
+						)
+					)
+				);
 				?>
 				<h4><?php esc_html_e( 'Local models', 'itc-abilities-mcp' ); ?></h4>
 				<p><?php esc_html_e( 'Choose a model that supports tools in your app. Install Node.js with npx on that computer. MCP Remote opens WordPress sign-in for you.', 'itc-abilities-mcp' ); ?></p>
 				<?php
-				$clients = [
-					'lm-studio'  => [ 'LM Studio', __( 'Add this server to mcp.json in LM Studio. Select a local model and connect the server.', 'itc-abilities-mcp' ) ],
-					'cline'      => [ 'Cline', __( 'In Cline, open MCP Servers → Configure and merge this entry into your MCP settings. Select your model separately in Cline.', 'itc-abilities-mcp' ) ],
-					'continue'   => [ 'Continue', __( 'Save this as a new YAML file in .continue/mcpServers/ in your project. Select Agent mode to use the tools.', 'itc-abilities-mcp' ) ],
-					'mcp-remote' => [ __( 'Other apps using MCP Remote', 'itc-abilities-mcp' ), __( 'Use this configuration in an app that accepts local MCP servers in mcpServers JSON format.', 'itc-abilities-mcp' ) ],
-				];
+				$clients = array(
+					'lm-studio'  => array( 'LM Studio', __( 'Add this server to mcp.json in LM Studio. Select a local model and connect the server.', 'itc-abilities-mcp' ) ),
+					'cline'      => array( 'Cline', __( 'In Cline, open MCP Servers → Configure and merge this entry into your MCP settings. Select your model separately in Cline.', 'itc-abilities-mcp' ) ),
+					'continue'   => array( 'Continue', __( 'Save this as a new YAML file in .continue/mcpServers/ in your project. Select Agent mode to use the tools.', 'itc-abilities-mcp' ) ),
+					'mcp-remote' => array( __( 'Other apps using MCP Remote', 'itc-abilities-mcp' ), __( 'Use this configuration in an app that accepts local MCP servers in mcpServers JSON format.', 'itc-abilities-mcp' ) ),
+				);
 				foreach ( $clients as $profile => [ $name, $instructions ] ) {
-					$args = [ '-y', 'mcp-remote@0.17.2', $url, '--client-metadata-url', ClientRegistry::site_client_id( $profile ) ];
-					$config = 'continue' === $profile ? self::continue_yaml( $alias, $args ) : self::server_json( $alias, [ 'command' => 'npx', 'args' => $args ] );
+					$args   = array( '-y', 'mcp-remote@0.17.2', $url, '--client-metadata-url', ClientRegistry::site_client_id( $profile ) );
+					$config = 'continue' === $profile ? self::continue_yaml( $alias, $args ) : self::server_json(
+						$alias,
+						array(
+							'command' => 'npx',
+							'args'    => $args,
+						)
+					);
 					self::app( $name, $instructions, $config );
 				}
 				?>
@@ -75,6 +102,13 @@ final class AssistantGuide {
 		<?php
 	}
 
+	/**
+	 * Display the steps and example for an individual client.
+	 *
+	 * @param string $name Name.
+	 * @param string $instructions Instructions.
+	 * @param string $example Example.
+	 */
 	private static function app( string $name, string $instructions, string $example = '' ): void {
 		?>
 		<details class="itc-mcp-connection itc-mcp-guide">
@@ -93,12 +127,24 @@ final class AssistantGuide {
 		<?php
 	}
 
+	/**
+	 * Format a site-specific MCP client configuration as JSON.
+	 *
+	 * @param string $alias Alias.
+	 * @param array  $server MCP server for the call.
+	 */
 	private static function server_json( string $alias, array $server ): string {
-		return (string) wp_json_encode( [ 'mcpServers' => [ $alias => $server ] ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
+		return (string) wp_json_encode( array( 'mcpServers' => array( $alias => $server ) ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
 	}
 
+	/**
+	 * Format a site-specific Continue client configuration as YAML.
+	 *
+	 * @param string $alias Alias.
+	 * @param array  $args Arguments supplied by the caller.
+	 */
 	private static function continue_yaml( string $alias, array $args ): string {
-		$lines = [ 'name: ' . $alias, 'version: 1.0.0', 'schema: v1', 'mcpServers:', '  - name: ' . $alias, '    command: npx', '    args:' ];
+		$lines = array( 'name: ' . $alias, 'version: 1.0.0', 'schema: v1', 'mcpServers:', '  - name: ' . $alias, '    command: npx', '    args:' );
 		foreach ( $args as $arg ) {
 			// A JSON string is also a quoted YAML scalar, including for URLs with a port or fragments.
 			$lines[] = '      - ' . wp_json_encode( $arg, JSON_UNESCAPED_SLASHES );

@@ -1,4 +1,9 @@
 <?php
+/**
+ * Render grouped ability selections for administrators.
+ *
+ * @package ITC_Abilities_MCP
+ */
 
 declare(strict_types=1);
 
@@ -8,10 +13,18 @@ use WP_Ability;
 
 /** The same per-plugin groups are used for role, user and connection access. */
 final class AbilityPicker {
+	/**
+	 * Render grouped ability selections for administrators.
+	 *
+	 * @param string     $scope Form field and control identifier prefix.
+	 * @param array      $selected Selected ability names.
+	 * @param array|null $available Eligible abilities, when supplied.
+	 * @param bool       $read_only Whether the picker is for inspection only.
+	 */
 	public static function render( string $scope, array $selected, ?array $available = null, bool $read_only = false ): void {
 		$selection = array_fill_keys( $selected, true );
-		$filter = null === $available ? null : array_fill_keys( $available, true );
-		$shown = false;
+		$filter    = null === $available ? null : array_fill_keys( $available, true );
+		$shown     = false;
 		foreach ( Levels::groups() as $key => $group ) {
 			$abilities = null === $filter ? $group['abilities'] : array_intersect_key( $group['abilities'], $filter );
 			if ( ! $abilities ) {
@@ -51,7 +64,11 @@ final class AbilityPicker {
 						<?php if ( $read_only ) : ?>
 							<span class="itc-mcp-ability-name"><?php echo esc_html( $ability->get_label() ); ?></span>
 						<?php else : ?>
-							<label><input type="checkbox" name="abilities[]" value="<?php echo esc_attr( $name ); ?>" <?php if ( is_string( $effect ) && '' !== $effect ) : ?>aria-describedby="<?php echo esc_attr( $scope . '/' . $name . '-effect' ); ?>"<?php endif; ?> <?php checked( isset( $selection[ $name ] ) ); ?>> <?php echo esc_html( $ability->get_label() ); ?></label>
+							<label><input type="checkbox" name="abilities[]" value="<?php echo esc_attr( $name ); ?>"
+							<?php
+							if ( is_string( $effect ) && '' !== $effect ) :
+								?>
+								aria-describedby="<?php echo esc_attr( $scope . '/' . $name . '-effect' ); ?>"<?php endif; ?> <?php checked( isset( $selection[ $name ] ) ); ?>> <?php echo esc_html( $ability->get_label() ); ?></label>
 						<?php endif; ?>
 						<details class="itc-mcp-ability-help" id="<?php echo esc_attr( $scope . '/' . $name ); ?>">
 							<summary><?php esc_html_e( 'Details', 'itc-abilities-mcp' ); ?><span class="screen-reader-text"> — <?php echo esc_html( $ability->get_label() ); ?></span></summary>
@@ -73,8 +90,13 @@ final class AbilityPicker {
 		}
 	}
 
+	/**
+	 * Describe the ability's effect using its annotations.
+	 *
+	 * @param WP_Ability $ability Ability being evaluated.
+	 */
 	private static function effect( WP_Ability $ability ): string {
-		$annotations = $ability->get_meta()['annotations'] ?? [];
+		$annotations = $ability->get_meta()['annotations'] ?? array();
 		if ( true === ( $annotations['destructive'] ?? null ) ) {
 			return __( 'Destructive', 'itc-abilities-mcp' );
 		}

@@ -4,7 +4,7 @@ Tags: mcp, abilities, permissions, editorial, multisite
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 0.1.0
+Stable tag: 1.0.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -56,7 +56,7 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 
 == Changelog ==
 
-= 0.1.0 =
+= 1.0.0 =
 * Adds separate role choices for creating drafts, editing drafts, editing published content and publishing for each public custom post type.
 * Links successful editorial saves to their WordPress item and matching revision when available.
 * Supports site-specific connections, membership removal and role templates on Multisite.

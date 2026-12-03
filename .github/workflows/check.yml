@@ -15,6 +15,11 @@ jobs:
       - run: composer validate --strict
       - run: composer install --no-dev --no-plugins --no-interaction
       - run: git ls-files '*.php' -z | xargs -0 -n1 php -l
+      - name: Check shipped PHP against WordPress Coding Standards
+        run: |
+          composer global config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+          composer global require --no-interaction wp-coding-standards/wpcs:3.4.1
+          "$(composer global config bin-dir --absolute)/phpcs" --standard=phpcs.xml.dist
       - run: composer test
       - run: bash build/package.sh
       - uses: actions/upload-artifact@v4

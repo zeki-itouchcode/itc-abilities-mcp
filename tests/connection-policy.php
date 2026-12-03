@@ -99,6 +99,8 @@ namespace {
 	function nocache_headers(): void {}
 	function wp_send_json( array $value, int $status ): never { throw new RuntimeException( $value['error'], $status ); }
 
+	function wp_unslash( mixed $value ): mixed { return $value; }
+	require dirname( __DIR__ ) . '/includes/class-request.php';
 	require dirname( __DIR__ ) . '/includes/class-site-context.php';
 	require dirname( __DIR__ ) . '/includes/class-account-access.php';
 	require dirname( __DIR__ ) . '/includes/class-ability-access.php';
@@ -115,6 +117,17 @@ namespace {
 			throw new RuntimeException( $message );
 		}
 	}
+
+	// Reading inputs must never turn a malformed account selector into the current user's ID.
+	expect( '7' === \ItouchCode\AbilitiesMcp\Request::field( 'user_id', '7' ), 'Missing account selection uses its default.' );
+	$_POST['user_id'] = [ '7' ];
+	expect( '' === \ItouchCode\AbilitiesMcp\Request::field( 'user_id', '7' ), 'An explicitly malformed account ID must fail closed.' );
+	unset( $_POST['user_id'] );
+	$_GET['client_id'] = 'https://example.test/our%20site/client';
+	expect( $_GET['client_id'] === \ItouchCode\AbilitiesMcp\Request::query( 'client_id' ), 'Keep percent-encoded client IDs exact for the allowlist.' );
+	$_GET['client_id'] .= "\n";
+	expect( '' === \ItouchCode\AbilitiesMcp\Request::query( 'client_id' ), 'Reject a control character instead of silently rewriting a client ID.' );
+	unset( $_GET['client_id'] );
 
 	$publishers = ClientRegistry::trusted_publishers( [ 'external' => [] ] );
 	foreach ( [ 'claude', 'openai', 'vscode', 'cursor', 'antigravity', 'local-setup' ] as $publisher ) {

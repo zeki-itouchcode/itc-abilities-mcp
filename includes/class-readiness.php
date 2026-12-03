@@ -1,4 +1,9 @@
 <?php
+/**
+ * Check prerequisites for browser-authorized MCP connections.
+ *
+ * @package ITC_Abilities_MCP
+ */
 
 declare(strict_types=1);
 
@@ -9,11 +14,17 @@ use WP\MCP\Core\McpAdapter;
 use WPMedia\MCP\OAuth\Bootstrap;
 use WPMedia\MCP\OAuth\Auth\TokenEndpoint;
 
+/**
+ * Check prerequisites for browser-authorized MCP connections.
+ */
 final class Readiness {
 	private const ADAPTER_VERSION = '0.7.2';
 
+	/**
+	 * List unmet requirements that prevent the connector from starting.
+	 */
 	public static function problems(): array {
-		$problems = [];
+		$problems = array();
 		$autoload = dirname( __DIR__ ) . '/vendor/autoload.php';
 		if ( is_file( $autoload ) ) {
 			require_once $autoload;
@@ -45,6 +56,9 @@ final class Readiness {
 		return $problems;
 	}
 
+	/**
+	 * Check the installed adapter against the tested versions.
+	 */
 	private static function adapter_supported(): bool {
 		$file = WP_PLUGIN_DIR . '/mcp-adapter/mcp-adapter.php';
 		if ( ! class_exists( McpAdapter::class ) || ! is_readable( $file ) ) {
@@ -55,6 +69,6 @@ final class Readiness {
 
 		return is_string( $source ) && is_string( $root )
 			&& str_starts_with( wp_normalize_path( $source ), trailingslashit( wp_normalize_path( $root ) ) )
-			&& self::ADAPTER_VERSION === get_file_data( $file, [ 'version' => 'Version' ] )['version'];
+			&& self::ADAPTER_VERSION === get_file_data( $file, array( 'version' => 'Version' ) )['version'];
 	}
 }

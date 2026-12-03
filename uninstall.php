@@ -2,46 +2,60 @@
 /**
  * Remove the connector's site and network settings, user policy and activity.
  * WordPress owns Application Password records and their separate removal flow.
+ *
+ * @package ITC_Abilities_MCP
  */
 
 declare(strict_types=1);
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-global $wpdb;
+( static function (): void {
+	global $wpdb;
 
-$itc_mcp_prefix = $wpdb->esc_like( 'itc_abilities_mcp_' ) . '%';
+	$prefix = $wpdb->esc_like( 'itc_abilities_mcp_' ) . '%';
 
-if ( is_multisite() ) {
-	$itc_mcp_network_keys = $wpdb->get_results( $wpdb->prepare( "SELECT site_id, meta_key FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s", $itc_mcp_prefix ) );
-	foreach ( $itc_mcp_network_keys as $itc_mcp_key ) {
-		delete_network_option( (int) $itc_mcp_key->site_id, $itc_mcp_key->meta_key );
-	}
-}
-
-$itc_mcp_offset = 0;
-do {
-	$itc_mcp_sites = is_multisite() ? get_sites( [ 'fields' => 'ids', 'number' => 100, 'offset' => $itc_mcp_offset, 'orderby' => 'id', 'order' => 'ASC' ] ) : [ get_current_blog_id() ];
-	foreach ( $itc_mcp_sites as $itc_mcp_site ) {
-		if ( is_multisite() ) {
-			switch_to_blog( (int) $itc_mcp_site );
-		}
-		$itc_mcp_options = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $itc_mcp_prefix ) );
-		foreach ( $itc_mcp_options as $itc_mcp_option ) {
-			delete_option( $itc_mcp_option );
-		}
-		if ( is_multisite() ) {
-			restore_current_blog();
+	if ( is_multisite() ) {
+		$network_keys = $wpdb->get_results( $wpdb->prepare( "SELECT site_id, meta_key FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s", $prefix ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A one-time prefix scan enumerates owned rows before deleting them through core APIs.
+		foreach ( $network_keys as $key ) {
+			delete_network_option( (int) $key->site_id, $key->meta_key );
 		}
 	}
-	$itc_mcp_offset += count( $itc_mcp_sites );
-} while ( 100 === count( $itc_mcp_sites ) );
 
-$itc_mcp_cursor = 0;
-do {
-	$itc_mcp_ids = $wpdb->get_col( $wpdb->prepare( "SELECT umeta_id FROM {$wpdb->usermeta} WHERE meta_key LIKE %s AND umeta_id > %d ORDER BY umeta_id LIMIT 250", $itc_mcp_prefix, $itc_mcp_cursor ) );
-	foreach ( $itc_mcp_ids as $itc_mcp_id ) {
-		$itc_mcp_cursor = (int) $itc_mcp_id;
-		delete_metadata_by_mid( 'user', $itc_mcp_cursor );
-	}
-} while ( 250 === count( $itc_mcp_ids ) );
+	$offset = 0;
+	do {
+		$sites = is_multisite() ? get_sites(
+			array(
+				'fields'  => 'ids',
+				'number'  => 100,
+				'offset'  => $offset,
+				'orderby' => 'id',
+				'order'   => 'ASC',
+			)
+		) : array( get_current_blog_id() );
+		foreach ( $sites as $site ) {
+			if ( is_multisite() ) {
+				switch_to_blog( (int) $site );
+			}
+			$options = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $prefix ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A one-time prefix scan enumerates owned rows before deleting them through core APIs.
+			foreach ( $options as $option ) {
+				delete_option( $option );
+			}
+			if ( is_multisite() ) {
+				restore_current_blog();
+			}
+		}
+		$batch_size = count( $sites );
+		$offset    += $batch_size;
+	} while ( 100 === $batch_size );
+
+	$cursor = 0;
+	do {
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT umeta_id FROM {$wpdb->usermeta} WHERE meta_key LIKE %s AND umeta_id > %d ORDER BY umeta_id LIMIT 250", $prefix, $cursor ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A one-time prefix scan enumerates owned rows before deleting them through core APIs.
+		foreach ( $ids as $id ) {
+			$cursor = (int) $id;
+			delete_metadata_by_mid( 'user', $cursor );
+		}
+		$batch_size = count( $ids );
+	} while ( 250 === $batch_size );
+} )();

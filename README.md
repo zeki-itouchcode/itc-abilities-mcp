@@ -32,7 +32,7 @@ Register abilities with `meta.mcp.public = true` and the standard annotations. I
 ## Requirements
 
 - WordPress 6.9 or later and PHP 8.2 or later.
-- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. Version 0.1.0 enables connections with adapter version 0.7.2 only. The connector stays off with unverified adapter versions.
+- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. Version 1.0.0 enables connections with adapter version 0.7.2 only. The connector stays off with unverified adapter versions.
 - WordPress Application Passwords must be available. The connector also stays off when both `WP_DEBUG` and `WP_DEBUG_LOG` are enabled, because the OAuth dependency can write request data to the debug log.
 - A host that passes Authorization headers to WordPress and sends the OAuth discovery URLs under `/.well-known/` to WordPress. Keep your host's ACME challenge handling intact.
 
@@ -171,6 +171,6 @@ composer test
 composer audit
 ```
 
-The root Composer install script prepares the locked OAuth dependency for site-specific session limits. When installing with `--no-scripts`, run `php build/prepare-oauth.php` before packaging. The build rejects unreviewed changes to that dependency.
+The root Composer install script prepares the locked OAuth dependency for site-specific session limits. When installing with `--no-scripts`, run `composer run-script post-install-cmd` before packaging. The build rejects unreviewed changes to that dependency.
 
 Source is available under GPL-3.0-or-later. Dependencies retain their own licenses.
