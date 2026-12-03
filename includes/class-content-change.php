@@ -11,7 +11,7 @@ use WP_Post;
 final class ContentChange {
 	public function __construct( private string $type, private string $action ) {}
 
-	public function register( string $label, string $effect ): void {
+	public function register( \WP_Abilities_Registry $registry, string $label, string $effect ): void {
 		$editing = 'publish' !== $this->action;
 		$properties = [
 			'id' => [ 'type' => 'integer', 'minimum' => 1 ],
@@ -22,7 +22,7 @@ final class ContentChange {
 			$properties['find'] = [ 'type' => 'string', 'minLength' => 1, 'description' => 'An exact, unique passage in the current content.' ];
 			$properties['replacement'] = [ 'type' => 'string', 'description' => 'Replace only the matching passage. Send together with find.' ];
 		}
-		wp_register_ability( 'itc-content/' . $this->action . '-' . $this->type, [
+		$registry->register( DraftAbilities::name( $this->action, $this->type ), [
 			'label' => $label,
 			'description' => $effect . ' ' . __( 'Preview first. To apply, repeat the request with its returned version.', 'itc-abilities-mcp' ),
 			'category' => 'itc-content',
@@ -40,6 +40,7 @@ final class ContentChange {
 			'execute_callback' => [ $this, 'execute' ],
 			'meta' => [
 				'mcp' => [ 'public' => true ],
+				'itc_post_type' => $this->type,
 				'itc_access_effect' => $effect,
 				'annotations' => [ 'readonly' => false, 'destructive' => 'edit-draft' !== $this->action, 'idempotent' => false ],
 			],
@@ -53,7 +54,7 @@ final class ContentChange {
 
 	private function allowed_post( WP_Post $post ): bool {
 		$statuses = 'edit-published' === $this->action ? [ 'publish' ] : [ 'draft', 'pending' ];
-		return $this->type === $post->post_type && in_array( $post->post_status, $statuses, true )
+		return DraftAbilities::offered( $this->type ) && $this->type === $post->post_type && in_array( $post->post_status, $statuses, true )
 			&& current_user_can( 'edit_post', $post->ID )
 			&& ( 'publish' !== $this->action || current_user_can( get_post_type_object( $this->type )->cap->publish_posts ) );
 	}
@@ -79,7 +80,7 @@ final class ContentChange {
 			$version = hash( 'sha256', serialize( [ get_current_blog_id(), $this->action, $row, $changes ] ) );
 			if ( ! $applying ) {
 				return [
-					'preview' => true, 'id' => $id, 'version' => $version, 'edit_url' => get_edit_post_link( $id, 'raw' ),
+					'preview' => true, 'id' => $id, 'version' => $version, 'edit_url' => (string) get_edit_post_link( $id, 'raw' ),
 					'title' => $changes['post_title'] ?? $row->post_title, 'content' => $changes['post_content'] ?? $row->post_content,
 					'status' => $changes['post_status'] ?? $row->post_status,
 				];
@@ -103,13 +104,13 @@ final class ContentChange {
 			if ( false === $wpdb->query( 'COMMIT' ) ) {
 				return new WP_Error( 'save_failed', __( 'Could not confirm the save. Check the item before retrying.', 'itc-abilities-mcp' ) );
 			}
-			$activity->committed( 'itc-content/' . $this->action . '-' . $this->type, $id );
+			$activity->committed( DraftAbilities::name( $this->action, $this->type ), $id );
 			$applying = false;
 			clean_post_cache( $id );
 			$status = get_post_status( $id );
 			return [
-				'preview' => false, 'id' => $id, 'status' => $status, 'edit_url' => get_edit_post_link( $id, 'raw' ),
-				'url' => 'publish' === $status ? get_permalink( $id ) : get_preview_post_link( $id ),
+				'preview' => false, 'id' => $id, 'status' => $status, 'edit_url' => (string) get_edit_post_link( $id, 'raw' ),
+				'url' => (string) ( 'publish' === $status ? get_permalink( $id ) : get_preview_post_link( $id ) ),
 			];
 		} finally {
 			if ( $applying ) {

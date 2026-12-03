@@ -53,14 +53,18 @@ final class EditorialActivity {
 			return;
 		}
 		$post = get_post( (int) $entry['post'] );
-		if ( ! $post || ! in_array( $post->post_type, [ 'post', 'page' ], true ) || 'trash' === $post->post_status || ! current_user_can( 'edit_post', $post->ID ) ) {
+		if ( ! $post || ! DraftAbilities::offered( $post->post_type ) || 'trash' === $post->post_status || ! current_user_can( get_post_type_object( $post->post_type )->cap->edit_post, $post->ID ) ) {
 			return;
 		}
 		$edit = get_edit_post_link( $post->ID, 'raw' );
 		if ( ! $edit ) {
 			return;
 		}
-		$label = 'page' === $post->post_type ? __( 'Open page', 'itc-abilities-mcp' ) : __( 'Open post', 'itc-abilities-mcp' );
+		$label = match ( $post->post_type ) {
+			'post' => __( 'Open post', 'itc-abilities-mcp' ),
+			'page' => __( 'Open page', 'itc-abilities-mcp' ),
+			default => sprintf( /* translators: %s: singular post type label. */ __( 'Open %s', 'itc-abilities-mcp' ), get_post_type_object( $post->post_type )->labels->singular_name ),
+		};
 		printf( '<br><a href="%s">%s</a>', esc_url( $edit ), esc_html( $label ) );
 		$id = (int) ( $entry['revision'] ?? 0 );
 		$revision = $id > 0 && wp_revisions_enabled( $post ) ? wp_get_post_revision( $id ) : null;

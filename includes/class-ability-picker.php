@@ -36,7 +36,16 @@ final class AbilityPicker {
 				<?php if ( 'itc-content' === $key ) : ?>
 					<p class="description"><?php esc_html_e( 'Choose which actions to allow. Saving access does not edit or publish content.', 'itc-abilities-mcp' ); ?></p>
 				<?php endif; ?>
+				<?php if ( 'itc-content' === $key ) : ?>
+					<?php uasort( $abilities, static fn ( $a, $b ): int => strcmp( $a->get_meta()['itc_post_type'] ?? '', $b->get_meta()['itc_post_type'] ?? '' ) ); ?>
+				<?php endif; ?>
+				<?php $previous_type = ''; ?>
 				<?php foreach ( $abilities as $name => $ability ) : ?>
+					<?php $type = $ability->get_meta()['itc_post_type'] ?? ''; ?>
+					<?php if ( 'itc-content' === $key && $type !== $previous_type && get_post_type_object( $type ) ) : ?>
+						<h4><?php echo esc_html( get_post_type_object( $type )->labels->name ); ?></h4>
+						<?php $previous_type = $type; ?>
+					<?php endif; ?>
 					<?php $effect = $ability->get_meta()['itc_access_effect'] ?? ''; ?>
 					<div class="itc-mcp-ability-row">
 						<?php if ( $read_only ) : ?>
