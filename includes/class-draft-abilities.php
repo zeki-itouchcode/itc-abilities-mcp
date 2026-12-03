@@ -5,15 +5,10 @@ declare(strict_types=1);
 namespace ItouchCode\AbilitiesMcp;
 
 final class DraftAbilities {
-	public const OPTION = 'itc_abilities_mcp_content_drafts';
-
 	public static function register(): void {
-		if ( ! get_option( self::OPTION, false ) ) {
-			return;
-		}
 		add_action( 'wp_abilities_api_categories_init', static function (): void {
 			wp_register_ability_category( 'itc-content', [
-				'label' => __( 'WordPress content', 'itc-abilities-mcp' ),
+				'label' => __( 'ITC Abilities MCP — Posts and pages', 'itc-abilities-mcp' ),
 				'description' => __( 'Create drafts, edit content or publish selected posts and pages.', 'itc-abilities-mcp' ),
 			] );
 		} );

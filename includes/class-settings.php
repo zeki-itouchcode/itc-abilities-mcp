@@ -481,7 +481,6 @@ final class Settings {
 			if ( '1' === ( $_POST['edit_site_preference'] ?? '' ) && ! Readiness::problems() ) {
 				update_option( ConnectionPolicy::ENABLED, isset( $_POST['enabled'] ), false );
 			}
-			update_option( DraftAbilities::OPTION, isset( $_POST['content_drafts'] ), false );
 			wp_safe_redirect( Admin::url( Admin::OVERVIEW, [ 'saved' => '1' ] ) );
 			exit;
 		} else {

@@ -1,5 +1,5 @@
 <?php
-/** Run with wp eval-file on the existing test site, offering the provider for this request only. */
+/** Run with wp eval-file on the existing test site. */
 
 use ItouchCode\AbilitiesMcp\AbilityPicker;
 use ItouchCode\AbilitiesMcp\Activity;
@@ -14,7 +14,7 @@ $check = static function ( bool $ok, string $message ): void {
 	}
 };
 $ability = static fn ( string $name ) => wp_get_ability( 'itc-content/' . $name );
-$check( null !== $ability( 'publish-page' ), 'Enable the module for the test request.' );
+$check( null !== $ability( 'publish-page' ), 'Built-in editorial abilities must be registered automatically.' );
 // Keep diagnostic activity in memory so the shared site's history and email settings are preserved.
 $log = [];
 add_filter( 'pre_option_itc_abilities_mcp_activity_settings', static fn () => [ 'log' => true, 'email' => false, 'notice' => false ] );
@@ -110,6 +110,7 @@ try {
 	ob_start();
 	AbilityPicker::render( 'qa-content', [] );
 	$table = ob_get_clean();
+	$check( str_contains( $table, 'ITC Abilities MCP — Posts and pages' ) && 8 === count( \ItouchCode\AbilitiesMcp\Levels::groups()['itc-content']['abilities'] ), 'Roles must show all eight actions in the plugin group.' );
 	$check( str_contains( $table, 'Saving access does not edit or publish content.' ) && str_contains( $table, 'aria-describedby="qa-content/itc-content/edit-published-page-effect"' ), 'The ability choices must describe their effect inline.' );
 	echo "Passed abilities table check.\n";
 } finally {

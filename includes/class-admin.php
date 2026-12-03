@@ -149,7 +149,6 @@ final class Admin {
 						<?php wp_nonce_field( 'itc_abilities_mcp_toggle' ); ?>
 						<?php if ( $ready ) : ?><input type="hidden" name="edit_site_preference" value="1"><?php endif; ?>
 						<label><input type="checkbox" name="enabled" value="1" <?php checked( $connected ); disabled( ! $ready ); ?>> <?php esc_html_e( 'Allow assistants to connect on this site', 'itc-abilities-mcp' ); ?></label>
-						<label><input type="checkbox" name="content_drafts" value="1" <?php checked( get_option( DraftAbilities::OPTION, false ) ); ?>> <?php esc_html_e( 'Offer post and page editing and publishing abilities in Roles', 'itc-abilities-mcp' ); ?></label>
 						<?php submit_button( __( 'Save', 'itc-abilities-mcp' ), 'secondary', 'submit', false ); ?>
 					</form>
 					<?php if ( $connected && $ready && ! NetworkSettings::paused() ) : ?>
@@ -195,7 +194,9 @@ final class Admin {
 										?>
 									</span>
 								</div>
-								<?php if ( $fresh || ! $roles ) : ?>
+								<?php if ( 'itc-content' === $key ) : ?>
+									<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Roles', 'itc-abilities-mcp' ); ?></a>
+								<?php elseif ( $fresh || ! $roles ) : ?>
 									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itc-mcp-actions">
 										<input type="hidden" name="action" value="itc_mcp_group">
 										<input type="hidden" name="group" value="<?php echo esc_attr( $key ); ?>">
@@ -220,7 +221,7 @@ final class Admin {
 		$key = isset( $_POST['group'] ) && is_string( $_POST['group'] ) ? sanitize_text_field( wp_unslash( $_POST['group'] ) ) : '';
 		check_admin_referer( 'itc_mcp_group_' . $key );
 		$groups = Levels::groups();
-		if ( ! isset( $groups[ $key ] ) ) {
+		if ( 'itc-content' === $key || ! isset( $groups[ $key ] ) ) {
 			wp_die( esc_html__( 'These abilities are no longer available.', 'itc-abilities-mcp' ), '', [ 'response' => 404, 'back_link' => true ] );
 		}
 		$names = array_keys( $groups[ $key ]['abilities'] );
