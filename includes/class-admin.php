@@ -304,7 +304,7 @@ final class Admin {
 								<?php $item = $row['item']; ?>
 								<tr>
 									<td><strong><?php echo esc_html( $item['name'] ); ?></strong></td>
-									<td><a href="<?php echo esc_url( Settings::user_url( $row['user']->ID ) ); ?>"><?php echo esc_html( $row['user']->display_name ); ?></a></td>
+							<td><a href="<?php echo esc_url( Settings::user_url( $row['user']->ID ) . '#itc-mcp-connection-' . $item['uuid'] ); ?>"><?php echo esc_html( $row['user']->display_name ); ?></a></td>
 									<td><?php echo esc_html( wp_date( $format, (int) $item['created'] ) ); ?></td>
 									<td><?php echo $item['last_used'] ? esc_html( wp_date( $format, (int) $item['last_used'] ) ) : esc_html__( 'No recorded use', 'itc-abilities-mcp' ); ?></td>
 									<td><?php echo esc_html( Settings::ability_count( count( AbilityAccess::connection_abilities( $row['user']->ID, $item['uuid'] ) ) ) ); ?></td>

@@ -116,7 +116,7 @@ Direct support for **Open WebUI with Ollama**, **Microsoft Copilot Studio**, and
 
 ## Role defaults and user overrides
 
-In **ITC MCP → Roles**, choose per role and plugin, and tick each individual ability the role should have. Users with more than one role inherit the combined set. From a user’s **MCP access** page, you can replace that set with a user override, including an empty override.
+In **ITC MCP → Roles**, choose a role and select its abilities by plugin. A person with several roles inherits their combined abilities. Under **Users → MCP access**, **User abilities** shows what that person inherits. To set individual access, select **Choose abilities for this user**, pick abilities by plugin, then select **Save user access**. Leaving every ability unchecked gives the person an empty override.
 
 Connections follow the current user policy automatically. Changes apply on the next request, including requests from existing connections. Use **Restrict this connection** to allow only a subset for a particular connection. Site administrators manage access, including for their own accounts. Connections have no abilities until a role or user policy assigns them.
 

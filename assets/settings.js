@@ -21,37 +21,72 @@ for ( const panel of document.querySelectorAll( '[data-mcp-copy]' ) ) {
 
 document.addEventListener( 'submit', async ( event ) => {
 	const form = event.target;
-	if ( ! form.matches( '[data-role-settings]' ) ) return;
+	if ( ! form.matches( '[data-access-editor]' ) ) return;
 	event.preventDefault();
-	if ( form.inert ) return;
+	const screen = form.closest( '[data-user-access]' ) || form;
+	if ( screen.inert ) return;
 	const status = form.querySelector( '[data-save-status]' );
-	const data = new FormData( form );
-	const scroll = window.scrollY;
-	form.inert = true;
+	const targets = [ form.closest( 'details.itc-mcp-connection' ) || form ];
+	if ( form.dataset.accessEditor === 'user' ) {
+		const connections = document.getElementById( 'itc-mcp-connections' );
+		// Saving user access can change every connection's choices. Preserve any open draft.
+		const draft = connections.querySelector( '[data-access-dirty]:not([hidden])' );
+		if ( draft ) {
+			status.textContent = form.dataset.connectionDraft;
+			const review = form.querySelector( '[data-connection-review]' );
+			review.querySelector( 'a' ).hash = draft.closest( 'details.itc-mcp-connection' ).querySelector( ':scope > summary' ).id;
+			review.hidden = false;
+			return;
+		}
+		targets.push( connections );
+	}
+	const buttonTop = form.querySelector( '[data-access-save]' ).getBoundingClientRect().top;
+	screen.inert = true;
+	let savedForm = form;
 	try {
-		const response = await fetch( form.getAttribute( 'action' ), { method: 'POST', body: data } );
-		if ( response.status === 409 ) throw new Error( 'role-changed' );
+		const response = await fetch( form.getAttribute( 'action' ), { method: 'POST', body: new FormData( form ) } );
+		if ( response.status === 409 && form.dataset.conflict ) throw new Error( 'policy-changed' );
 		const url = new URL( response.url );
 		if ( ! response.ok || url.searchParams.get( 'saved' ) !== '1' ) throw new Error();
 		const html = new DOMParser().parseFromString( await response.text(), 'text/html' );
-		const updated = html.querySelector( '[data-role-settings]' );
-		if ( ! updated ) throw new Error();
-		const expanded = new Set( Array.from( form.querySelectorAll( 'details[data-group][open]' ), group => group.dataset.group ) );
-		updated.querySelectorAll( 'details[data-group]' ).forEach( group => {
-			group.open = expanded.has( group.dataset.group );
-		} );
-		updated.querySelector( '[data-template]' ).open = form.querySelector( '[data-template]' ).open;
-		form.replaceWith( updated );
-		showRoleChanges( updated );
-		const saved = updated.querySelector( '[data-save-status]' );
+		const replacements = targets.map( panel => html.getElementById( panel.id ) );
+		if ( ! html.getElementById( form.id ) || replacements.includes( null ) ) throw new Error();
+		targets.forEach( ( panel, index ) => replaceAccessPanel( panel, replacements[ index ] ) );
+		savedForm = document.getElementById( form.id );
+		showAccessChanges( savedForm );
+		const saved = savedForm.querySelector( '[data-save-status]' );
 		saved.textContent = saved.dataset.saved;
-		updated.querySelector( '[type=submit]:not([form])' ).focus( { preventScroll: true } );
-		window.scrollTo( 0, scroll );
 	} catch ( error ) {
-		form.inert = false;
-		status.textContent = error.message === 'role-changed' ? form.dataset.conflict : form.dataset.error;
-		form.querySelector( '[type=submit]:not([form])' ).focus( { preventScroll: true } );
+		status.textContent = error.message === 'policy-changed' ? form.dataset.conflict : form.dataset.error;
+	} finally {
+		screen.inert = false;
 	}
+	const button = savedForm.querySelector( '[data-access-save]' );
+	const wasVisible = buttonTop >= 0 && buttonTop < window.innerHeight;
+	button.focus( { preventScroll: wasVisible } );
+	if ( wasVisible ) window.scrollBy( 0, button.getBoundingClientRect().top - buttonTop );
+} );
+
+function replaceAccessPanel( current, updated ) {
+	if ( current instanceof HTMLDetailsElement ) updated.open = current.open;
+	const expanded = new Set( Array.from( current.querySelectorAll( 'details[id][open]' ), details => details.id ) );
+	for ( const details of updated.querySelectorAll( 'details[id]' ) ) details.open = expanded.has( details.id );
+	current.replaceWith( updated );
+	updateGroupCounts( updated );
+}
+
+function openLinkedConnection( hash ) {
+	const summary = document.getElementById( hash.slice( 1 ) );
+	if ( summary?.matches( '#itc-mcp-connections > details > summary' ) ) {
+		summary.parentElement.open = true;
+		summary.focus( { preventScroll: true } );
+	}
+}
+window.addEventListener( 'pageshow', () => openLinkedConnection( window.location.hash ) );
+window.addEventListener( 'hashchange', () => openLinkedConnection( window.location.hash ) );
+document.addEventListener( 'click', event => {
+	const link = event.target.closest( '[data-connection-review] a' );
+	if ( link ) openLinkedConnection( link.hash );
 } );
 
 const activityFilters = document.getElementById( 'itc-activity-filters' );
@@ -81,38 +116,60 @@ if ( activityFilters ) {
 	update();
 }
 
-function roleChangesPending( form ) {
+function accessChangesPending( form ) {
+	const source = form.querySelector( 'input[type=radio]:checked' );
+	if ( source && ! source.defaultChecked ) return true;
+	if ( source && [ 'inherit', 'user-policy' ].includes( source.value ) ) return false;
 	return Array.from( form.querySelectorAll( '[name="abilities[]"]' ) ).some( input => input.checked !== input.defaultChecked );
 }
 
-function showRoleChanges( form ) {
-	const dirty = roleChangesPending( form );
-	form.querySelector( '[data-role-dirty]' ).hidden = ! dirty;
-	if ( dirty ) window.addEventListener( 'beforeunload', warnBeforeLeavingRole );
-	else window.removeEventListener( 'beforeunload', warnBeforeLeavingRole );
+function showAccessChanges( form ) {
+	const dirty = accessChangesPending( form );
+	form.querySelector( '[data-access-dirty]' ).hidden = ! dirty;
+	form.querySelector( '[data-save-status]' ).textContent = '';
+	const review = document.querySelector( '[data-connection-review]:not([hidden])' );
+	if ( review && ! document.querySelector( '#itc-mcp-connections [data-access-dirty]:not([hidden])' ) ) {
+		review.hidden = true;
+		review.closest( 'form' ).querySelector( '[data-save-status]' ).textContent = '';
+	}
+	updateGroupCounts( form );
+	if ( document.querySelector( '[data-access-dirty]:not([hidden])' ) ) window.addEventListener( 'beforeunload', warnBeforeLeavingAccess );
+	else window.removeEventListener( 'beforeunload', warnBeforeLeavingAccess );
 	for ( const action of form.querySelectorAll( '[form="itc-mcp-share-template"]' ) ) {
 		action.disabled = dirty;
 	}
 }
 
+function updateGroupCounts( root ) {
+	const lang = document.documentElement.lang || undefined;
+	for ( const counter of root.querySelectorAll( '[data-count-format]' ) ) {
+		const group = counter.closest( '[data-group]' );
+		const selected = group.querySelectorAll( 'input:checked' ).length;
+		const total = group.querySelectorAll( 'input' ).length;
+		counter.textContent = counter.dataset.countFormat.replace( '%1$s', selected.toLocaleString( lang ) ).replace( '%2$s', total.toLocaleString( lang ) );
+	}
+}
+updateGroupCounts( document );
+
 document.addEventListener( 'change', event => {
-	if ( event.target.matches( '[data-role-settings] [name="abilities[]"]' ) ) showRoleChanges( event.target.form );
+	if ( event.target.matches( '[data-access-editor] input[type=radio], [data-access-editor] [name="abilities[]"]' ) ) showAccessChanges( event.target.form );
 } );
 
 document.addEventListener( 'click', event => {
-	const discard = event.target.closest( '[data-role-discard]' );
+	const discard = event.target.closest( '[data-access-discard]' );
 	if ( ! discard ) return;
 	const form = discard.form;
-	for ( const input of form.querySelectorAll( '[name="abilities[]"]' ) ) input.checked = input.defaultChecked;
+	for ( const input of form.querySelectorAll( 'input[type=checkbox], input[type=radio]' ) ) input.checked = input.defaultChecked;
 	const template = form.querySelector( '[data-template]' );
-	template.querySelector( '[data-template-status]' ).textContent = '';
-	template.querySelector( '[data-template-diff]' ).hidden = true;
-	form.querySelector( '[data-save-status]' ).textContent = '';
-	showRoleChanges( form );
-	form.querySelector( '[type=submit]:not([form])' ).focus();
+	if ( template ) {
+		template.querySelector( '[data-template-status]' ).textContent = '';
+		template.querySelector( '[data-template-diff]' ).hidden = true;
+	}
+	showAccessChanges( form );
+	form.querySelector( '[data-access-save]' ).focus();
 } );
 
-function warnBeforeLeavingRole( event ) {
+function warnBeforeLeavingAccess( event ) {
 	event.preventDefault();
 	event.returnValue = true;
 }
@@ -194,7 +251,7 @@ document.addEventListener( 'click', async event => {
 		for ( const checkbox of form.querySelectorAll( 'input[name="abilities[]"]' ) ) {
 			checkbox.checked = choices.has( checkbox.value );
 		}
-		showRoleChanges( form );
+		showAccessChanges( form );
 		status.textContent = panel.dataset.staged;
 		button.hidden = true;
 		form.querySelector( '[type="submit"]:not([form])' ).focus();

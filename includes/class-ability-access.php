@@ -77,8 +77,13 @@ final class AbilityAccess {
 			return $override;
 		}
 		$user = get_userdata( $user_id );
+		return $user ? self::role_defaults( $user->roles ) : [];
+	}
+
+	/** Role access before an individual override, for every role on the current site. */
+	public static function role_defaults( array $roles ): array {
 		$names = [];
-		foreach ( $user ? $user->roles : [] as $role ) {
+		foreach ( $roles as $role ) {
 			$names = array_merge( $names, self::defaults( $role ) );
 		}
 		return array_values( array_unique( $names ) );
