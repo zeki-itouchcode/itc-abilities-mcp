@@ -400,6 +400,7 @@ final class Admin {
 										<span class="description"><?php printf( /* translators: %s: actor. */ esc_html__( 'By %s', 'itc-abilities-mcp' ), esc_html( $people[ $entry['actor'] ] ?? __( 'System', 'itc-abilities-mcp' ) ) ); ?></span>
 									<?php else : ?>
 										<?php echo esc_html( Activity::label( $entry['ability'] ) ); ?><br><code><?php echo esc_html( $entry['ability'] ); ?></code>
+										<?php EditorialActivity::render( $entry ); ?>
 									<?php endif; ?></td>
 									<td><?php echo esc_html( $people[ $entry['user'] ] ?? '—' ); ?></td>
 									<td><?php echo esc_html( $entry['app'] ?? '—' ); ?></td>
@@ -427,7 +428,7 @@ final class Admin {
 					<label><input type="checkbox" name="notice" value="1" <?php checked( $settings['notice'] ); ?>> <?php esc_html_e( 'Show a notice in wp-admin after a change', 'itc-abilities-mcp' ); ?></label>
 					<label><input type="checkbox" name="email" value="1" <?php checked( $settings['email'] ); ?>> <?php esc_html_e( 'Email the site administrator after each change', 'itc-abilities-mcp' ); ?></label>
 				</fieldset>
-				<p class="description"><?php esc_html_e( 'The log keeps who, which action, when and the result. It never keeps what was sent or returned.', 'itc-abilities-mcp' ); ?></p>
+				<p class="description"><?php esc_html_e( 'The log records the person, action, time and outcome. Editorial saves can include post and revision IDs. Prompts and content are never stored in the log.', 'itc-abilities-mcp' ); ?></p>
 				<p class="itc-mcp-actions">
 					<?php submit_button( __( 'Save', 'itc-abilities-mcp' ), 'secondary', 'save', false ); ?>
 					<?php if ( $entries ) : ?>

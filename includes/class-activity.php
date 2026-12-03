@@ -61,9 +61,10 @@ final class Activity {
 	 */
 	public static function record( int $user_id, string $app, string $ability, string $outcome ): void {
 		$settings = self::settings();
+		$reference = EditorialActivity::finish( $ability, $outcome );
 		$changes  = 'done' === $outcome && ! self::readonly( $ability );
 		if ( $settings['log'] ) {
-			self::append( [ 'time' => time(), 'user' => $user_id, 'app' => mb_substr( $app, 0, 80 ), 'ability' => $ability, 'outcome' => $outcome ] );
+			self::append( [ 'time' => time(), 'user' => $user_id, 'app' => mb_substr( $app, 0, 80 ), 'ability' => $ability, 'outcome' => $outcome ] + $reference );
 		}
 		if ( $changes && $settings['email'] ) {
 			self::email( $user_id, $app, $ability );

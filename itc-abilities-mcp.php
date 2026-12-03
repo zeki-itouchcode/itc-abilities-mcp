@@ -23,6 +23,7 @@ require_once __DIR__ . '/includes/class-draft-abilities.php';
 require_once __DIR__ . '/includes/class-ability-access.php';
 require_once __DIR__ . '/includes/class-levels.php';
 require_once __DIR__ . '/includes/class-ability-picker.php';
+require_once __DIR__ . '/includes/class-editorial-activity.php';
 require_once __DIR__ . '/includes/class-activity.php';
 require_once __DIR__ . '/includes/class-admin.php';
 require_once __DIR__ . '/includes/class-client-registry.php';

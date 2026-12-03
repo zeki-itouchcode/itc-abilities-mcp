@@ -95,13 +95,15 @@ final class ContentChange {
 				return new WP_Error( 'content_locked', __( 'Someone else is editing this item. Try again when they finish.', 'itc-abilities-mcp' ) );
 			}
 			clean_post_cache( $id );
-			$result = wp_update_post( wp_slash( [ 'ID' => $id ] + $changes ), true );
+			$activity = new EditorialActivity();
+			$result = $activity->write( static fn () => wp_update_post( wp_slash( [ 'ID' => $id ] + $changes ), true ) );
 			if ( is_wp_error( $result ) ) {
 				return $result;
 			}
 			if ( false === $wpdb->query( 'COMMIT' ) ) {
 				return new WP_Error( 'save_failed', __( 'Could not confirm the save. Check the item before retrying.', 'itc-abilities-mcp' ) );
 			}
+			$activity->committed( 'itc-content/' . $this->action . '-' . $this->type, $id );
 			$applying = false;
 			clean_post_cache( $id );
 			$status = get_post_status( $id );

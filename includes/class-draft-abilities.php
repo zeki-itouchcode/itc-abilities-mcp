@@ -71,16 +71,18 @@ final class DraftAbilities {
 		if ( '' === $title ) {
 			return new \WP_Error( 'empty_title', __( 'Enter a draft title.', 'itc-abilities-mcp' ) );
 		}
-		$id = wp_insert_post( wp_slash( [
+		$activity = new EditorialActivity();
+		$id = $activity->write( static fn () => wp_insert_post( wp_slash( [
 			'post_type' => $type,
 			'post_status' => 'draft',
 			'post_author' => get_current_user_id(),
 			'post_title' => $title,
 			'post_content' => wp_kses_post( $input['content'] ),
-		] ), true );
+		] ), true ) );
 		if ( is_wp_error( $id ) ) {
 			return $id;
 		}
+		$activity->committed( 'itc-content/create-draft-' . $type, $id );
 		return [ 'id' => $id, 'edit_url' => get_edit_post_link( $id, 'raw' ) ];
 	}
 }

@@ -18,7 +18,7 @@ use WPMedia\MCP\OAuth\Auth\SecretManager;
 use WPMedia\MCP\OAuth\Auth\TokenEndpoint;
 
 require dirname( __DIR__ ) . '/vendor/autoload.php';
-foreach ( [ 'site-context', 'network-settings', 'account-access', 'client-registry', 'connection-policy', 'ability-access', 'settings', 'activity', 'oauth-access-guard', 'role-template', 'admin' ] as $class ) {
+foreach ( [ 'site-context', 'network-settings', 'account-access', 'client-registry', 'connection-policy', 'ability-access', 'settings', 'editorial-activity', 'activity', 'oauth-access-guard', 'role-template', 'admin' ] as $class ) {
 	require dirname( __DIR__ ) . '/includes/class-' . $class . '.php';
 }
 
@@ -263,3 +263,11 @@ update_user_meta( PERSON, AbilityAccess::override_key(), [ 'forms/list' ] );
 check( [] === AbilityAccess::user_policy( PERSON ) && [ 'forms/list' ] === AbilityAccess::legacy_override( PERSON ), 'An older unbound user override stays closed and its original selections are available for administrator review.' );
 AbilityAccess::save_user_override( PERSON, [ 'forms/list' ] );
 check( [ 'forms/list' ] === AbilityAccess::user_policy( PERSON ) && null === AbilityAccess::legacy_override( PERSON ), 'Saving the reviewed override binds it to the current membership.' );
+
+// Identical numeric IDs on another site must never be attached to a tool result there.
+$name = 'itc-content/edit-published-page';
+$GLOBALS['blog'] = 1;
+\ItouchCode\AbilitiesMcp\EditorialActivity::begin( $name );
+( new \ItouchCode\AbilitiesMcp\EditorialActivity() )->committed( $name, 123 );
+$GLOBALS['blog'] = 2;
+check( [] === \ItouchCode\AbilitiesMcp\EditorialActivity::finish( $name, 'done' ), 'Editorial references stay on the site that saved the item.' );

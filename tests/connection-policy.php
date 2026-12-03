@@ -103,6 +103,7 @@ namespace {
 	require dirname( __DIR__ ) . '/includes/class-account-access.php';
 	require dirname( __DIR__ ) . '/includes/class-ability-access.php';
 	require dirname( __DIR__ ) . '/includes/class-levels.php';
+	require dirname( __DIR__ ) . '/includes/class-editorial-activity.php';
 	require dirname( __DIR__ ) . '/includes/class-activity.php';
 	require dirname( __DIR__ ) . '/includes/class-admin.php';
 	require dirname( __DIR__ ) . '/includes/class-client-registry.php';
@@ -170,6 +171,12 @@ namespace {
 	$GLOBALS['options'][AbilityAccess::role_key( 'editor' )] = [ 'forms/draft', 'forms/publish' ];
 	$GLOBALS['options'][AbilityAccess::role_key( 'author' )] = [ 'media/list' ];
 	expect( $draft === ConnectionPolicy::check_tool( $draft, $execute, null, $server ), 'A new connection automatically uses role defaults.' );
+	// Arbitrary result IDs from another provider must never turn into WordPress edit links.
+	$unrelated = [ 'ability_name' => 'media/list' ];
+	ConnectionPolicy::check_tool( $unrelated, $execute, null, $server );
+	ConnectionPolicy::filter_catalog( [ 'id' => 999, 'revision' => 123 ], $unrelated, $execute, null, $server );
+	$logged = \ItouchCode\AbilitiesMcp\Activity::entries();
+	expect( ! isset( $logged[ array_key_last( $logged ) ]['post'] ), 'Foreign result IDs are never used as editorial reference metadata.' );
 	$verified_at = get_user_meta( 7, ConnectionPolicy::discovery_key( $uuid ), true );
 	expect( is_int( $verified_at ) && $verified_at > 0, 'An authenticated discovery confirms the connection even when no tools are assigned.' );
 	$available = ConnectionPolicy::filter_catalog( $catalog, [], $discover, null, $server );

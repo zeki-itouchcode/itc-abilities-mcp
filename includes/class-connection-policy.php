@@ -110,6 +110,9 @@ final class ConnectionPolicy {
 		if ( self::SERVER !== $server->get_server_id() || is_wp_error( $args ) ) {
 			return $args;
 		}
+		if ( 'mcp-adapter-execute-ability' === $tool ) {
+			EditorialActivity::begin( is_string( $args['ability_name'] ?? null ) ? $args['ability_name'] : '' );
+		}
 		if ( 'mcp-adapter-discover-abilities' === $tool ) {
 			return $args;
 		}
