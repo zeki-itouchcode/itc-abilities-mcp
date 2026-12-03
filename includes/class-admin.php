@@ -149,7 +149,7 @@ final class Admin {
 						<?php wp_nonce_field( 'itc_abilities_mcp_toggle' ); ?>
 						<?php if ( $ready ) : ?><input type="hidden" name="edit_site_preference" value="1"><?php endif; ?>
 						<label><input type="checkbox" name="enabled" value="1" <?php checked( $connected ); disabled( ! $ready ); ?>> <?php esc_html_e( 'Allow assistants to connect on this site', 'itc-abilities-mcp' ); ?></label>
-						<label><input type="checkbox" name="content_drafts" value="1" <?php checked( get_option( DraftAbilities::OPTION, false ) ); ?>> <?php esc_html_e( 'Offer post and page draft abilities in Roles', 'itc-abilities-mcp' ); ?></label>
+						<label><input type="checkbox" name="content_drafts" value="1" <?php checked( get_option( DraftAbilities::OPTION, false ) ); ?>> <?php esc_html_e( 'Offer post and page editing and publishing abilities in Roles', 'itc-abilities-mcp' ); ?></label>
 						<?php submit_button( __( 'Save', 'itc-abilities-mcp' ), 'secondary', 'submit', false ); ?>
 					</form>
 					<?php if ( $connected && $ready && ! NetworkSettings::paused() ) : ?>

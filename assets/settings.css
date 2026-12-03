@@ -544,3 +544,5 @@
 		grid-row: 1 / span 2;
 	}
 }
+
+.itc-mcp-ability-row > .itc-mcp-row-effect { grid-column: 1 / -1; margin: 0 0 8px; }

@@ -33,12 +33,16 @@ final class AbilityPicker {
 					<?php endif; ?>
 					<span class="itc-mcp-toggle" aria-hidden="true"></span>
 				</summary>
+				<?php if ( 'itc-content' === $key ) : ?>
+					<p class="description"><?php esc_html_e( 'Choose which actions to allow. Saving access does not edit or publish content.', 'itc-abilities-mcp' ); ?></p>
+				<?php endif; ?>
 				<?php foreach ( $abilities as $name => $ability ) : ?>
+					<?php $effect = $ability->get_meta()['itc_access_effect'] ?? ''; ?>
 					<div class="itc-mcp-ability-row">
 						<?php if ( $read_only ) : ?>
 							<span class="itc-mcp-ability-name"><?php echo esc_html( $ability->get_label() ); ?></span>
 						<?php else : ?>
-							<label><input type="checkbox" name="abilities[]" value="<?php echo esc_attr( $name ); ?>" <?php checked( isset( $selection[ $name ] ) ); ?>> <?php echo esc_html( $ability->get_label() ); ?></label>
+							<label><input type="checkbox" name="abilities[]" value="<?php echo esc_attr( $name ); ?>" <?php if ( is_string( $effect ) && '' !== $effect ) : ?>aria-describedby="<?php echo esc_attr( $scope . '/' . $name . '-effect' ); ?>"<?php endif; ?> <?php checked( isset( $selection[ $name ] ) ); ?>> <?php echo esc_html( $ability->get_label() ); ?></label>
 						<?php endif; ?>
 						<details class="itc-mcp-ability-help" id="<?php echo esc_attr( $scope . '/' . $name ); ?>">
 							<summary><?php esc_html_e( 'Details', 'itc-abilities-mcp' ); ?><span class="screen-reader-text"> — <?php echo esc_html( $ability->get_label() ); ?></span></summary>
@@ -47,6 +51,9 @@ final class AbilityPicker {
 							<?php endif; ?>
 							<p class="description"><?php echo esc_html( self::effect( $ability ) ); ?> · <code><?php echo esc_html( $name ); ?></code></p>
 						</details>
+						<?php if ( is_string( $effect ) && '' !== $effect ) : ?>
+							<p class="description itc-mcp-row-effect" id="<?php echo esc_attr( $scope . '/' . $name . '-effect' ); ?>"><?php echo esc_html( $effect ); ?></p>
+						<?php endif; ?>
 					</div>
 				<?php endforeach; ?>
 			</details>

@@ -18,6 +18,7 @@ defined( 'ABSPATH' ) || exit;
 require_once __DIR__ . '/includes/class-site-context.php';
 require_once __DIR__ . '/includes/class-network-settings.php';
 require_once __DIR__ . '/includes/class-account-access.php';
+require_once __DIR__ . '/includes/class-content-change.php';
 require_once __DIR__ . '/includes/class-draft-abilities.php';
 require_once __DIR__ . '/includes/class-ability-access.php';
 require_once __DIR__ . '/includes/class-levels.php';
