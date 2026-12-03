@@ -377,8 +377,8 @@ final class Admin {
 						<label><?php esc_html_e( 'Through', 'itc-abilities-mcp' ); ?> <input name="through" type="datetime-local"></label>
 						<button type="button" class="button"><?php esc_html_e( 'Clear filters', 'itc-abilities-mcp' ); ?></button>
 					</div>
-					<p class="description"><?php echo esc_html( sprintf( __( 'Site timezone: %s', 'itc-abilities-mcp' ), wp_timezone_string() ) ); ?></p>
-					<p role="status" data-none="<?php esc_attr_e( 'No activity matches these filters.', 'itc-abilities-mcp' ); ?>" data-range="<?php esc_attr_e( 'Choose an end time at or after the start time.', 'itc-abilities-mcp' ); ?>" data-count="<?php esc_attr_e( 'Matching events: %s', 'itc-abilities-mcp' ); ?>"></p>
+					<p class="description"><?php echo esc_html( sprintf( /* translators: %s: site timezone. */ __( 'Site timezone: %s', 'itc-abilities-mcp' ), wp_timezone_string() ) ); ?></p>
+					<p role="status" data-none="<?php esc_attr_e( 'No activity matches these filters.', 'itc-abilities-mcp' ); ?>" data-range="<?php esc_attr_e( 'Choose an end time at or after the start time.', 'itc-abilities-mcp' ); ?>" data-count="<?php /* translators: %s: number of matching events. */ esc_attr_e( 'Matching events: %s', 'itc-abilities-mcp' ); ?>"></p>
 				</div>
 				<div class="itc-mcp-table-wrap">
 					<table class="widefat striped">

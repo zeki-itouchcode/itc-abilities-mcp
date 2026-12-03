@@ -150,8 +150,8 @@ final class ClientRegistry {
 			'client_id'                  => self::site_client_id( $slug ),
 			'client_name'                => self::SITE_CLIENTS[ $slug ],
 			'redirect_uris'              => [
-				'http://localhost/oauth/callback',
-				'http://127.0.0.1/oauth/callback',
+				'http://localhost/oauth/callback', // phpcs:ignore PluginCheck.CodeAnalysis.Localhost.Found -- Native OAuth client loopback redirect (RFC 8252).
+				'http://127.0.0.1/oauth/callback', // phpcs:ignore PluginCheck.CodeAnalysis.Localhost.Found -- Native OAuth client loopback redirect (RFC 8252).
 			],
 			'response_types'             => [ 'code' ],
 			'grant_types'                => [ 'authorization_code', 'refresh_token' ],

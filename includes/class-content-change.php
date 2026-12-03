@@ -68,8 +68,9 @@ final class ContentChange {
 		}
 		try {
 			// Compare the current row under a write lock, including edits saved in the same second.
-			$sql = "SELECT * FROM {$wpdb->posts} WHERE ID = %d" . ( $applying ? ' FOR UPDATE' : '' );
-			$row = $wpdb->get_row( $wpdb->prepare( $sql, $id ) );
+			$row = $applying
+				? $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->posts} WHERE ID = %d FOR UPDATE", $id ) )
+				: $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->posts} WHERE ID = %d", $id ) );
 			if ( ! $row || ! $this->allowed_post( new WP_Post( $row ) ) ) {
 				return new WP_Error( 'content_unavailable', __( 'This action is unavailable for that item.', 'itc-abilities-mcp' ) );
 			}

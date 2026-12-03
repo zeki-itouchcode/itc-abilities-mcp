@@ -4,6 +4,15 @@ Give an MCP client access to selected WordPress abilities through one URL. Use y
 
 ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) for MCP and [WP Media MCP OAuth](https://github.com/wp-media/mcp-oauth) for browser authorization. It works with MCP-enabled tool abilities registered by other plugins or themes. ITC Forms and ITC Block Library are optional providers.
 
+## Install the public beta
+
+Install **MCP Adapter 0.7.2**, then upload the installable plugin ZIP under **Plugins → Add Plugin → Upload Plugin**. GitHub's automatic source archive requires a Composer build. Enable connections in **ITC MCP → Overview**, choose individual abilities under **Roles**, then add the site's URL in your assistant.
+
+- [Client setup](#connect) and [Multisite configuration](#agencies-and-wordpress-multisite)
+- [Directory listing and external services](readme.txt)
+- [Development, testing and release packaging](CONTRIBUTING.md)
+- [Report a security issue privately](SECURITY.md)
+
 ## The ITC MCP menu
 
 - **Overview:** turn connections on or off, copy the MCP URL, and see the abilities each plugin offers. Abilities are grouped by plugin and sorted into Read, Edit, and Publish and settings using their standard `readonly` and `destructive` annotations.

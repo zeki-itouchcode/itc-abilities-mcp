@@ -35,3 +35,7 @@ Open **ITC MCP → Roles** and grant **Read the site title** to the intended rol
 See the [draft provider](../includes/class-draft-abilities.php) for separately grantable post and page tools. In **ITC MCP → Roles**, choose a role and expand **ITC Abilities MCP — Content** to grant **Create a draft post** or **Create a draft page**. Draft editing, editing published content and publishing are separate choices for each post type, including public custom post types registered by themes and plugins. The edit and publish tools preview by default. To save, repeat the same request with the returned version as `apply_version`.
 
 For a new write tool, define accepted fields and reject additional properties. Check the WordPress capability for the operation and target. Set author and status on the server when they are part of the tool’s promise. Describe side effects and repeat-call behavior. Return the smallest useful result, such as an ID and editor link. Test the denied path as well as a successful call, then check the saved object and Activity entry.
+
+## Verify discovery in an assistant
+
+Connect to the intended site's MCP URL as a test user. Ask the assistant to list its available abilities and identify the site. Grant only the example ability to the user's role and repeat discovery. Run it once, then revoke the connection and repeat the request. The second request should require a new sign-in. Test writes with a disposable draft and confirm the stored result in WordPress.
