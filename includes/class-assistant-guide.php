@@ -18,7 +18,7 @@ final class AssistantGuide {
 		self::render();
 		?>
 		<h3><?php esc_html_e( 'Check access', 'itc-abilities-mcp' ); ?></h3>
-		<p><?php esc_html_e( 'After signing in, ask your assistant: “Which WordPress site am I connected to, and which abilities can I use here?”', 'itc-abilities-mcp' ); ?></p>
+		<p><?php esc_html_e( 'After signing in, ask your assistant: “Which WordPress site am I connected to, and which abilities are assigned to this connection?”', 'itc-abilities-mcp' ); ?></p>
 		<?php
 	}
 

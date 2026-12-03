@@ -30,7 +30,7 @@ Register abilities with `meta.mcp.public = true` and the standard annotations. I
 2. Open **ITC MCP → Overview**, check **Allow assistants to connect on this site**, and copy the MCP URL. It normally ends in `/wp-json/mcp/mcp-oauth-server`.
 3. Configure your client with the URL. Sign in to your AI client using its normal subscription login.
 4. In WordPress, an administrator turns on abilities per plugin on **ITC MCP → Overview** or per role on **ITC MCP → Roles**, or for one person on their **MCP access** page under Users. New abilities from any plugin stay off until someone turns them on. Use the minimum WordPress capabilities needed.
-5. Sign in to WordPress from the client and confirm the connection. WordPress applies the assigned abilities immediately. Ask the assistant “What can I do on this WordPress site?” to see the list. The client decides how to present discovery results.
+5. Sign in to WordPress from the client and confirm the connection. Ask the assistant “Which site am I connected to, and which abilities are assigned to this connection?” WordPress checks your permission when you use each ability. The client decides how to present discovery results.
 
 ### Codex CLI
 

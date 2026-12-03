@@ -204,13 +204,13 @@ final class ConnectionPolicy {
 
 	private static function discovery_message( array $allowed, array $visible ): string {
 		if ( ! $allowed ) {
-			return __( 'No WordPress abilities are available to this connection. Ask your WordPress administrator to check your MCP access.', 'itc-abilities-mcp' );
+			return __( 'No abilities are assigned to this connection. Ask your WordPress administrator to check your MCP access.', 'itc-abilities-mcp' );
 		}
 		if ( ! $visible ) {
 			return __( 'WordPress returned no abilities for this connection.', 'itc-abilities-mcp' );
 		}
 		$labels = array_map( static fn ( array $row ): string => $row['label'] ?? $row['name'], $visible );
 		/* translators: %s: comma-separated WordPress ability labels. */
-		return sprintf( __( 'WordPress abilities available through this connection: %s. WordPress permissions still apply to each request.', 'itc-abilities-mcp' ), implode( ', ', $labels ) );
+		return sprintf( __( 'Your administrator assigned these abilities to this connection: %s. WordPress checks your permission when you use each one.', 'itc-abilities-mcp' ), implode( ', ', $labels ) );
 	}
 }

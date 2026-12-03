@@ -64,7 +64,7 @@ final class PersonalAccess {
 				<?php if ( $assigned && ! AccountAccess::is_blocked( $id ) ) : ?>
 					<section class="itc-mcp-card">
 						<h2><?php esc_html_e( 'Your assigned abilities', 'itc-abilities-mcp' ); ?></h2>
-						<p class="description"><?php esc_html_e( 'Your WordPress permissions apply. An individual connection can have fewer abilities.', 'itc-abilities-mcp' ); ?></p>
+						<p class="description"><?php esc_html_e( 'An individual connection can have fewer abilities. WordPress checks your permission when you use each one.', 'itc-abilities-mcp' ); ?></p>
 						<ul><?php foreach ( $assigned as $name ) : ?><li><?php echo esc_html( Activity::label( $name ) ); ?></li><?php endforeach; ?></ul>
 					</section>
 				<?php endif; ?>

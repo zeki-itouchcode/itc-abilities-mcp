@@ -175,7 +175,8 @@ namespace {
 	$available = ConnectionPolicy::filter_catalog( $catalog, [], $discover, null, $server );
 	expect( $verified_at === get_user_meta( 7, ConnectionPolicy::discovery_key( $uuid ), true ), 'Later discovery keeps the first confirmed check.' );
 	expect( [ 'forms/draft', 'media/list' ] === array_column( $available['abilities'], 'name' ), 'Discovery exposes only eligible role abilities.' );
-	expect( str_contains( $available['message'], 'forms/draft, media/list' ) && ! str_contains( $available['message'], 'forms/publish' ), 'The summary names only available abilities.' );
+	expect( str_contains( $available['message'], 'forms/draft, media/list' ) && ! str_contains( $available['message'], 'forms/publish' ), 'The summary names only abilities visible to this connection.' );
+	expect( str_contains( $available['message'], 'assigned these abilities to this connection' ) && str_contains( $available['message'], 'WordPress checks your permission when you use each one.' ), 'Discovery distinguishes an assignment from permission to perform an action.' );
 	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = [];
 	expect( [] === AbilityAccess::connection_abilities( 7, $uuid ), 'An explicit empty connection restriction must not fall back to role grants.' );
 	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = AbilityAccess::FOLLOW_POLICY;
