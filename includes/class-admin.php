@@ -154,23 +154,15 @@ final class Admin {
 					</form>
 					<?php if ( $connected && $ready && ! NetworkSettings::paused() ) : ?>
 						<p><label for="itc-ability-url"><?php esc_html_e( 'MCP URL for your assistant', 'itc-abilities-mcp' ); ?></label></p>
-						<p class="itc-mcp-actions">
+						<p class="itc-mcp-actions" data-mcp-copy>
 							<input type="url" id="itc-ability-url" class="large-text code" readonly value="<?php echo esc_url( ConnectionPolicy::endpoint() ); ?>">
 							<button type="button" class="button button-primary" id="itc-copy-mcp-url" hidden><?php esc_html_e( 'Copy', 'itc-abilities-mcp' ); ?></button>
 							<span id="itc-copy-mcp-status" role="status" data-copied="<?php esc_attr_e( 'Copied.', 'itc-abilities-mcp' ); ?>" data-failed="<?php esc_attr_e( 'Copy the selected URL manually.', 'itc-abilities-mcp' ); ?>"></span>
 						</p>
-						<h3><?php esc_html_e( 'Connect your assistant', 'itc-abilities-mcp' ); ?></h3>
-						<details class="itc-mcp-connection">
-							<summary><?php esc_html_e( 'Claude app', 'itc-abilities-mcp' ); ?></summary>
-							<p><?php esc_html_e( 'In Claude, open Settings → Connectors and add a custom connector. Give it the name below, paste this site’s MCP URL and sign in with your WordPress account.', 'itc-abilities-mcp' ); ?></p>
-							<p><strong><?php echo esc_html( SiteContext::label() ); ?></strong></p>
-						</details>
-						<details class="itc-mcp-connection">
-							<summary><?php esc_html_e( 'Codex CLI', 'itc-abilities-mcp' ); ?></summary>
-							<p><?php esc_html_e( 'Run this command in your terminal, then follow the WordPress sign-in prompt.', 'itc-abilities-mcp' ); ?></p>
-							<p><code style="overflow-wrap:anywhere"><?php echo esc_html( 'codex mcp add ' . SiteContext::client_alias() . ' --url ' . escapeshellarg( ConnectionPolicy::endpoint() ) ); ?></code></p>
-						</details>
-						<p><a href="https://github.com/zeki-itouchcode/itc-abilities-mcp#more-clients"><?php esc_html_e( 'Other assistants and local models', 'itc-abilities-mcp' ); ?></a></p>
+						<?php
+						require_once __DIR__ . '/class-assistant-guide.php';
+						AssistantGuide::render();
+						?>
 						<h3><?php esc_html_e( 'Check access', 'itc-abilities-mcp' ); ?></h3>
 						<p><?php esc_html_e( 'After signing in, ask your assistant: “Which WordPress abilities can I use on this site?”', 'itc-abilities-mcp' ); ?></p>
 						<p><a href="<?php echo esc_url( self::url( self::CONNECTIONS ) ); ?>"><?php esc_html_e( 'Check who connected', 'itc-abilities-mcp' ); ?></a> ·

@@ -41,6 +41,8 @@ Run `claude mcp add --transport http wordpress YOUR_MCP_URL`, then `claude mcp l
 
 ### More clients
 
+Open **ITC MCP → Overview → Other assistants and local models** for instructions and configuration using your site's own URLs.
+
 These paths passed OAuth and ability checks on a WordPress test site using the client identities and redirects below. MCP Remote 0.17.2 also completed sign-in and listed WordPress tools. The corresponding app interfaces still need end-to-end testing.
 
 | Client | Setup |

@@ -159,7 +159,7 @@ final class ClientRegistry {
 		];
 	}
 
-	private static function site_client_id( string $slug ): string {
+	public static function site_client_id( string $slug ): string {
 		return rest_url( self::REST_NAMESPACE . self::CLIENTS_ROUTE . $slug );
 	}
 }

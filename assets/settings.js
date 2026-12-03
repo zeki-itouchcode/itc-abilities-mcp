@@ -1,17 +1,20 @@
-const mcpCopyButton = document.getElementById( 'itc-copy-mcp-url' );
-const mcpUrl = document.getElementById( 'itc-ability-url' );
-const mcpCopyStatus = document.getElementById( 'itc-copy-mcp-status' );
-
-if ( mcpCopyButton && mcpUrl && mcpCopyStatus ) {
-	mcpCopyButton.hidden = false;
-	mcpCopyButton.addEventListener( 'click', async () => {
+for ( const panel of document.querySelectorAll( '[data-mcp-copy]' ) ) {
+	const button = panel.querySelector( 'button' );
+	const source = panel.querySelector( 'input, code' );
+	const status = panel.querySelector( '[role=status]' );
+	button.hidden = false;
+	button.addEventListener( 'click', async () => {
 		try {
-			await navigator.clipboard.writeText( mcpUrl.value );
-			mcpCopyStatus.textContent = mcpCopyStatus.dataset.copied;
+			await navigator.clipboard.writeText( source.value ?? source.textContent );
+			status.textContent = status.dataset.copied;
 		} catch {
-			mcpUrl.focus();
-			mcpUrl.select();
-			mcpCopyStatus.textContent = mcpCopyStatus.dataset.failed;
+			if ( source instanceof HTMLInputElement ) {
+				source.focus();
+				source.select();
+			} else {
+				window.getSelection()?.selectAllChildren( source );
+			}
+			status.textContent = status.dataset.failed;
 		}
 	} );
 }
