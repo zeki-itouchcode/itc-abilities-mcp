@@ -4,7 +4,7 @@ Give an MCP client access to selected WordPress abilities through one URL. Use y
 
 ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) for MCP and [WP Media MCP OAuth](https://github.com/wp-media/mcp-oauth) for browser authorization. It works with MCP-enabled tool abilities registered by other plugins or themes. ITC Forms and ITC Block Library are optional providers.
 
-## Install the public beta
+## Install the plugin
 
 Install **MCP Adapter 0.7.2**, then upload the installable plugin ZIP under **Plugins → Add Plugin → Upload Plugin**. GitHub's automatic source archive requires a Composer build. Enable connections in **ITC MCP → Overview**, choose individual abilities under **Roles**, then add the site's URL in your assistant.
 
@@ -32,7 +32,7 @@ Register abilities with `meta.mcp.public = true` and the standard annotations. I
 ## Requirements
 
 - WordPress 6.9 or later and PHP 8.2 or later.
-- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. This beta enables connections with adapter version 0.7.2 only. The connector stays off with unverified adapter versions.
+- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. Version 0.1.0 enables connections with adapter version 0.7.2 only. The connector stays off with unverified adapter versions.
 - WordPress Application Passwords must be available. The connector also stays off when both `WP_DEBUG` and `WP_DEBUG_LOG` are enabled, because the OAuth dependency can write request data to the debug log.
 - A host that passes Authorization headers to WordPress and sends the OAuth discovery URLs under `/.well-known/` to WordPress. Keep your host's ACME challenge handling intact.
 

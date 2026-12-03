@@ -69,7 +69,7 @@ final class AssistantGuide {
 					self::app( $name, $instructions, $config );
 				}
 				?>
-				<p class="description"><?php esc_html_e( 'The MCP Remote bridge has been tested. Full sign-in in each additional app still needs verification. Direct connections from Open WebUI, Copilot Studio and Perplexity are outside this beta.', 'itc-abilities-mcp' ); ?></p>
+				<p class="description"><?php esc_html_e( 'The MCP Remote bridge has been tested. Full sign-in in each additional app still needs verification. Direct connections from Open WebUI, Copilot Studio and Perplexity are outside this release.', 'itc-abilities-mcp' ); ?></p>
 			</div>
 		</details>
 		<?php

@@ -4,7 +4,7 @@ Tags: mcp, abilities, permissions, editorial, multisite
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 0.1.0-beta.7
+Stable tag: 0.1.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -14,7 +14,7 @@ Connect an AI assistant to WordPress and choose which editorial and plugin actio
 
 ITC Abilities MCP is developed by [iTouchCode](https://itouchcode.com/).
 
-ITC Abilities MCP is a public beta. It gives compatible assistants a site-specific MCP URL. People sign in to WordPress in their browser. Administrators assign abilities by role or person, and WordPress checks the signed-in user's permissions on each operation.
+ITC Abilities MCP gives compatible assistants a site-specific MCP URL. People sign in to WordPress in their browser. Administrators assign abilities by role or person, and WordPress checks the signed-in user's permissions on each operation.
 
 * Give an Editor permission to create drafts while reserving publication for another role.
 * Choose separate actions for posts, pages and public custom post types. Edit and publish operations preview the change before applying it.
@@ -23,7 +23,7 @@ ITC Abilities MCP is a public beta. It gives compatible assistants a site-specif
 
 == Installation ==
 
-1. Install and activate WordPress MCP Adapter version 0.7.2. This beta checks the adapter version before enabling sign-in.
+1. Install and activate WordPress MCP Adapter version 0.7.2. The plugin checks the adapter version before enabling sign-in.
 2. Install ITC Abilities MCP and activate it. Use HTTPS, enable pretty permalinks and allow WordPress Application Passwords.
 3. In ITC MCP → Overview, enable assistant connections. In ITC MCP → Roles, choose a role and select the individual abilities it can use.
 4. Copy the MCP URL into your assistant, sign in to WordPress, and ask which abilities are available. People can also find setup instructions under their WordPress profile.
@@ -56,7 +56,7 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 
 == Changelog ==
 
-= 0.1.0-beta.7 =
+= 0.1.0 =
 * Adds separate role choices for creating drafts, editing drafts, editing published content and publishing for each public custom post type.
 * Links successful editorial saves to their WordPress item and matching revision when available.
 * Supports site-specific connections, membership removal and role templates on Multisite.

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ITC Abilities MCP
  * Description: Let AI assistants use the abilities that plugins on this site offer, with browser sign-in, roles and an activity log.
- * Version: 0.1.0-beta.7
+ * Version: 0.1.0
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Requires Plugins: mcp-adapter
