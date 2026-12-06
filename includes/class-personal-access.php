@@ -27,7 +27,7 @@ final class PersonalAccess {
 	public static function register(): void {
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
 		add_action( 'show_user_profile', array( self::class, 'profile_link' ) );
-		add_action( 'admin_post_itc_mcp_disconnect_self', array( self::class, 'disconnect' ) );
+		add_action( 'admin_post_itc_abilities_mcp_disconnect_self', array( self::class, 'disconnect' ) );
 	}
 
 	/**
@@ -114,9 +114,9 @@ final class PersonalAccess {
 							<summary><?php echo esc_html( $item['name'] . ' · ' . wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $item['created'] ) ); ?></summary>
 							<p><?php echo esc_html( ConnectionPolicy::discovery_status( $id, $item['uuid'] ) ); ?></p>
 							<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
-								<input type="hidden" name="action" value="itc_mcp_disconnect_self">
+								<input type="hidden" name="action" value="itc_abilities_mcp_disconnect_self">
 								<input type="hidden" name="connection" value="<?php echo esc_attr( $item['uuid'] ); ?>">
-								<?php wp_nonce_field( 'itc_mcp_disconnect_' . $item['uuid'] ); ?>
+								<?php wp_nonce_field( 'itc_abilities_mcp_disconnect_' . $item['uuid'] ); ?>
 								<?php submit_button( __( 'Disconnect this assistant', 'itc-abilities-mcp' ), 'secondary', 'disconnect', false, array( 'id' => '' ) ); ?>
 							</form>
 						</details>
@@ -136,7 +136,7 @@ final class PersonalAccess {
 		if ( 'POST' !== Request::method() || ! current_user_can( 'read' ) || ! wp_is_uuid( $uuid ) ) {
 			wp_die( esc_html__( 'Access denied.', 'itc-abilities-mcp' ), '', array( 'response' => 403 ) );
 		}
-		check_admin_referer( 'itc_mcp_disconnect_' . $uuid );
+		check_admin_referer( 'itc_abilities_mcp_disconnect_' . $uuid );
 		if ( ! ConnectionPolicy::connection( $id, $uuid ) || true !== WP_Application_Passwords::delete_application_password( $id, $uuid ) ) {
 			wp_die(
 				esc_html__( 'This connection could not be disconnected.', 'itc-abilities-mcp' ),

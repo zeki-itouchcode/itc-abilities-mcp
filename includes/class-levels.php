@@ -44,7 +44,7 @@ final class Levels {
 		return array(
 			self::READ  => __( 'Read', 'itc-abilities-mcp' ),
 			self::EDIT  => __( 'Edit', 'itc-abilities-mcp' ),
-			self::ADMIN => __( 'Publish and settings', 'itc-abilities-mcp' ),
+			self::ADMIN => __( 'Publish or change live content', 'itc-abilities-mcp' ),
 		);
 	}
 

@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: ITC Abilities MCP
- * Description: Let AI assistants use the abilities that plugins on this site offer, with browser sign-in, roles and an activity log.
- * Version: 1.0.0
+ * Description: Let AI assistants use reviewed WordPress editorial abilities, with browser sign-in, roles and an activity log.
+ * Version: 1.0.1
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Requires Plugins: mcp-adapter
@@ -26,6 +26,7 @@ require_once __DIR__ . '/includes/class-network-settings.php';
 require_once __DIR__ . '/includes/class-account-access.php';
 require_once __DIR__ . '/includes/class-content-change.php';
 require_once __DIR__ . '/includes/class-draft-abilities.php';
+require_once __DIR__ . '/includes/class-editorial-scope.php';
 require_once __DIR__ . '/includes/class-ability-access.php';
 require_once __DIR__ . '/includes/class-levels.php';
 require_once __DIR__ . '/includes/class-ability-picker.php';

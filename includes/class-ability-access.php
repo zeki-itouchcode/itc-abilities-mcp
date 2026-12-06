@@ -45,6 +45,25 @@ final class AbilityAccess {
 	}
 
 	/**
+	 * Store a deliberate selection made under the editorial scope.
+	 *
+	 * @param array $names Explicitly selected operation names.
+	 */
+	public static function selection( array $names ): array {
+		return array( 'editorial_v1' => self::eligible_names( $names ) );
+	}
+
+	/**
+	 * Older grants can only authorize operations in the original editorial release.
+	 *
+	 * @param array $saved Persisted selection.
+	 */
+	private static function selected_names( array $saved ): array {
+		$names = $saved['editorial_v1'] ?? null;
+		return self::eligible_names( is_array( $names ) ? $names : EditorialScope::legacy_names( $saved ) );
+	}
+
+	/**
 	 * Build the option name for a role's grant on this site.
 	 *
 	 * @param string $role WordPress role key.
@@ -60,7 +79,7 @@ final class AbilityAccess {
 	 */
 	public static function defaults( string $role ): array {
 		$names = get_option( self::role_key( $role ), array() );
-		return is_array( $names ) ? self::eligible_names( $names ) : array();
+		return is_array( $names ) ? self::selected_names( $names ) : array();
 	}
 
 	/**
@@ -74,7 +93,7 @@ final class AbilityAccess {
 			return null;
 		}
 		if ( ! is_multisite() ) {
-			return self::eligible_names( $saved );
+			return self::selected_names( $saved );
 		}
 		if ( ! isset( $saved['membership'] ) ) {
 			// Older overrides may restrict a more permissive role. Keep access closed until review.
@@ -83,7 +102,7 @@ final class AbilityAccess {
 		if ( AccountAccess::membership_id( $user_id ) !== $saved['membership'] ) {
 			return null;
 		}
-		return is_array( $saved['abilities'] ?? null ) ? self::eligible_names( $saved['abilities'] ) : array();
+		return is_array( $saved['abilities'] ?? null ) ? self::selected_names( $saved['abilities'] ) : array();
 	}
 
 	/**
@@ -96,7 +115,7 @@ final class AbilityAccess {
 			return null;
 		}
 		$saved = get_user_meta( $user_id, self::override_key(), true );
-		return is_array( $saved ) && ! isset( $saved['membership'] ) ? self::eligible_names( $saved ) : null;
+		return is_array( $saved ) && ! isset( $saved['membership'] ) ? self::selected_names( $saved ) : null;
 	}
 
 	/**
@@ -106,7 +125,7 @@ final class AbilityAccess {
 	 * @param array $names Registered ability names.
 	 */
 	public static function save_user_override( int $user_id, array $names ): bool {
-		$value = $names;
+		$value = self::selection( $names );
 		if ( is_multisite() ) {
 			$membership = AccountAccess::membership_id( $user_id );
 			if ( ! $membership ) {
@@ -114,7 +133,7 @@ final class AbilityAccess {
 			}
 			$value = array(
 				'membership' => $membership,
-				'abilities'  => $names,
+				'abilities'  => $value,
 			);
 		}
 		return (bool) update_user_meta( $user_id, self::override_key(), $value ) || get_user_meta( $user_id, self::override_key(), true ) === $value;
@@ -177,7 +196,7 @@ final class AbilityAccess {
 		if ( ! is_array( $grant ) || isset( $grant['workflow'] ) ) {
 			return array();
 		}
-		return array_values( array_filter( $policy, static fn ( string $name ): bool => in_array( $name, $grant, true ) ) );
+		return array_values( array_intersect( $policy, self::selected_names( $grant ) ) );
 	}
 
 	/**

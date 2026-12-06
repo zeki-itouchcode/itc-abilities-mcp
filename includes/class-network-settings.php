@@ -101,8 +101,8 @@ final class NetworkSettings {
 		}
 		?>
 		<h2><?php esc_html_e( 'ITC MCP', 'itc-abilities-mcp' ); ?></h2>
-		<?php wp_nonce_field( 'itc_mcp_network_pause', 'itc_mcp_network_nonce', false ); ?>
-		<label><input type="checkbox" name="itc_mcp_pause" value="1" <?php checked( self::paused() ); ?> aria-describedby="itc-mcp-network-help">
+		<?php wp_nonce_field( 'itc_abilities_mcp_network_pause', 'itc_abilities_mcp_network_nonce', false ); ?>
+		<label><input type="checkbox" name="itc_abilities_mcp_pause" value="1" <?php checked( self::paused() ); ?> aria-describedby="itc-mcp-network-help">
 			<?php esc_html_e( 'Pause assistant access across this network', 'itc-abilities-mcp' ); ?></label>
 		<p class="description" id="itc-mcp-network-help"><?php esc_html_e( 'Pausing stops new sign-ins and existing assistants on every site. Resuming restores each site’s own settings.', 'itc-abilities-mcp' ); ?></p>
 		<?php
@@ -112,11 +112,11 @@ final class NetworkSettings {
 	 * Save the authorized network pause selection.
 	 */
 	public static function save_network_field(): void {
-		if ( ! current_user_can( 'manage_network_options' ) || ! isset( $_POST['itc_mcp_network_nonce'] ) ) {
+		if ( ! current_user_can( 'manage_network_options' ) || ! isset( $_POST['itc_abilities_mcp_network_nonce'] ) ) {
 			return;
 		}
-		check_admin_referer( 'itc_mcp_network_pause', 'itc_mcp_network_nonce' );
-		update_network_option( get_current_network_id(), self::PAUSED, '1' === Request::field( 'itc_mcp_pause' ) );
+		check_admin_referer( 'itc_abilities_mcp_network_pause', 'itc_abilities_mcp_network_nonce' );
+		update_network_option( get_current_network_id(), self::PAUSED, '1' === Request::field( 'itc_abilities_mcp_pause' ) );
 	}
 
 	/**

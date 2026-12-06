@@ -18,16 +18,8 @@ $check = static function ( bool $ok, string $message ): void {
 $ability = static fn ( string $name ) => wp_get_ability( 'itc-content/' . $name );
 $check( null !== $ability( 'publish-page' ), 'Built-in editorial abilities must be registered automatically.' );
 // These types exist for this request only; exercise registration after discovery.
-$story = register_post_type( 'itc_qa_story', [
-	'public' => true, 'label' => 'QA Stories', 'rewrite' => false,
-	'supports' => [ 'title', 'editor', 'revisions' ],
-	'capability_type' => [ 'qa_story', 'qa_stories' ], 'map_meta_cap' => true,
-] );
-register_post_type( 'itc-qa-story', [ 'public' => true, 'rewrite' => false ] );
-$check( wp_has_ability( DraftAbilities::name( 'publish', 'itc-qa-story' ) ) && DraftAbilities::name( 'publish', 'itc-qa-story' ) !== DraftAbilities::name( 'publish', 'itc_qa_story' ), 'Distinct type slugs must have distinct grants.' );
-unregister_post_type( 'itc-qa-story' );
-register_post_type( 'itc-qa-story', [ 'public' => false, 'rewrite' => false ] );
-$check( ! wp_has_ability( DraftAbilities::name( 'publish', 'itc-qa-story' ) ) && ! wp_has_ability( DraftAbilities::name( 'publish', 'attachment' ) ), 'Private types and attachments should be absent.' );
+register_post_type( 'itc_qa_story', [ 'public' => true, 'rewrite' => false ] );
+$check( ! wp_has_ability( DraftAbilities::name( 'publish', 'itc_qa_story' ) ), 'Public custom types require a reviewed integration.' );
 // Keep diagnostic activity in memory so the shared site's history and email settings are preserved.
 $log = [];
 add_filter( 'pre_option_itc_abilities_mcp_activity_settings', static fn () => [ 'log' => true, 'email' => false, 'notice' => false ] );
@@ -54,13 +46,7 @@ try {
 		$check( ! is_wp_error( $id ), 'Fixture account creation failed.' );
 		$people[ $role ] = $id;
 	}
-	$editor = wp_set_current_user( $people['editor'] );
-	$create = wp_get_ability( DraftAbilities::name( 'create-draft', 'itc_qa_story' ) );
-	$check( true !== $create->check_permissions( [] ) && ! in_array( $create->get_name(), AbilityAccess::user_policy( $editor->ID ), true ), 'New post types must respect custom capabilities and explicit grants.' );
-	foreach ( [ 'edit_posts', 'edit_published_posts', 'publish_posts' ] as $cap ) {
-		$editor->add_cap( $story->cap->$cap );
-	}
-	foreach ( [ 'post', 'page', 'itc_qa_story' ] as $type ) {
+	foreach ( [ 'post', 'page' ] as $type ) {
 		wp_set_current_user( $people['editor'] );
 		$html = '<!-- wp:paragraph --><p>First passage</p><!-- /wp:paragraph -->';
 		$created = $invoke( wp_get_ability( DraftAbilities::name( 'create-draft', $type ) ), [ 'title' => 'Temporary editorial QA', 'content' => $html ] );
@@ -129,7 +115,7 @@ try {
 	ob_start();
 	AbilityPicker::render( 'qa-content', [] );
 	$table = ob_get_clean();
-	$check( str_contains( $table, 'ITC Abilities MCP — Content' ) && str_contains( $table, '<h4>QA Stories</h4>' ) && 4 * ( 2 + count( get_post_types( [ 'public' => true, '_builtin' => false ] ) ) ) === count( \ItouchCode\AbilitiesMcp\Levels::groups()['itc-content']['abilities'] ), 'Roles must show four actions per public content type in the plugin group.' );
+	$check( str_contains( $table, 'ITC Abilities MCP — Content' ) && ! str_contains( $table, '<h4>QA Stories</h4>' ) && 8 === count( \ItouchCode\AbilitiesMcp\Levels::groups()['itc-content']['abilities'] ), 'The connector offers reviewed post and page actions only.' );
 	$check( str_contains( $table, 'Saving access does not edit or publish content.' ) && str_contains( $table, 'aria-describedby="qa-content/itc-content/edit-published-page-effect"' ), 'The ability choices must describe their effect inline.' );
 	echo "Passed abilities table check.\n";
 } finally {

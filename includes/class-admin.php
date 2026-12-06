@@ -26,8 +26,8 @@ final class Admin {
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
 		// Before WordPress refuses the old page address, which happens ahead of admin_init.
 		add_action( 'admin_menu', array( self::class, 'redirect_old_pages' ), 0 );
-		add_action( 'admin_post_itc_mcp_group', array( self::class, 'save_group' ) );
-		add_action( 'admin_post_itc_mcp_activity', array( self::class, 'save_activity' ) );
+		add_action( 'admin_post_itc_abilities_mcp_group', array( self::class, 'save_group' ) );
+		add_action( 'admin_post_itc_abilities_mcp_activity', array( self::class, 'save_activity' ) );
 		Activity::register();
 	}
 
@@ -178,7 +178,7 @@ final class Admin {
 		?>
 		<div class="wrap itc-mcp-admin">
 			<?php self::header( __( 'ITC MCP: AI assistants', 'itc-abilities-mcp' ) ); ?>
-			<p><?php esc_html_e( 'Let AI assistants such as Claude or ChatGPT use selected abilities on this site. Each person signs in with their own WordPress account, and WordPress permissions apply to every request.', 'itc-abilities-mcp' ); ?></p>
+			<p><?php esc_html_e( 'Choose who can use supported editorial actions on this site. After upgrading from 1.0.0, review Forms and Media access under Roles and individual MCP access. Previous third-party grants require a new selection.', 'itc-abilities-mcp' ); ?></p>
 			<div class="itc-mcp-stack">
 				<section class="itc-mcp-card">
 					<h2><?php esc_html_e( 'Connection', 'itc-abilities-mcp' ); ?></h2>
@@ -254,9 +254,9 @@ final class Admin {
 									<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Roles', 'itc-abilities-mcp' ); ?></a>
 								<?php elseif ( $fresh || ! $roles ) : ?>
 									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itc-mcp-actions">
-										<input type="hidden" name="action" value="itc_mcp_group">
+										<input type="hidden" name="action" value="itc_abilities_mcp_group">
 										<input type="hidden" name="group" value="<?php echo esc_attr( $key ); ?>">
-										<?php wp_nonce_field( 'itc_mcp_group_' . $key ); ?>
+										<?php wp_nonce_field( 'itc_abilities_mcp_group_' . $key ); ?>
 										<?php submit_button( __( 'Turn on for administrators', 'itc-abilities-mcp' ), 'secondary', 'turn_on', false ); ?>
 										<?php if ( $fresh ) : ?>
 											<?php submit_button( __( 'Keep off', 'itc-abilities-mcp' ), 'link', 'dismiss', false ); ?>
@@ -278,7 +278,7 @@ final class Admin {
 	public static function save_group(): void {
 		self::require_admin_post();
 		$key = isset( $_POST['group'] ) && is_string( $_POST['group'] ) ? sanitize_text_field( wp_unslash( $_POST['group'] ) ) : '';
-		check_admin_referer( 'itc_mcp_group_' . $key );
+		check_admin_referer( 'itc_abilities_mcp_group_' . $key );
 		$groups = Levels::groups();
 		if ( 'itc-content' === $key || ! isset( $groups[ $key ] ) ) {
 			wp_die(
@@ -293,7 +293,7 @@ final class Admin {
 		$names = array_keys( $groups[ $key ]['abilities'] );
 		if ( isset( $_POST['turn_on'] ) ) {
 			$current = AbilityAccess::defaults( 'administrator' );
-			update_option( AbilityAccess::role_key( 'administrator' ), array_values( array_unique( array_merge( $current, $names ) ) ), false );
+			update_option( AbilityAccess::role_key( 'administrator' ), AbilityAccess::selection( array_unique( array_merge( $current, $names ) ) ), false );
 		}
 		self::mark_known( $names );
 		wp_safe_redirect( self::url( self::OVERVIEW, array( 'saved' => '1' ) ) );
@@ -502,8 +502,8 @@ final class Admin {
 			<details class="itc-mcp-connection">
 				<summary><?php esc_html_e( 'Activity settings', 'itc-abilities-mcp' ); ?></summary>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itc-mcp-card itc-mcp-settings">
-				<input type="hidden" name="action" value="itc_mcp_activity">
-				<?php wp_nonce_field( 'itc_mcp_activity' ); ?>
+				<input type="hidden" name="action" value="itc_abilities_mcp_activity">
+				<?php wp_nonce_field( 'itc_abilities_mcp_activity' ); ?>
 				<fieldset>
 					<legend class="screen-reader-text"><?php esc_html_e( 'Activity settings', 'itc-abilities-mcp' ); ?></legend>
 					<span class="itc-mcp-actions">
@@ -535,7 +535,7 @@ final class Admin {
 	 */
 	public static function save_activity(): void {
 		self::require_admin_post();
-		check_admin_referer( 'itc_mcp_activity' );
+		check_admin_referer( 'itc_abilities_mcp_activity' );
 		$clearing = isset( $_POST['clear'] ) || empty( $_POST['log'] );
 		if ( $clearing && Activity::entries() && '1' !== Request::field( 'confirm_clear' ) ) {
 			wp_die(

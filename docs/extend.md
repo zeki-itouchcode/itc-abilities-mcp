@@ -1,41 +1,13 @@
-# Add an ability to ITC MCP
+# Add a supported editorial integration
 
-An active WordPress plugin can provide its own abilities. ITC discovers eligible tools through the WordPress Abilities API. Use a stable namespace belonging to your plugin. The namespace groups tools together on the Roles screen.
+Keep the implementation and its WordPress permission checks in the plugin that owns the data. The connector owns sign-in, discovery, role and user policy, and connection restrictions.
 
-## Try a small provider
+To propose an integration, identify the individual operation, its inputs, its output, its required capabilities and any side effects. Include a small permitted example, a denied example, the provider source revision and its registration entry point. Registering a public ability by itself does not make it available through this OAuth endpoint.
 
-Save this PHP file in its own plugin directory and activate it on a test site.
+Review the implementation and the code it calls. Add its exact name and callback binding to `EditorialScope`, with checks for inputs that would expand its effect. For external providers the connector checks the expected provider directory, provider version, actual callbacks and reviewed registration-file digest. Recheck changes to the provider and its dependencies on release. The connector fails closed when the registered implementation does not match. This boundary governs remote clients; installed WordPress code is trusted.
 
-```php
-<?php
-/**
- * Plugin Name: Editorial tools example
- */
+Run the scope, grant and revocation tests. Check discovery, inspection and execution as both an Editor and an administrator, including an old connection. Each new integration requires an explicit grant. The list used to recognize pre-1.0.1 grants stays frozen.
 
-add_action( 'wp_abilities_api_init', static function () {
-    wp_register_ability( 'editorial-tools/get-site-title', [
-        'label'               => 'Read the site title',
-        'description'         => 'Return the configured title of this site.',
-        'category'            => 'site',
-        'output_schema'       => [ 'type' => 'string' ],
-        'permission_callback' => static fn () => current_user_can( 'read' ),
-        'execute_callback'    => static fn () => get_bloginfo( 'name' ),
-        'meta'                => [
-            'mcp'         => [ 'public' => true ],
-            'annotations' => [ 'readonly' => true, 'destructive' => false, 'idempotent' => true ],
-        ],
-    ] );
-} );
-```
+To exercise the offline registration contract with provider sources, run `php tests/editorial-scope.php /path/to/connector /path/to/plugins`. The latter directory should contain the supported `itc-forms` and `itc-media-workspace` trees. This test registers callbacks without installing WordPress or writing site data.
 
-Open **ITC MCP → Roles** and grant **Read the site title** to the intended role. Connect as a member of that role and ask for the site title. Verify a second account without the grant cannot call the ability. User overrides and narrower connection grants can affect the result. The public metadata makes a tool eligible for discovery; the permission callback still governs execution.
-
-## Add a write operation
-
-See the [draft provider](../includes/class-draft-abilities.php) for separately grantable post and page tools. In **ITC MCP → Roles**, choose a role and expand **ITC Abilities MCP — Content** to grant **Create a draft post** or **Create a draft page**. Draft editing, editing published content and publishing are separate choices for each post type, including public custom post types registered by themes and plugins. The edit and publish tools preview by default. To save, repeat the same request with the returned version as `apply_version`.
-
-For a new write tool, define accepted fields and reject additional properties. Check the WordPress capability for the operation and target. Set author and status on the server when they are part of the tool’s promise. Describe side effects and repeat-call behavior. Return the smallest useful result, such as an ID and editor link. Test the denied path as well as a successful call, then check the saved object and Activity entry.
-
-## Verify discovery in an assistant
-
-Connect to the intended site's MCP URL as a test user. Ask the assistant to list its available abilities and identify the site. Grant only the example ability to the user's role and repeat discovery. Run it once, then revoke the connection and repeat the request. The second request should require a new sign-in. Test writes with a disposable draft and confirm the stored result in WordPress.
+The released Forms 0.15.6 package uses its own MCP route and does not register WordPress abilities. The seven Forms operations require the reviewed abilities-bridge implementation. Media Workspace 0.3.43 and 0.3.44 have matching registration sources for the three reviewed media operations.

@@ -31,7 +31,15 @@ namespace {
 	use ItouchCode\AbilitiesMcp\Levels;
 
 	final class WP_Ability {
-		public function __construct( private string $name, private array $meta ) {}
+		protected $execute_callback;
+		protected $permission_callback;
+		public function __construct( private string $name, private array $meta ) {
+			if ( preg_match( '~^itc-content/(edit-draft|publish)-(post|page)$~', $name, $match ) ) {
+				$operation = new \ItouchCode\AbilitiesMcp\ContentChange( $match[2], $match[1] );
+				$this->execute_callback = [ $operation, 'execute' ];
+				$this->permission_callback = [ $operation, 'permitted' ];
+			}
+		}
 		public function get_name(): string { return $this->name; }
 		public function get_meta(): array { return $this->meta; }
 		public function get_label(): string { return $this->name; }
@@ -42,7 +50,8 @@ namespace {
 		}
 	}
 	final class WP_REST_Request {
-		public function __construct( private string $route, private array $headers ) {}
+		public function __construct( private string $route, private array $headers, private string $body = '' ) {}
+		public function get_body(): string { return $this->body; }
 		public function get_route(): string { return $this->route; }
 		public function get_header( string $name ): ?string { return $this->headers[$name] ?? null; }
 	}
@@ -100,7 +109,10 @@ namespace {
 	function wp_send_json( array $value, int $status ): never { throw new RuntimeException( $value['error'], $status ); }
 
 	function wp_unslash( mixed $value ): mixed { return $value; }
-	require dirname( __DIR__ ) . '/includes/class-request.php';
+	require dirname( __DIR__ ) . '/includes/class-editorial-scope.php';
+require dirname( __DIR__ ) . '/includes/class-draft-abilities.php';
+require dirname( __DIR__ ) . '/includes/class-content-change.php';
+require dirname( __DIR__ ) . '/includes/class-request.php';
 	require dirname( __DIR__ ) . '/includes/class-site-context.php';
 	require dirname( __DIR__ ) . '/includes/class-account-access.php';
 	require dirname( __DIR__ ) . '/includes/class-ability-access.php';
@@ -162,14 +174,14 @@ namespace {
 	];
 	$GLOBALS['passwords'] = [ 7 => [ $uuid => [ 'app_id' => $client ], $other_uuid => [ 'app_id' => $client ] ] ];
 	$GLOBALS['abilities'] = [
-		'forms/draft' => new WP_Ability( 'forms/draft', [ 'mcp' => [ 'public' => true ] ] ),
-		'media/list' => new WP_Ability( 'media/list', [ 'public' => true ] ),
-		'forms/publish' => new WP_Ability( 'forms/publish', [ 'public' => true, 'mcp' => [ 'public' => false ] ] ),
+		'itc-content/edit-draft-post' => new WP_Ability( 'itc-content/edit-draft-post', [ 'mcp' => [ 'public' => true ] ] ),
+		'itc-content/edit-draft-page' => new WP_Ability( 'itc-content/edit-draft-page', [ 'public' => true ] ),
+		'itc-content/publish-post' => new WP_Ability( 'itc-content/publish-post', [ 'public' => true, 'mcp' => [ 'public' => false ] ] ),
 		'mcp-adapter/execute-ability' => new WP_Ability( 'mcp-adapter/execute-ability', [ 'public' => true ] ),
 	];
 	$other_server = new Server( 'mcp-adapter-default-server' );
 	$execute = 'mcp-adapter-execute-ability';
-	$draft = [ 'ability_name' => 'forms/draft' ];
+	$draft = [ 'ability_name' => 'itc-content/edit-draft-post' ];
 	$route = '/mcp/' . ConnectionPolicy::SERVER;
 	$catalog = [ 'abilities' => array_map( static fn ( string $name ): array => [ 'name' => $name ], array_keys( $GLOBALS['abilities'] ) ) ];
 	$discover = 'mcp-adapter-discover-abilities';
@@ -181,11 +193,21 @@ namespace {
 	$empty = ConnectionPolicy::filter_catalog( $catalog, [], $discover, null, $server );
 	expect( [] === $empty['abilities'] && str_contains( $empty['message'], 'Ask your WordPress administrator' ), 'An unconfigured role must have an empty catalog with next steps.' );
 
-	$GLOBALS['options'][AbilityAccess::role_key( 'editor' )] = [ 'forms/draft', 'forms/publish' ];
-	$GLOBALS['options'][AbilityAccess::role_key( 'author' )] = [ 'media/list' ];
+	$GLOBALS['options'][AbilityAccess::role_key( 'editor' )] = [ 'itc-content/edit-draft-post', 'itc-content/publish-post' ];
+	$GLOBALS['options'][AbilityAccess::role_key( 'author' )] = [ 'itc-content/edit-draft-page' ];
 	expect( $draft === ConnectionPolicy::check_tool( $draft, $execute, null, $server ), 'A new connection automatically uses role defaults.' );
+	$unreviewed = 'example/site-setting';
+	$GLOBALS['abilities'][$unreviewed] = new WP_Ability( $unreviewed, [ 'mcp' => [ 'public' => true ] ] );
+	$GLOBALS['options'][AbilityAccess::role_key( 'editor' )][] = $unreviewed;
+	$call = [ 'method' => 'tools/call', 'params' => [ 'name' => $execute, 'arguments' => [ 'ability_name' => $unreviewed ] ] ];
+	$raw = new WP_REST_Request( $route, [ 'authorization' => 'Bearer valid' ], json_encode( $call ) );
+	expect( is_wp_error( ConnectionPolicy::capture_request( null, [], $raw ) ), 'An old grant cannot reach an unreviewed provider permission callback.' );
+	expect( is_wp_error( ConnectionPolicy::check_tool( $call['params']['arguments'], $execute, null, $server ) ), 'Execution denies a granted but unreviewed tool.' );
+	expect( is_wp_error( ConnectionPolicy::check_tool( $call['params']['arguments'], 'mcp-adapter-get-ability-info', null, $server ) ), 'Inspection denies a granted but unreviewed tool.' );
+	$raw = new WP_REST_Request( $route, [ 'authorization' => 'Bearer valid' ], json_encode( [ $call ] ) );
+	expect( is_wp_error( ConnectionPolicy::capture_request( null, [], $raw ) ), 'Batch admission enforces the same boundary.' );
 	// Arbitrary result IDs from another provider must never turn into WordPress edit links.
-	$unrelated = [ 'ability_name' => 'media/list' ];
+	$unrelated = [ 'ability_name' => 'itc-content/edit-draft-page' ];
 	ConnectionPolicy::check_tool( $unrelated, $execute, null, $server );
 	ConnectionPolicy::filter_catalog( [ 'id' => 999, 'revision' => 123 ], $unrelated, $execute, null, $server );
 	$logged = \ItouchCode\AbilitiesMcp\Activity::entries();
@@ -194,14 +216,14 @@ namespace {
 	expect( is_int( $verified_at ) && $verified_at > 0, 'An authenticated discovery confirms the connection even when no tools are assigned.' );
 	$available = ConnectionPolicy::filter_catalog( $catalog, [], $discover, null, $server );
 	expect( $verified_at === get_user_meta( 7, ConnectionPolicy::discovery_key( $uuid ), true ), 'Later discovery keeps the first confirmed check.' );
-	expect( [ 'forms/draft', 'media/list' ] === array_column( $available['abilities'], 'name' ), 'Discovery exposes only eligible role abilities.' );
-	expect( str_contains( $available['message'], 'forms/draft, media/list' ) && ! str_contains( $available['message'], 'forms/publish' ), 'The summary names only abilities visible to this connection.' );
+	expect( [ 'itc-content/edit-draft-post', 'itc-content/edit-draft-page' ] === array_column( $available['abilities'], 'name' ), 'Discovery exposes only eligible role abilities.' );
+	expect( str_contains( $available['message'], 'itc-content/edit-draft-post, itc-content/edit-draft-page' ) && ! str_contains( $available['message'], 'itc-content/publish-post' ), 'The summary names only abilities visible to this connection.' );
 	expect( str_contains( $available['message'], 'assigned these abilities to this connection' ) && str_contains( $available['message'], 'WordPress checks your permission when you use each one.' ), 'Discovery distinguishes an assignment from permission to perform an action.' );
 	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = [];
 	expect( [] === AbilityAccess::connection_abilities( 7, $uuid ), 'An explicit empty connection restriction must not fall back to role grants.' );
 	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = AbilityAccess::FOLLOW_POLICY;
-	expect( [ 'forms/draft', 'media/list' ] === AbilityAccess::connection_abilities( 7, $uuid ), 'An existing follow-policy connection combines eligible role defaults.' );
-	$GLOBALS['grants'][AbilityAccess::override_key()] = [ 'media/list' ];
+	expect( [ 'itc-content/edit-draft-post', 'itc-content/edit-draft-page' ] === AbilityAccess::connection_abilities( 7, $uuid ), 'An existing follow-policy connection combines eligible role defaults.' );
+	$GLOBALS['grants'][AbilityAccess::override_key()] = [ 'itc-content/edit-draft-page' ];
 	expect( is_wp_error( ConnectionPolicy::check_tool( $draft, $execute, null, $server ) ), 'A user override replaces the role policy.' );
 	$GLOBALS['grants'][AbilityAccess::override_key()] = [];
 	expect( [] === AbilityAccess::connection_abilities( 7, $uuid ), 'An empty override must not fall back to role grants.' );
@@ -225,11 +247,13 @@ namespace {
 		isset( $args['parameters']['collection_id'] ) && 11 !== $args['parameters']['collection_id'] ? new WP_Error( 'scope', 'Only collection 11.' ) : $args;
 	expect( is_wp_error( ConnectionPolicy::check_tool( $draft + [ 'parameters' => [ 'collection_id' => 14 ] ], $execute, null, $server ) ), 'A provider can limit a connection through the filter.' );
 	expect( $draft === ConnectionPolicy::check_tool( $draft, $execute, null, $server ), 'The filter passes calls it allows.' );
+	$GLOBALS['filters']['itc_abilities_mcp_tool_args'] = static fn () => [ 'ability_name' => 'example/other' ];
+	expect( is_wp_error( ConnectionPolicy::check_tool( $draft, $execute, null, $server ) ), 'A provider filter cannot replace the authorized operation.' );
 	unset( $GLOBALS['filters']['itc_abilities_mcp_tool_args'] );
 	expect( 'denied' === end( $GLOBALS['options']['itc_abilities_mcp_activity'] )['outcome'], 'A call the provider refuses is logged as not allowed.' );
 	ConnectionPolicy::filter_catalog( [ 'ok' => true ], $draft, $execute, null, $server );
 	$last = end( $GLOBALS['options']['itc_abilities_mcp_activity'] );
-	expect( 'done' === $last['outcome'] && 'forms/draft' === $last['ability'] && 7 === $last['user'] && ! isset( $last['parameters'] ), 'A finished call is logged without its input.' );
+	expect( 'done' === $last['outcome'] && 'itc-content/edit-draft-post' === $last['ability'] && 7 === $last['user'] && ! isset( $last['parameters'] ), 'A finished call is logged without its input.' );
 	ConnectionPolicy::filter_catalog( [ 'success' => true, 'data' => [ 'preview' => true, 'confirm' => 'x' ] ], $draft, $execute, null, $server );
 	expect( 'preview' === end( $GLOBALS['options']['itc_abilities_mcp_activity'] )['outcome'], 'A preview is logged as a preview, not as a change.' );
 	ConnectionPolicy::filter_catalog( new WP_Error( 'failed', 'No.' ), $draft, $execute, null, $server );
@@ -237,7 +261,7 @@ namespace {
 	$GLOBALS['options'][Activity::SETTINGS] = [ 'log' => false, 'email' => true ];
 	$GLOBALS['mail'] = [];
 	$before = count( $GLOBALS['options']['itc_abilities_mcp_activity'] );
-	Activity::record( 7, 'Test app', 'forms/draft', 'done' );
+	Activity::record( 7, 'Test app', 'itc-content/edit-draft-post', 'done' );
 	expect( $before === count( $GLOBALS['options']['itc_abilities_mcp_activity'] ) && 1 === count( $GLOBALS['mail'] ), 'With the log off nothing is stored, and the change email still goes out.' );
 	$GLOBALS['abilities']['x/read'] = $group['x/read'];
 	Activity::record( 7, 'Test app', 'x/read', 'done' );
@@ -249,21 +273,21 @@ namespace {
 		expect( $expected === Activity::days( $input ), 'The number of days stays between 1 and 3650.' );
 	}
 	$GLOBALS['options']['itc_abilities_mcp_activity'] = [
-		[ 'time' => time() - 40 * DAY_IN_SECONDS, 'user' => 7, 'app' => 'a', 'ability' => 'forms/draft', 'outcome' => 'done' ],
-		[ 'time' => time() - DAY_IN_SECONDS, 'user' => 7, 'app' => 'a', 'ability' => 'forms/draft', 'outcome' => 'done' ],
+		[ 'time' => time() - 40 * DAY_IN_SECONDS, 'user' => 7, 'app' => 'a', 'ability' => 'itc-content/edit-draft-post', 'outcome' => 'done' ],
+		[ 'time' => time() - DAY_IN_SECONDS, 'user' => 7, 'app' => 'a', 'ability' => 'itc-content/edit-draft-post', 'outcome' => 'done' ],
 	];
 	Activity::save_settings( [ 'log' => '1', 'days' => '30' ] );
 	expect( 30 === Activity::settings()['days'] && 1 === count( $GLOBALS['options']['itc_abilities_mcp_activity'] ), 'Shortening the period removes older entries straight away.' );
 	unset( $GLOBALS['options'][Activity::SETTINGS] );
 
-	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = [ 'forms/draft', 'forms/archive', 'forms/publish', 'mcp-adapter/execute-ability' ];
+	$GLOBALS['grants'][ConnectionPolicy::grant_key( $uuid )] = [ 'itc-content/edit-draft-post', 'forms/archive', 'itc-content/publish-post', 'mcp-adapter/execute-ability' ];
 	$GLOBALS['abilities']['forms/archive'] = new WP_Ability( 'forms/archive', [ 'public' => true ] );
-	expect( [ 'forms/draft' ] === AbilityAccess::connection_abilities( 7, $uuid ), 'A custom restriction must intersect the current user policy.' );
-	$GLOBALS['grants'][ConnectionPolicy::grant_key( $other_uuid )] = [ 'media/list' ];
+	expect( [ 'itc-content/edit-draft-post' ] === AbilityAccess::connection_abilities( 7, $uuid ), 'A custom restriction must intersect the current user policy.' );
+	$GLOBALS['grants'][ConnectionPolicy::grant_key( $other_uuid )] = [ 'itc-content/edit-draft-page' ];
 	expect( $draft === ConnectionPolicy::check_tool( $draft, $execute, null, $server ), 'Explicitly approved eligible ability should pass the connection policy.' );
-	expect( is_wp_error( ConnectionPolicy::check_tool( [ 'ability_name' => 'forms/publish' ], $execute, null, $server ) ), 'Ability-owner opt-outs must remain effective.' );
+	expect( is_wp_error( ConnectionPolicy::check_tool( [ 'ability_name' => 'itc-content/publish-post' ], $execute, null, $server ) ), 'Ability-owner opt-outs must remain effective.' );
 	expect( is_wp_error( ConnectionPolicy::check_tool( [ 'ability_name' => 'mcp-adapter/execute-ability' ], $execute, null, $server ) ), 'An adapter helper must not be callable as an ability.' );
-	expect( is_wp_error( ConnectionPolicy::check_tool( [ 'ability_name' => 'media/list' ], 'mcp-adapter-get-ability-info', null, $server ) ), 'One grant cannot inspect a different grant’s ability.' );
+	expect( is_wp_error( ConnectionPolicy::check_tool( [ 'ability_name' => 'itc-content/edit-draft-page' ], 'mcp-adapter-get-ability-info', null, $server ) ), 'One grant cannot inspect a different grant’s ability.' );
 	$GLOBALS['claims']['app_pass_id'] = $other_uuid;
 	ConnectionPolicy::capture_request( null, [], new WP_REST_Request( $route, [ 'authorization' => 'Bearer valid' ] ) );
 	expect( is_wp_error( ConnectionPolicy::check_tool( $draft, $execute, null, $server ) ), 'Connections of one user must have separate abilities.' );

@@ -4,7 +4,7 @@ Tags: mcp, abilities, permissions, editorial, multisite
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -17,8 +17,9 @@ ITC Abilities MCP is developed by [iTouchCode](https://itouchcode.com/).
 ITC Abilities MCP gives compatible assistants a site-specific MCP URL. People sign in to WordPress in their browser. Administrators assign abilities by role or person, and WordPress checks the signed-in user's permissions on each operation.
 
 * Give an Editor permission to create drafts while reserving publication for another role.
-* Choose separate actions for posts, pages and public custom post types. Edit and publish operations preview the change before applying it.
-* Connect abilities supplied by other plugins. Developers can follow the [extension guide](https://github.com/zeki-itouchcode/itc-abilities-mcp/blob/c2e63cc/docs/extend.md).
+* Choose separate actions for posts and pages. Edit and publish operations preview the change before applying it.
+* With a reviewed Media Workspace build, grant missing-alt-text lookup or single-image alt-text editing. Reading the duplicate report also requires the WordPress manage_options capability.
+* ITC Forms 0.15.6 does not expose form-design actions through this connector. The reviewed Forms integration is available in a development build only.
 * Inspect connections and activity, revoke a session or block a person on one site. Multisite networks can share role templates for each site to review and adopt.
 
 == Installation ==
@@ -56,7 +57,16 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 
 == Changelog ==
 
+= 1.0.1 =
+* Restrict assistant connections to reviewed editorial operations. Custom post type actions and unreviewed third-party actions are no longer available. Reselect any supported provider actions after upgrading. Existing post and page grants remain available.
+* Prepare the OAuth dependency during packaging and exclude development scripts from the installed plugin.
+
 = 1.0.0 =
 * Adds separate role choices for creating drafts, editing drafts, editing published content and publishing for each public custom post type.
 * Links successful editorial saves to their WordPress item and matching revision when available.
 * Supports site-specific connections, membership removal and role templates on Multisite.
+
+== Upgrade Notice ==
+
+= 1.0.1 =
+Post and page grants carry over. Custom post type actions are removed. Review role, user and connection grants to restore supported provider actions.

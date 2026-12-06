@@ -117,9 +117,9 @@ final class RoleTemplate {
 		}
 		?>
 		<form id="itc-mcp-share-template" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-			<input type="hidden" name="action" value="itc_mcp_network_template">
+			<input type="hidden" name="action" value="itc_abilities_mcp_network_template">
 			<input type="hidden" name="role" value="<?php echo esc_attr( $role ); ?>">
-			<?php wp_nonce_field( 'itc_mcp_template_' . $role, 'itc_mcp_template_nonce', false ); ?>
+			<?php wp_nonce_field( 'itc_abilities_mcp_template_' . $role, 'itc_abilities_mcp_template_nonce', false ); ?>
 		</form>
 		<?php
 	}
@@ -133,7 +133,7 @@ final class RoleTemplate {
 			wp_die( esc_html__( 'Access denied.', 'itc-abilities-mcp' ), '', array( 'response' => 403 ) );
 		}
 		$role = Request::field( 'role' );
-		check_admin_referer( 'itc_mcp_template_' . $role, 'itc_mcp_template_nonce' );
+		check_admin_referer( 'itc_abilities_mcp_template_' . $role, 'itc_abilities_mcp_template_nonce' );
 		$operation = Request::field( 'operation' );
 		if ( ! wp_roles()->is_role( $role ) || ! in_array( $operation, array( 'share', 'retire' ), true ) ) {
 			wp_die( esc_html__( 'Choose a valid role and template action.', 'itc-abilities-mcp' ), '', array( 'response' => 400 ) );

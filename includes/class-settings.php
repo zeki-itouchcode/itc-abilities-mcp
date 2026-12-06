@@ -27,7 +27,7 @@ final class Settings {
 		add_filter( 'manage_users_custom_column', array( self::class, 'user_column' ), 10, 3 );
 		add_filter( 'user_row_actions', array( self::class, 'user_actions' ), 10, 2 );
 		add_action( 'admin_post_itc_abilities_mcp_user_policy', array( self::class, 'save_user_policy' ) );
-		add_action( 'admin_post_itc_mcp_network_template', array( RoleTemplate::class, 'save_network_template' ) );
+		add_action( 'admin_post_itc_abilities_mcp_network_template', array( RoleTemplate::class, 'save_network_template' ) );
 		add_action( 'admin_post_itc_abilities_mcp_role_policy', array( self::class, 'save_role_policy' ) );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'assets' ) );
 		add_action( 'admin_post_itc_abilities_mcp_save', array( self::class, 'save' ) );
@@ -144,7 +144,7 @@ final class Settings {
 	 */
 	public static function user_columns( array $columns ): array {
 		if ( current_user_can( 'manage_options' ) ) {
-			$columns['itc_mcp_access'] = __( 'MCP access', 'itc-abilities-mcp' );
+			$columns['itc_abilities_mcp_access'] = __( 'MCP access', 'itc-abilities-mcp' );
 		}
 		return $columns;
 	}
@@ -157,7 +157,7 @@ final class Settings {
 	 * @param int    $user_id WordPress user ID.
 	 */
 	public static function user_column( string $value, string $column, int $user_id ): string {
-		if ( 'itc_mcp_access' !== $column || ! current_user_can( 'manage_options' ) ) {
+		if ( 'itc_abilities_mcp_access' !== $column || ! current_user_can( 'manage_options' ) ) {
 			return $value;
 		}
 		$status = __( 'No connections', 'itc-abilities-mcp' );
@@ -181,7 +181,7 @@ final class Settings {
 	 */
 	public static function user_actions( array $actions, \WP_User $user ): array {
 		if ( current_user_can( 'manage_options' ) ) {
-			$actions['itc_mcp_access'] = '<a href="' . esc_url( self::user_url( $user->ID ) ) . '">' . esc_html__( 'MCP access', 'itc-abilities-mcp' ) . '</a>';
+			$actions['itc_abilities_mcp_access'] = '<a href="' . esc_url( self::user_url( $user->ID ) ) . '">' . esc_html__( 'MCP access', 'itc-abilities-mcp' ) . '</a>';
 		}
 		return $actions;
 	}
@@ -259,7 +259,7 @@ final class Settings {
 				<input type="hidden" name="action" value="itc_abilities_mcp_user_policy">
 				<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user->ID ); ?>">
 				<input type="hidden" name="baseline" value="<?php echo esc_attr( self::access_baseline( $user->ID, $inherited, $override, $legacy ) ); ?>">
-				<?php self::user_form_nonce( 'itc_mcp_user_policy_' . $user->ID ); ?>
+				<?php self::user_form_nonce( 'itc_abilities_mcp_user_policy_' . $user->ID ); ?>
 				<?php if ( null !== $legacy ) : ?>
 					<p class="notice notice-warning inline"><?php esc_html_e( 'This override was saved before site memberships were tracked. Review its selections and save user access to restore it.', 'itc-abilities-mcp' ); ?></p>
 				<?php endif; ?>
@@ -313,7 +313,7 @@ final class Settings {
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itc-mcp-policy-form" id="itc-mcp-role-abilities" data-access-editor="role" data-role-settings data-conflict="<?php esc_attr_e( 'The saved role changed in another session. Reload the page and review the current policy before saving.', 'itc-abilities-mcp' ); ?>" data-error="<?php esc_attr_e( 'Could not confirm the save. Your selections are still here.', 'itc-abilities-mcp' ); ?>">
 					<input type="hidden" name="action" value="itc_abilities_mcp_role_policy">
 					<input type="hidden" name="role" value="<?php echo esc_attr( $role ); ?>">
-					<?php wp_nonce_field( 'itc_mcp_role_policy_' . $role ); ?>
+					<?php wp_nonce_field( 'itc_abilities_mcp_role_policy_' . $role ); ?>
 					<input type="hidden" name="baseline" value="<?php echo esc_attr( self::role_baseline( $role ) ); ?>">
 					<h3><?php echo esc_html( translate_user_role( $roles[ $role ] ) ); ?></h3>
 					<p><?php esc_html_e( 'Choose the abilities this role can use on this site. WordPress also checks each person’s permissions.', 'itc-abilities-mcp' ); ?></p>
@@ -381,7 +381,7 @@ final class Settings {
 	public static function save_user_policy(): void {
 		self::require_admin_post();
 		$user_id = absint( Request::field( 'user_id', (string) get_current_user_id() ) );
-		check_admin_referer( 'itc_mcp_user_policy_' . $user_id );
+		check_admin_referer( 'itc_abilities_mcp_user_policy_' . $user_id );
 		$policy = Request::field( 'policy' );
 		$user   = self::account( $user_id );
 		if ( ! $user || ! in_array( $policy, array( 'inherit', 'override' ), true ) ) {
@@ -448,7 +448,7 @@ final class Settings {
 	public static function save_role_policy(): void {
 		self::require_admin_post();
 		$role = self::selected_role( Request::field( 'role' ) );
-		check_admin_referer( 'itc_mcp_role_policy_' . $role );
+		check_admin_referer( 'itc_abilities_mcp_role_policy_' . $role );
 		if ( '' === $role ) {
 			wp_die( esc_html__( 'Choose a valid WordPress role.', 'itc-abilities-mcp' ), '', array( 'response' => 400 ) );
 		}
@@ -473,7 +473,7 @@ final class Settings {
 				)
 			);
 		}
-		update_option( AbilityAccess::role_key( $role ), $abilities, false );
+		update_option( AbilityAccess::role_key( $role ), AbilityAccess::selection( $abilities ), false );
 		Admin::mark_known( $abilities );
 		wp_safe_redirect(
 			self::role_url(
@@ -702,7 +702,7 @@ final class Settings {
 				$grant = AbilityAccess::FOLLOW_POLICY === $policy
 					? AbilityAccess::FOLLOW_POLICY
 					: array_values( array_intersect( self::submitted_abilities(), $user_policy ) );
-				update_user_meta( $user_id, ConnectionPolicy::grant_key( $uuid ), $grant );
+				update_user_meta( $user_id, ConnectionPolicy::grant_key( $uuid ), is_array( $grant ) ? AbilityAccess::selection( $grant ) : $grant );
 			}
 		}
 		self::redirect_to_account( $user_id, isset( $_POST['revoke'] ) ? 'itc-mcp-connections' : 'itc-mcp-connection-' . $uuid );

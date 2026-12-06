@@ -14,7 +14,8 @@
   "scripts": {
     "test": [
       "@php tests/connection-policy.php",
-      "@php tests/multisite.php"
+      "@php tests/multisite.php",
+      "@php tests/editorial-scope.php"
     ],
     "post-install-cmd": "ItouchCode\\AbilitiesMcp\\Build\\OAuthPreparation::prepare",
     "post-update-cmd": "@post-install-cmd"

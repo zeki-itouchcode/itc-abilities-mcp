@@ -24,7 +24,7 @@ final class DraftAbilities {
 					'itc-content',
 					array(
 						'label'       => __( 'ITC Abilities MCP — Content', 'itc-abilities-mcp' ),
-						'description' => __( 'Create drafts, edit and publish posts, pages and public custom post types.', 'itc-abilities-mcp' ),
+						'description' => __( 'Create drafts, edit and publish posts and pages.', 'itc-abilities-mcp' ),
 					)
 				);
 			}
@@ -38,34 +38,9 @@ final class DraftAbilities {
 	 * @param \WP_Abilities_Registry $registry WordPress ability registry.
 	 */
 	public static function abilities( \WP_Abilities_Registry $registry ): void {
-		$types = array_merge(
-			array( 'post', 'page' ),
-			array_keys(
-				get_post_types(
-					array(
-						'public'   => true,
-						'_builtin' => false,
-					)
-				)
-			)
-		);
-		foreach ( $types as $type ) {
+		foreach ( array( 'post', 'page' ) as $type ) {
 			self::register_type( $registry, $type );
 		}
-		// Some plugins register their types after the first ability lookup in this request.
-		$sync = static function ( string $type ) use ( $registry ): void {
-			foreach ( array( 'create-draft', 'edit-draft', 'edit-published', 'publish' ) as $action ) {
-				$name = self::name( $action, $type );
-				if ( $registry->is_registered( $name ) && ( $registry->get_registered( $name )->get_meta()['itc_post_type'] ?? null ) === $type ) {
-					$registry->unregister( $name );
-				}
-			}
-			if ( self::offered( $type ) ) {
-				self::register_type( $registry, $type );
-			}
-		};
-		add_action( 'registered_post_type', $sync );
-		add_action( 'unregistered_post_type', $sync );
 	}
 
 	/**
@@ -157,7 +132,7 @@ final class DraftAbilities {
 	 */
 	public static function offered( string $type ): bool {
 		$object = get_post_type_object( $type );
-		return $object && ( in_array( $type, array( 'post', 'page' ), true ) || ( $object->public && ! $object->_builtin ) );
+		return $object && in_array( $type, array( 'post', 'page' ), true );
 	}
 
 	/**

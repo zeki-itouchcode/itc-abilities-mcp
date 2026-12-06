@@ -22,6 +22,11 @@ final class ContentChange {
 	 */
 	public function __construct( private string $type, private string $action ) {}
 
+	/** Return the registered name bound to this editorial operation. */
+	public function ability_name(): string {
+		return DraftAbilities::name( $this->action, $this->type );
+	}
+
 	/**
 	 * Register the operation and its permission callback with WordPress.
 	 *
