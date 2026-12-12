@@ -59,7 +59,6 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 
 = 1.0.2 =
 * Use a distinct itcabmc prefix for settings, metadata, actions, filters, admin screens and content abilities.
-* Migrate existing site and network settings, connection restrictions and activity history on upgrade.
 * Recognize reviewed Media Workspace 0.3.45 operations.
 
 = 1.0.1 =
@@ -74,7 +73,7 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 == Upgrade Notice ==
 
 = 1.0.2 =
-Back up the database before upgrading. Rediscover content abilities and update custom filters. Restore the matching database backup if rolling back.
+Earlier GitHub settings do not carry over. Review permissions, enable the connector and reconnect assistants.
 
 = 1.0.1 =
 Post and page grants carry over. Custom post type actions are removed. Review role, user and connection grants to restore supported provider actions.

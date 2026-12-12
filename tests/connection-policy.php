@@ -173,6 +173,9 @@ require dirname( __DIR__ ) . '/includes/class-request.php';
 		'client_id' => $client,
 	];
 	$GLOBALS['passwords'] = [ 7 => [ $uuid => [ 'app_id' => $client ], $other_uuid => [ 'app_id' => $client ] ] ];
+	expect( null === ConnectionPolicy::connection( 7, $uuid ), 'A credential without a current session binding stays disconnected.' );
+	$GLOBALS['grants']['itcabmc_access_1_' . $uuid] = 'initial';
+	$GLOBALS['grants']['itcabmc_access_1_' . $other_uuid] = 'initial';
 	$GLOBALS['abilities'] = [
 		'itcabmc-content/edit-draft-post' => new WP_Ability( 'itcabmc-content/edit-draft-post', [ 'mcp' => [ 'public' => true ] ] ),
 		'itcabmc-content/edit-draft-page' => new WP_Ability( 'itcabmc-content/edit-draft-page', [ 'public' => true ] ),

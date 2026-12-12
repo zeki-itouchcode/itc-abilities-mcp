@@ -199,7 +199,7 @@ function reviewRoleTemplate( panel, source ) {
 	}
 	const inputs = Array.from( form.querySelectorAll( 'input[name="abilities[]"]' ) );
 	const known = new Map( inputs.map( input => [ input.value, input ] ) );
-	const requested = new Set( policy.abilities.map( name => name.replace( /^itc-content\//, 'itcabmc-content/' ) ) );
+	const requested = new Set( policy.abilities );
 	const eligible = Array.from( requested ).filter( name => known.has( name ) );
 	const missing = Array.from( requested ).filter( name => ! known.has( name ) );
 	const additions = eligible.filter( name => ! known.get( name ).defaultChecked );

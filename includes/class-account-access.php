@@ -144,7 +144,11 @@ final class AccountAccess {
 			return $account;
 		}
 		$state = '' === $site ? $account : $site . ':' . $account;
-		return is_multisite() ? $state . ':member-' . self::membership_id( $user_id ) : $state;
+		if ( is_multisite() ) {
+			return $state . ':member-' . self::membership_id( $user_id );
+		}
+		// An absent binding must never match a newly configured site.
+		return '' === $state ? 'initial' : $state;
 	}
 
 	/**
@@ -175,7 +179,7 @@ final class AccountAccess {
 	public static function record_session( int $user_id, string $uuid, string $state ): bool {
 		return self::is_site_member( $user_id ) && self::BLOCKED !== $state
 			&& self::authorization_state( $user_id ) === $state
-			&& ( '' === $state || (bool) update_user_meta( $user_id, self::key( $uuid ), $state ) );
+			&& (bool) update_user_meta( $user_id, self::key( $uuid ), $state );
 	}
 
 	/**
