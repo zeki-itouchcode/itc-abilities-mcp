@@ -19,14 +19,14 @@ use WP_Ability;
 final class EditorialScope {
 	/** Individually supported operations. Provider identity is checked below. */
 	private const OPERATIONS = array(
-		'itc-content/create-draft-post',
-		'itc-content/create-draft-page',
-		'itc-content/edit-draft-post',
-		'itc-content/edit-draft-page',
-		'itc-content/edit-published-post',
-		'itc-content/edit-published-page',
-		'itc-content/publish-post',
-		'itc-content/publish-page',
+		'itcabmc-content/create-draft-post',
+		'itcabmc-content/create-draft-page',
+		'itcabmc-content/edit-draft-post',
+		'itcabmc-content/edit-draft-page',
+		'itcabmc-content/edit-published-post',
+		'itcabmc-content/edit-published-page',
+		'itcabmc-content/publish-post',
+		'itcabmc-content/publish-page',
 		'itc-forms/list-field-types',
 		'itc-forms/list-templates',
 		'itc-forms/list-forms',
@@ -89,11 +89,11 @@ final class EditorialScope {
 		}
 		$run    = $callbacks['execute_callback'];
 		$permit = $callbacks['permission_callback'];
-		if ( str_starts_with( $name, 'itc-content/' ) ) {
+		if ( str_starts_with( $name, 'itcabmc-content/' ) ) {
 			if ( is_array( $run ) && ( $run[0] ?? null ) instanceof ContentChange ) {
 				return array( $run[0], 'execute' ) === $run && array( $run[0], 'permitted' ) === $permit && $run[0]->ability_name() === $name;
 			}
-			$type = substr( $name, strlen( 'itc-content/create-draft-' ) );
+			$type = substr( $name, strlen( 'itcabmc-content/create-draft-' ) );
 			return DraftAbilities::name( 'create-draft', $type ) === $name
 				&& self::closure_matches( $run, DraftAbilities::class, __DIR__ . '/class-draft-abilities.php', array( 'type' => $type ) )
 				&& self::closure_matches( $permit, DraftAbilities::class, __DIR__ . '/class-draft-abilities.php', array( 'type' => $type ) );

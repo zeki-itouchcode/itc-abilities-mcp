@@ -13,7 +13,7 @@ use WP_Application_Passwords;
 
 /** Self-service is limited to the signed-in person's connections on this site. */
 final class PersonalAccess {
-	private const PAGE = 'itc-mcp-my-access';
+	private const PAGE = 'itcabmc-my-access';
 	/**
 	 * Registered personal access screen hook.
 	 *
@@ -27,7 +27,7 @@ final class PersonalAccess {
 	public static function register(): void {
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
 		add_action( 'show_user_profile', array( self::class, 'profile_link' ) );
-		add_action( 'admin_post_itc_abilities_mcp_disconnect_self', array( self::class, 'disconnect' ) );
+		add_action( 'admin_post_itcabmc_disconnect_self', array( self::class, 'disconnect' ) );
 	}
 
 	/**
@@ -72,14 +72,14 @@ final class PersonalAccess {
 		}
 		$assigned = AbilityAccess::user_policy( $id );
 		?>
-		<div class="wrap itc-mcp-admin">
+		<div class="wrap itcabmc-admin">
 			<h1><?php esc_html_e( 'My assistant access', 'itc-abilities-mcp' ); ?></h1>
 			<?php SiteContext::render(); ?>
 			<?php if ( '' !== Request::query( 'disconnected' ) ) : ?>
 				<div class="notice notice-success inline"><p><?php esc_html_e( 'Connection ended on this site.', 'itc-abilities-mcp' ); ?></p></div>
 			<?php endif; ?>
-			<div class="itc-mcp-stack">
-				<section class="itc-mcp-card">
+			<div class="itcabmc-stack">
+				<section class="itcabmc-card">
 					<h2><?php esc_html_e( 'Connection', 'itc-abilities-mcp' ); ?></h2>
 					<?php if ( AccountAccess::is_blocked( $id ) ) : ?>
 						<p><?php esc_html_e( 'Your assistant access is blocked on this site. Contact your site administrator.', 'itc-abilities-mcp' ); ?></p>
@@ -92,7 +92,7 @@ final class PersonalAccess {
 					<?php endif; ?>
 				</section>
 				<?php if ( $assigned && ! AccountAccess::is_blocked( $id ) ) : ?>
-					<section class="itc-mcp-card">
+					<section class="itcabmc-card">
 						<h2><?php esc_html_e( 'Your assigned abilities', 'itc-abilities-mcp' ); ?></h2>
 						<p class="description"><?php esc_html_e( 'An individual connection can have fewer abilities. WordPress checks your permission when you use each one.', 'itc-abilities-mcp' ); ?></p>
 						<ul>
@@ -102,7 +102,7 @@ final class PersonalAccess {
 							<li><?php echo esc_html( Activity::label( $name ) ); ?></li><?php endforeach; ?></ul>
 					</section>
 				<?php endif; ?>
-				<section class="itc-mcp-card">
+				<section class="itcabmc-card">
 					<h2><?php esc_html_e( 'Your connected assistants', 'itc-abilities-mcp' ); ?></h2>
 					<?php $items = Settings::connections( $id ); ?>
 					<?php
@@ -110,13 +110,13 @@ final class PersonalAccess {
 						?>
 						<p><?php esc_html_e( 'You have no assistant connections on this site.', 'itc-abilities-mcp' ); ?></p><?php endif; ?>
 					<?php foreach ( $items as $item ) : ?>
-						<details class="itc-mcp-connection">
+						<details class="itcabmc-connection">
 							<summary><?php echo esc_html( $item['name'] . ' · ' . wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $item['created'] ) ); ?></summary>
 							<p><?php echo esc_html( ConnectionPolicy::discovery_status( $id, $item['uuid'] ) ); ?></p>
 							<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
-								<input type="hidden" name="action" value="itc_abilities_mcp_disconnect_self">
+								<input type="hidden" name="action" value="itcabmc_disconnect_self">
 								<input type="hidden" name="connection" value="<?php echo esc_attr( $item['uuid'] ); ?>">
-								<?php wp_nonce_field( 'itc_abilities_mcp_disconnect_' . $item['uuid'] ); ?>
+								<?php wp_nonce_field( 'itcabmc_disconnect_' . $item['uuid'] ); ?>
 								<?php submit_button( __( 'Disconnect this assistant', 'itc-abilities-mcp' ), 'secondary', 'disconnect', false, array( 'id' => '' ) ); ?>
 							</form>
 						</details>
@@ -136,7 +136,7 @@ final class PersonalAccess {
 		if ( 'POST' !== Request::method() || ! current_user_can( 'read' ) || ! wp_is_uuid( $uuid ) ) {
 			wp_die( esc_html__( 'Access denied.', 'itc-abilities-mcp' ), '', array( 'response' => 403 ) );
 		}
-		check_admin_referer( 'itc_abilities_mcp_disconnect_' . $uuid );
+		check_admin_referer( 'itcabmc_disconnect_' . $uuid );
 		if ( ! ConnectionPolicy::connection( $id, $uuid ) || true !== WP_Application_Passwords::delete_application_password( $id, $uuid ) ) {
 			wp_die(
 				esc_html__( 'This connection could not be disconnected.', 'itc-abilities-mcp' ),

@@ -69,18 +69,18 @@ namespace {
 			$expected[$name] = true;
 		}
 		$key = \ItouchCode\AbilitiesMcp\AbilityAccess::role_key( 'administrator' );
-		$old = [ 'itc-content/edit-draft-post', 'itc-forms/create-form', 'itc-forms/set-retention' ];
+		$old = [ 'itcabmc-content/edit-draft-post', 'itc-forms/create-form', 'itc-forms/set-retention' ];
 		$GLOBALS['options'][$key] = $old;
-		check( [ 'itc-content/edit-draft-post' ] === \ItouchCode\AbilitiesMcp\AbilityAccess::defaults( 'administrator' ), 'Existing admin grants must lose legacy provider actions.' );
+		check( [ 'itcabmc-content/edit-draft-post' ] === \ItouchCode\AbilitiesMcp\AbilityAccess::defaults( 'administrator' ), 'Existing admin grants must lose legacy provider actions.' );
 		$GLOBALS['options'][$key] = \ItouchCode\AbilitiesMcp\AbilityAccess::selection( $old );
-		check( [ 'itc-content/edit-draft-post', 'itc-forms/create-form' ] === \ItouchCode\AbilitiesMcp\AbilityAccess::defaults( 'administrator' ), 'Fresh admin approval restores the reviewed provider operation only.' );
+		check( [ 'itcabmc-content/edit-draft-post', 'itc-forms/create-form' ] === \ItouchCode\AbilitiesMcp\AbilityAccess::defaults( 'administrator' ), 'Fresh admin approval restores the reviewed provider operation only.' );
 		$wrong = new WP_Ability( 'itc-forms/create-form', $GLOBALS['registrations']['itc-forms/set-retention'] );
 		check( ! ConnectionPolicy::eligible( $wrong ), 'A different callback from the same provider file must be refused.' );
 	}
 	foreach ( $GLOBALS['registrations'] as $name => $args ) {
 		check( isset( $expected[$name] ) === ConnectionPolicy::eligible( new WP_Ability( $name, $args ) ), $name );
 	}
-	$wrong = new WP_Ability( 'itc-content/edit-draft-post', $GLOBALS['registrations']['itc-content/publish-post'] );
+	$wrong = new WP_Ability( 'itcabmc-content/edit-draft-post', $GLOBALS['registrations']['itcabmc-content/publish-post'] );
 	check( ! ConnectionPolicy::eligible( $wrong ), 'Reject a mismatched built-in operation.' );
 	check( EditorialScope::permits_input( 'itc-media-workspace/update-image-text', [ 'field' => 'alt_text' ] ), 'Alt text allowed.' );
 	check( ! EditorialScope::permits_input( 'itc-media-workspace/update-image-text', [ 'field' => 'title' ] ), 'Other fields denied.' );

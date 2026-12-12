@@ -42,7 +42,7 @@ final class WP_Ability {
 	protected $execute_callback;
 		protected $permission_callback;
 		public function __construct( private string $name ) {
-			if ( preg_match( '~^itc-content/(edit-draft|publish)-(post|page)$~', $name, $match ) ) {
+			if ( preg_match( '~^itcabmc-content/(edit-draft|publish)-(post|page)$~', $name, $match ) ) {
 				$operation = new \ItouchCode\AbilitiesMcp\ContentChange( $match[2], $match[1] );
 				$this->execute_callback = [ $operation, 'execute' ];
 				$this->permission_callback = [ $operation, 'permitted' ];
@@ -193,14 +193,14 @@ function network_template_action( string $operation ): int {
 $GLOBALS['sequence'] = 0;
 $GLOBALS['sites'] = [ 1 => new WP_Site( 1, 'https://agency.example/client-a' ), 2 => new WP_Site( 2, 'https://agency.example/client-b' ) ];
 $GLOBALS['members'] = [ 1 => [ PERSON => true ], 2 => [ PERSON => true ] ];
-$GLOBALS['available'] = [ 1 => [ 'itc-content/edit-draft-page', 'itc-content/edit-draft-post' ], 2 => [ 'itc-content/edit-draft-page' ] ];
+$GLOBALS['available'] = [ 1 => [ 'itcabmc-content/edit-draft-page', 'itcabmc-content/edit-draft-post' ], 2 => [ 'itcabmc-content/edit-draft-page' ] ];
 $GLOBALS['membership_rows'][PERSON] = [ 'wp_capabilities' => 100, 'wp_2_capabilities' => 200 ];
 $GLOBALS['blog'] = 1;
 ClientRegistry::register();
 $a = connect();
 $alias = SiteContext::client_alias();
 check( CLIENT === $a['client'] && null !== ConnectionPolicy::connection( PERSON, $a['uuid'] ), 'The real token exchange binds the credential to A and preserves the public client ID.' );
-update_option( AbilityAccess::role_key( 'editor' ), [ 'itc-content/edit-draft-post' ] );
+update_option( AbilityAccess::role_key( 'editor' ), [ 'itcabmc-content/edit-draft-post' ] );
 update_option( ConnectionPolicy::ENABLED, true );
 Activity::mark_seen();
 $seen = array_keys( $GLOBALS['meta'][PERSON] );
@@ -216,9 +216,9 @@ WP_Application_Passwords::create_new_application_password( PERSON, [ 'name' => '
 $legacy = array_values( WP_Application_Passwords::$records[PERSON] );
 check( null === ConnectionPolicy::connection( PERSON, end( $legacy )['uuid'] ), 'Unscoped credentials from previous Multisite betas require reconnecting.' );
 update_option( ConnectionPolicy::ENABLED, true );
-update_option( AbilityAccess::role_key( 'editor' ), [ 'itc-content/edit-draft-page' ] );
+update_option( AbilityAccess::role_key( 'editor' ), [ 'itcabmc-content/edit-draft-page' ] );
 Activity::mark_seen();
-check( (bool) array_diff( array_keys( $GLOBALS['meta'][PERSON] ), $seen ) && isset( $GLOBALS['meta'][PERSON]['itc_abilities_mcp_activity_seen_2'] ), 'Viewing activity on B has a site-specific read marker.' );
+check( (bool) array_diff( array_keys( $GLOBALS['meta'][PERSON] ), $seen ) && isset( $GLOBALS['meta'][PERSON]['itcabmc_activity_seen_2'] ), 'Viewing activity on B has a site-specific read marker.' );
 
 $GLOBALS['blog'] = 1;
 $GLOBALS['network_admin'] = false;
@@ -226,10 +226,10 @@ $plugin_file = realpath( dirname( __DIR__ ) . '/itc-abilities-mcp.php' );
 update_network_option( 1, 'active_sitewide_plugins', [ plugin_basename( $plugin_file ) => 1 ] );
 check( 403 === network_template_action( 'share' ), 'A site administrator cannot publish network templates.' );
 $GLOBALS['network_admin'] = true;
-check( 302 === network_template_action( 'share' ) && [ 'itc-content/edit-draft-post' ] === get_network_option( 1, 'itc_abilities_mcp_role_template_editor', [] )['abilities'], 'A network administrator shares saved role IDs.' );
-check( [ 'itc-content/edit-draft-page' ] === get_blog_option( 2, AbilityAccess::role_key( 'editor' ) ), 'Publishing a template does not update another site’s grants.' );
+check( 302 === network_template_action( 'share' ) && [ 'itcabmc-content/edit-draft-post' ] === get_network_option( 1, 'itcabmc_role_template_editor', [] )['abilities'], 'A network administrator shares saved role IDs.' );
+check( [ 'itcabmc-content/edit-draft-page' ] === get_blog_option( 2, AbilityAccess::role_key( 'editor' ) ), 'Publishing a template does not update another site’s grants.' );
 check( [ 'format', 'version', 'role', 'abilities' ] === array_keys( RoleTemplate::document( 'editor' ) ), 'A portable template contains only policy fields.' );
-check( 302 === network_template_action( 'retire' ) && null === get_network_option( 1, 'itc_abilities_mcp_role_template_editor', null ), 'Withdrawing a template keeps the source and destination roles independent.' );
+check( 302 === network_template_action( 'retire' ) && null === get_network_option( 1, 'itcabmc_role_template_editor', null ), 'Withdrawing a template keeps the source and destination roles independent.' );
 $path = '/.well-known/oauth-authorization-server/client-b';
 $metadata = 'https://agency.example/client-b/.well-known/oauth-authorization-server';
 check( $metadata === NetworkSettings::discovery_target( $path ) && '' === NetworkSettings::discovery_target( $path . '/other' ), 'Authorization discovery resolves only the exact subsite issuer.' );
@@ -258,7 +258,7 @@ AccountAccess::set_blocked( PERSON, true );
 check( null === ConnectionPolicy::connection( PERSON, $new['uuid'] ), 'Blocking on B removes its own connection.' );
 $GLOBALS['blog'] = 1;
 check( ! in_array( 'membership_ended', array_column( Activity::entries(), 'event' ), true ), 'Site A does not see site B’s offboarding record.' );
-check( null !== ConnectionPolicy::connection( PERSON, $a['uuid'] ) && [ 'itc-content/edit-draft-post' ] === AbilityAccess::user_policy( PERSON ), 'Offboarding and blocking on B leave A’s session and role intact.' );
+check( null !== ConnectionPolicy::connection( PERSON, $a['uuid'] ) && [ 'itcabmc-content/edit-draft-post' ] === AbilityAccess::user_policy( PERSON ), 'Offboarding and blocking on B leave A’s session and role intact.' );
 check( 200 === call_endpoint( 'revoke', [ 'token' => $refresh->body['refresh_token'] ] )->getCode() && null === ConnectionPolicy::connection( PERSON, $a['uuid'] ), 'A can revoke its own connection with the packaged OAuth endpoint.' );
 
 $GLOBALS['blog'] = 2;
@@ -270,14 +270,14 @@ check( [] === AbilityAccess::user_policy( PERSON ), 'An explicitly empty overrid
 $GLOBALS['membership_rows'][PERSON]['wp_2_capabilities'] = 301;
 AccountAccess::forget_membership( [], PERSON, 'wp_2_capabilities' );
 check( null === ConnectionPolicy::connection( PERSON, $before_departure['uuid'] ) && 400 === call_endpoint( 'token', [ 'grant_type' => 'refresh_token', 'refresh_token' => $before_departure['refresh'] ] )->getCode(), 'A re-created WordPress membership cannot use the previous session, even when site lifecycle hooks were missed.' );
-check( null === AbilityAccess::user_override( PERSON ) && [ 'itc-content/edit-draft-page' ] === AbilityAccess::user_policy( PERSON ), 'The new membership inherits its new role policy, including when offboarding happened outside the plugin.' );
-update_user_meta( PERSON, AbilityAccess::override_key(), [ 'itc-content/edit-draft-page' ] );
-check( [] === AbilityAccess::user_policy( PERSON ) && [ 'itc-content/edit-draft-page' ] === AbilityAccess::legacy_override( PERSON ), 'An older unbound user override stays closed and its original selections are available for administrator review.' );
-AbilityAccess::save_user_override( PERSON, [ 'itc-content/edit-draft-page' ] );
-check( [ 'itc-content/edit-draft-page' ] === AbilityAccess::user_policy( PERSON ) && null === AbilityAccess::legacy_override( PERSON ), 'Saving the reviewed override binds it to the current membership.' );
+check( null === AbilityAccess::user_override( PERSON ) && [ 'itcabmc-content/edit-draft-page' ] === AbilityAccess::user_policy( PERSON ), 'The new membership inherits its new role policy, including when offboarding happened outside the plugin.' );
+update_user_meta( PERSON, AbilityAccess::override_key(), [ 'itcabmc-content/edit-draft-page' ] );
+check( [] === AbilityAccess::user_policy( PERSON ) && [ 'itcabmc-content/edit-draft-page' ] === AbilityAccess::legacy_override( PERSON ), 'An older unbound user override stays closed and its original selections are available for administrator review.' );
+AbilityAccess::save_user_override( PERSON, [ 'itcabmc-content/edit-draft-page' ] );
+check( [ 'itcabmc-content/edit-draft-page' ] === AbilityAccess::user_policy( PERSON ) && null === AbilityAccess::legacy_override( PERSON ), 'Saving the reviewed override binds it to the current membership.' );
 
 // Identical numeric IDs on another site must never be attached to a tool result there.
-$name = 'itc-content/edit-published-page';
+$name = 'itcabmc-content/edit-published-page';
 $GLOBALS['blog'] = 1;
 \ItouchCode\AbilitiesMcp\EditorialActivity::begin( $name );
 ( new \ItouchCode\AbilitiesMcp\EditorialActivity() )->committed( $name, 123 );

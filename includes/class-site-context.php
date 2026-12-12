@@ -25,7 +25,7 @@ final class SiteContext {
 	 * Identify the current site in client setup and discovery.
 	 */
 	public static function render(): void {
-		echo '<p class="description itc-mcp-site">' . esc_html( self::label() ) . '</p>';
+		echo '<p class="description itcabmc-site">' . esc_html( self::label() ) . '</p>';
 		if ( NetworkSettings::paused() ) {
 			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Assistant access is paused across this network. Each site’s saved settings take effect when a network administrator resumes access.', 'itc-abilities-mcp' ) . '</p></div>';
 		}

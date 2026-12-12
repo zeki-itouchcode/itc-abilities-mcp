@@ -26,6 +26,8 @@ The [integration guide](docs/extend.md) explains how providers can propose an ed
 
 **Supported through the connector:** create drafts, edit drafts, edit live content, and publish posts or pages. Each action can be granted separately. Released ITC Forms 0.15.6 offers no actions through this connector. The reviewed development build supports inspecting form designs, creating draft forms, and adding fields to drafts. Media Workspace supports finding missing image alt text, updating one image’s alt text, and reading existing duplicate results. Reading duplicate results requires the WordPress manage_options capability. An updated provider build must match a reviewed registration before its tools become available.
 
+**Upgrade to 1.0.2.** Back up the database and plugin together. On first load the connector moves site options, network settings and user metadata to `itcabmc_` and translates existing built-in grants. Conflicting records pause the connector until resolved. Restore both backups together if reverting. OAuth client IDs and the MCP server URL stay the same. Refresh discovery and update any direct calls from `itc-content/` to `itcabmc-content/`. Replace the old `itc_abilities_mcp_tool_args` and `itc_abilities_mcp_tool_result` hooks with `itcabmc_tool_args` and `itcabmc_tool_result` before upgrading. Reopen admin screens from the ITC MCP menu.
+
 **Upgrade from 1.0.0:** existing connections retain their identity and restrictions. Previously assigned built-in post and page actions remain available. Custom post type operations are removed. Rolling back to 1.0.0 makes grants saved in the new format unavailable. Administrators must reselect supported Forms and Media abilities on any role, individual override, or custom connection that should grant them. Unsupported grants cannot silently return when a new integration is added. Review the selections under ITC MCP → Roles and Users → MCP access.
 
 The OAuth endpoint excludes arbitrary PHP callbacks, unreviewed custom post types, recipient and retention settings, scan workers, and site administration. The boundary applies equally to administrators. Other plugins’ own REST routes and independently configured MCP servers have their own policies.
@@ -33,7 +35,7 @@ The OAuth endpoint excludes arbitrary PHP callbacks, unreviewed custom post type
 ## Requirements
 
 - WordPress 6.9 or later and PHP 8.2 or later.
-- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. Version 1.0.0 enables connections with adapter version 0.7.2 only. The connector stays off with unverified adapter versions.
+- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. Version 1.0.2 enables connections with adapter version 0.7.2 only. The connector stays off with unverified adapter versions.
 - WordPress Application Passwords must be available. The connector also stays off when both `WP_DEBUG` and `WP_DEBUG_LOG` are enabled, because the OAuth dependency can write request data to the debug log.
 - A host that passes Authorization headers to WordPress and sends the OAuth discovery URLs under `/.well-known/` to WordPress. Keep your host's ACME challenge handling intact.
 

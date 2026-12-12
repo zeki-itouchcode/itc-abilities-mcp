@@ -15,9 +15,9 @@ namespace ItouchCode\AbilitiesMcp;
  * here, so providers need no logging code of their own.
  */
 final class Activity {
-	public const SETTINGS = 'itc_abilities_mcp_activity_settings';
-	private const LOG     = 'itc_abilities_mcp_activity';
-	private const SEEN    = 'itc_abilities_mcp_activity_seen';
+	public const SETTINGS = 'itcabmc_activity_settings';
+	private const LOG     = 'itcabmc_activity';
+	private const SEEN    = 'itcabmc_activity_seen';
 	private const MAX     = 1000;
 	public const DAYS     = 90;
 	public const MAX_DAYS = 3650;

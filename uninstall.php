@@ -13,49 +13,51 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 ( static function (): void {
 	global $wpdb;
 
-	$prefix = $wpdb->esc_like( 'itc_abilities_mcp_' ) . '%';
+	foreach ( array( 'itcabmc_', 'itc_abilities_mcp_' ) as $owned ) {
+		$prefix = $wpdb->esc_like( $owned ) . '%';
 
-	if ( is_multisite() ) {
-		$network_keys = $wpdb->get_results( $wpdb->prepare( "SELECT site_id, meta_key FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s", $prefix ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A one-time prefix scan enumerates owned rows before deleting them through core APIs.
-		foreach ( $network_keys as $key ) {
-			delete_network_option( (int) $key->site_id, $key->meta_key );
+		if ( is_multisite() ) {
+			$network_keys = $wpdb->get_results( $wpdb->prepare( "SELECT site_id, meta_key FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s", $prefix ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A one-time prefix scan enumerates owned rows before deleting them through core APIs.
+			foreach ( $network_keys as $key ) {
+				delete_network_option( (int) $key->site_id, $key->meta_key );
+			}
 		}
+
+		$offset = 0;
+		do {
+			$sites = is_multisite() ? get_sites(
+				array(
+					'fields'  => 'ids',
+					'number'  => 100,
+					'offset'  => $offset,
+					'orderby' => 'id',
+					'order'   => 'ASC',
+				)
+			) : array( get_current_blog_id() );
+			foreach ( $sites as $site ) {
+				if ( is_multisite() ) {
+					switch_to_blog( (int) $site );
+				}
+				$options = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $prefix ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A one-time prefix scan enumerates owned rows before deleting them through core APIs.
+				foreach ( $options as $option ) {
+					delete_option( $option );
+				}
+				if ( is_multisite() ) {
+					restore_current_blog();
+				}
+			}
+			$batch_size = count( $sites );
+			$offset    += $batch_size;
+		} while ( 100 === $batch_size );
+
+		$cursor = 0;
+		do {
+			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT umeta_id FROM {$wpdb->usermeta} WHERE meta_key LIKE %s AND umeta_id > %d ORDER BY umeta_id LIMIT 250", $prefix, $cursor ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A one-time prefix scan enumerates owned rows before deleting them through core APIs.
+			foreach ( $ids as $id ) {
+				$cursor = (int) $id;
+				delete_metadata_by_mid( 'user', $cursor );
+			}
+			$batch_size = count( $ids );
+		} while ( 250 === $batch_size );
 	}
-
-	$offset = 0;
-	do {
-		$sites = is_multisite() ? get_sites(
-			array(
-				'fields'  => 'ids',
-				'number'  => 100,
-				'offset'  => $offset,
-				'orderby' => 'id',
-				'order'   => 'ASC',
-			)
-		) : array( get_current_blog_id() );
-		foreach ( $sites as $site ) {
-			if ( is_multisite() ) {
-				switch_to_blog( (int) $site );
-			}
-			$options = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $prefix ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A one-time prefix scan enumerates owned rows before deleting them through core APIs.
-			foreach ( $options as $option ) {
-				delete_option( $option );
-			}
-			if ( is_multisite() ) {
-				restore_current_blog();
-			}
-		}
-		$batch_size = count( $sites );
-		$offset    += $batch_size;
-	} while ( 100 === $batch_size );
-
-	$cursor = 0;
-	do {
-		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT umeta_id FROM {$wpdb->usermeta} WHERE meta_key LIKE %s AND umeta_id > %d ORDER BY umeta_id LIMIT 250", $prefix, $cursor ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A one-time prefix scan enumerates owned rows before deleting them through core APIs.
-		foreach ( $ids as $id ) {
-			$cursor = (int) $id;
-			delete_metadata_by_mid( 'user', $cursor );
-		}
-		$batch_size = count( $ids );
-	} while ( 250 === $batch_size );
 } )();

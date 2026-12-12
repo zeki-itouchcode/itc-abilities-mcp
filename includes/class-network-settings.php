@@ -11,7 +11,7 @@ namespace ItouchCode\AbilitiesMcp;
 
 /** The network can pause its sites. Each site owns its connections and role choices. */
 final class NetworkSettings {
-	public const PAUSED = 'itc_abilities_mcp_paused';
+	public const PAUSED = 'itcabmc_paused';
 
 	/**
 	 * Register the WordPress hooks for network settings.
@@ -61,7 +61,7 @@ final class NetworkSettings {
 	 */
 	public static function site_columns( array $columns ): array {
 		if ( current_user_can( 'manage_sites' ) ) {
-			$columns['itc_mcp'] = __( 'MCP access', 'itc-abilities-mcp' );
+			$columns['itcabmc'] = __( 'MCP access', 'itc-abilities-mcp' );
 		}
 		return $columns;
 	}
@@ -73,7 +73,7 @@ final class NetworkSettings {
 	 * @param int    $site_id WordPress site ID.
 	 */
 	public static function site_column( string $column, int $site_id ): void {
-		if ( 'itc_mcp' !== $column || ! current_user_can( 'manage_sites' ) ) {
+		if ( 'itcabmc' !== $column || ! current_user_can( 'manage_sites' ) ) {
 			return;
 		}
 		$site = get_site( $site_id );
@@ -101,10 +101,10 @@ final class NetworkSettings {
 		}
 		?>
 		<h2><?php esc_html_e( 'ITC MCP', 'itc-abilities-mcp' ); ?></h2>
-		<?php wp_nonce_field( 'itc_abilities_mcp_network_pause', 'itc_abilities_mcp_network_nonce', false ); ?>
-		<label><input type="checkbox" name="itc_abilities_mcp_pause" value="1" <?php checked( self::paused() ); ?> aria-describedby="itc-mcp-network-help">
+		<?php wp_nonce_field( 'itcabmc_network_pause', 'itcabmc_network_nonce', false ); ?>
+		<label><input type="checkbox" name="itcabmc_pause" value="1" <?php checked( self::paused() ); ?> aria-describedby="itcabmc-network-help">
 			<?php esc_html_e( 'Pause assistant access across this network', 'itc-abilities-mcp' ); ?></label>
-		<p class="description" id="itc-mcp-network-help"><?php esc_html_e( 'Pausing stops new sign-ins and existing assistants on every site. Resuming restores each site’s own settings.', 'itc-abilities-mcp' ); ?></p>
+		<p class="description" id="itcabmc-network-help"><?php esc_html_e( 'Pausing stops new sign-ins and existing assistants on every site. Resuming restores each site’s own settings.', 'itc-abilities-mcp' ); ?></p>
 		<?php
 	}
 
@@ -112,11 +112,11 @@ final class NetworkSettings {
 	 * Save the authorized network pause selection.
 	 */
 	public static function save_network_field(): void {
-		if ( ! current_user_can( 'manage_network_options' ) || ! isset( $_POST['itc_abilities_mcp_network_nonce'] ) ) {
+		if ( ! current_user_can( 'manage_network_options' ) || ! isset( $_POST['itcabmc_network_nonce'] ) ) {
 			return;
 		}
-		check_admin_referer( 'itc_abilities_mcp_network_pause', 'itc_abilities_mcp_network_nonce' );
-		update_network_option( get_current_network_id(), self::PAUSED, '1' === Request::field( 'itc_abilities_mcp_pause' ) );
+		check_admin_referer( 'itcabmc_network_pause', 'itcabmc_network_nonce' );
+		update_network_option( get_current_network_id(), self::PAUSED, '1' === Request::field( 'itcabmc_pause' ) );
 	}
 
 	/**

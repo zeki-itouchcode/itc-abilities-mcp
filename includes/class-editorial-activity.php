@@ -77,7 +77,7 @@ final class EditorialActivity {
 	public function committed( string $ability, int $post ): void {
 		if ( self::$ability === $ability && get_current_blog_id() === self::$site ) {
 			// A status-only publish has no editorial diff, even if core creates a first revision.
-			$revision        = str_starts_with( $ability, 'itc-content/publish-' ) ? 0 : ( $this->revisions[ $post ] ?? 0 );
+			$revision        = str_starts_with( $ability, 'itcabmc-content/publish-' ) ? 0 : ( $this->revisions[ $post ] ?? 0 );
 			self::$reference = array(
 				'post'     => $post,
 				'revision' => $revision,

@@ -21,7 +21,7 @@ final class DraftAbilities {
 			'wp_abilities_api_categories_init',
 			static function (): void {
 				wp_register_ability_category(
-					'itc-content',
+					'itcabmc-content',
 					array(
 						'label'       => __( 'ITC Abilities MCP — Content', 'itc-abilities-mcp' ),
 						'description' => __( 'Create drafts, edit and publish posts and pages.', 'itc-abilities-mcp' ),
@@ -61,7 +61,7 @@ final class DraftAbilities {
 			array(
 				'label'               => $label,
 				'description'         => __( 'Save a new draft for the signed-in user and return its editor link. Each call creates a separate draft.', 'itc-abilities-mcp' ),
-				'category'            => 'itc-content',
+				'category'            => 'itcabmc-content',
 				'input_schema'        => array(
 					'type'                 => 'object',
 					'properties'           => array(
@@ -85,10 +85,10 @@ final class DraftAbilities {
 				'permission_callback' => static fn (): bool => self::offered( $type ) && current_user_can( get_post_type_object( $type )->cap->create_posts ),
 				'execute_callback'    => static fn ( array $input ) => self::create( $type, $input ),
 				'meta'                => array(
-					'mcp'               => array( 'public' => true ),
-					'itc_post_type'     => $type,
-					'itc_access_effect' => __( 'Creates an unpublished draft.', 'itc-abilities-mcp' ),
-					'annotations'       => array(
+					'mcp'                   => array( 'public' => true ),
+					'itcabmc_post_type'     => $type,
+					'itcabmc_access_effect' => __( 'Creates an unpublished draft.', 'itc-abilities-mcp' ),
+					'annotations'           => array(
 						'readonly'    => false,
 						'destructive' => false,
 						'idempotent'  => false,
@@ -150,7 +150,7 @@ final class DraftAbilities {
 				'_' => '-u',
 			)
 		);
-		return 'itc-content/' . $action . '-' . $key;
+		return 'itcabmc-content/' . $action . '-' . $key;
 	}
 
 	/**

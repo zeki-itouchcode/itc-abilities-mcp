@@ -13,7 +13,7 @@
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
 			<property name="prefixes" type="array">
-				<element value="itc_abilities_mcp"/>
+				<element value="itcabmc"/>
 				<element value="ItouchCode"/>
 			</property>
 		</properties>

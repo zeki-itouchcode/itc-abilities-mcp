@@ -11,7 +11,7 @@ namespace ItouchCode\AbilitiesMcp;
 
 /** A template describes one role's selections. Only the normal Roles save grants access. */
 final class RoleTemplate {
-	private const PREFIX = 'itc_abilities_mcp_role_template_';
+	private const PREFIX = 'itcabmc_role_template_';
 
 	/**
 	 * Build the portable selection document for a role.
@@ -40,7 +40,7 @@ final class RoleTemplate {
 		$shared         = $network_active ? get_network_option( get_current_network_id(), self::PREFIX . $role, null ) : null;
 		$can_share      = $network_active && current_user_can( 'manage_network_options' );
 		?>
-		<details class="itc-mcp-connection itc-mcp-template" id="itc-mcp-role-template" data-template
+		<details class="itcabmc-connection itcabmc-template" id="itcabmc-role-template" data-template
 			data-saved-policy="<?php echo esc_attr( wp_json_encode( $policy ) ); ?>"
 			<?php
 			if ( is_array( $shared ) ) :
@@ -59,15 +59,15 @@ final class RoleTemplate {
 				?>
 				open<?php endif; ?>>
 			<summary><?php esc_html_e( 'Reuse a role policy', 'itc-abilities-mcp' ); ?></summary>
-			<div class="itc-mcp-template-body">
+			<div class="itcabmc-template-body">
 				<p><?php esc_html_e( 'Copy this role’s saved abilities to another client site, or preview a policy here. People, connections and user overrides stay on their site.', 'itc-abilities-mcp' ); ?></p>
-				<noscript><label for="itc-mcp-export"><?php esc_html_e( 'Saved role policy', 'itc-abilities-mcp' ); ?></label>
-					<textarea id="itc-mcp-export" class="large-text code" readonly><?php echo esc_textarea( wp_json_encode( $policy ) ); ?></textarea></noscript>
+				<noscript><label for="itcabmc-export"><?php esc_html_e( 'Saved role policy', 'itc-abilities-mcp' ); ?></label>
+					<textarea id="itcabmc-export" class="large-text code" readonly><?php echo esc_textarea( wp_json_encode( $policy ) ); ?></textarea></noscript>
 				<div class="hide-if-no-js">
 					<p><button type="button" class="button" data-template-copy><?php esc_html_e( 'Copy saved policy', 'itc-abilities-mcp' ); ?></button></p>
-					<label for="itc-mcp-import"><?php esc_html_e( 'Policy from another site', 'itc-abilities-mcp' ); ?></label>
-					<textarea id="itc-mcp-import" class="large-text code" rows="3" maxlength="131072" data-template-input spellcheck="false"></textarea>
-					<p class="itc-mcp-actions">
+					<label for="itcabmc-import"><?php esc_html_e( 'Policy from another site', 'itc-abilities-mcp' ); ?></label>
+					<textarea id="itcabmc-import" class="large-text code" rows="3" maxlength="131072" data-template-input spellcheck="false"></textarea>
+					<p class="itcabmc-actions">
 						<button type="button" class="button" data-template-review><?php esc_html_e( 'Preview pasted policy', 'itc-abilities-mcp' ); ?></button>
 						<?php if ( is_array( $shared ) ) : ?>
 							<button type="button" class="button" data-template-network><?php esc_html_e( 'Preview network template', 'itc-abilities-mcp' ); ?></button>
@@ -89,12 +89,12 @@ final class RoleTemplate {
 				</div>
 				<?php if ( $can_share ) : ?>
 					<p><?php esc_html_e( 'Network administrators can share the saved policy as a template. Each site decides when to adopt it.', 'itc-abilities-mcp' ); ?></p>
-					<p class="itc-mcp-actions">
-						<button type="submit" class="button" form="itc-mcp-share-template" name="operation" value="share"><?php esc_html_e( 'Share saved policy with this network', 'itc-abilities-mcp' ); ?></button>
+					<p class="itcabmc-actions">
+						<button type="submit" class="button" form="itcabmc-share-template" name="operation" value="share"><?php esc_html_e( 'Share saved policy with this network', 'itc-abilities-mcp' ); ?></button>
 						<?php
 						if ( is_array( $shared ) ) :
 							?>
-							<button type="submit" class="button-link" form="itc-mcp-share-template" name="operation" value="retire"><?php esc_html_e( 'Withdraw network template', 'itc-abilities-mcp' ); ?></button><?php endif; ?>
+							<button type="submit" class="button-link" form="itcabmc-share-template" name="operation" value="retire"><?php esc_html_e( 'Withdraw network template', 'itc-abilities-mcp' ); ?></button><?php endif; ?>
 					</p>
 					<?php
 					if ( '1' === Request::query( 'template_updated' ) ) :
@@ -116,10 +116,10 @@ final class RoleTemplate {
 			return;
 		}
 		?>
-		<form id="itc-mcp-share-template" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-			<input type="hidden" name="action" value="itc_abilities_mcp_network_template">
+		<form id="itcabmc-share-template" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="itcabmc_network_template">
 			<input type="hidden" name="role" value="<?php echo esc_attr( $role ); ?>">
-			<?php wp_nonce_field( 'itc_abilities_mcp_template_' . $role, 'itc_abilities_mcp_template_nonce', false ); ?>
+			<?php wp_nonce_field( 'itcabmc_template_' . $role, 'itcabmc_template_nonce', false ); ?>
 		</form>
 		<?php
 	}
@@ -133,7 +133,7 @@ final class RoleTemplate {
 			wp_die( esc_html__( 'Access denied.', 'itc-abilities-mcp' ), '', array( 'response' => 403 ) );
 		}
 		$role = Request::field( 'role' );
-		check_admin_referer( 'itc_abilities_mcp_template_' . $role, 'itc_abilities_mcp_template_nonce' );
+		check_admin_referer( 'itcabmc_template_' . $role, 'itcabmc_template_nonce' );
 		$operation = Request::field( 'operation' );
 		if ( ! wp_roles()->is_role( $role ) || ! in_array( $operation, array( 'share', 'retire' ), true ) ) {
 			wp_die( esc_html__( 'Choose a valid role and template action.', 'itc-abilities-mcp' ), '', array( 'response' => 400 ) );
@@ -150,7 +150,7 @@ final class RoleTemplate {
 					'role'             => $role,
 					'template_updated' => '1',
 				)
-			) . '#itc-mcp-role-template'
+			) . '#itcabmc-role-template'
 		);
 		exit;
 	}

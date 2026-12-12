@@ -2,9 +2,9 @@
 Contributors: aytac
 Tags: mcp, abilities, permissions, editorial, multisite
 Requires at least: 6.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -57,6 +57,11 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 
 == Changelog ==
 
+= 1.0.2 =
+* Use a distinct itcabmc prefix for settings, metadata, actions, filters, admin screens and content abilities.
+* Migrate existing site and network settings, connection restrictions and activity history on upgrade.
+* Recognize reviewed Media Workspace 0.3.45 operations.
+
 = 1.0.1 =
 * Restrict assistant connections to reviewed editorial operations. Custom post type actions and unreviewed third-party actions are no longer available. Reselect any supported provider actions after upgrading. Existing post and page grants remain available.
 * Prepare the OAuth dependency during packaging and exclude development scripts from the installed plugin.
@@ -67,6 +72,9 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 * Supports site-specific connections, membership removal and role templates on Multisite.
 
 == Upgrade Notice ==
+
+= 1.0.2 =
+Back up the database before upgrading. Rediscover content abilities and update custom filters. Restore the matching database backup if rolling back.
 
 = 1.0.1 =
 Post and page grants carry over. Custom post type actions are removed. Review role, user and connection grants to restore supported provider actions.

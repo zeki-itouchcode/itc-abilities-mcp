@@ -16,11 +16,11 @@ final class AssistantGuide {
 	 */
 	public static function setup(): void {
 		?>
-		<p><label for="itc-ability-url"><?php esc_html_e( 'MCP URL for your assistant', 'itc-abilities-mcp' ); ?></label></p>
-		<p class="itc-mcp-actions" data-mcp-copy>
-			<input type="url" id="itc-ability-url" class="large-text code" readonly value="<?php echo esc_url( ConnectionPolicy::endpoint() ); ?>">
-			<button type="button" class="button button-primary" id="itc-copy-mcp-url" hidden><?php esc_html_e( 'Copy', 'itc-abilities-mcp' ); ?></button>
-			<span id="itc-copy-mcp-status" role="status" data-copied="<?php esc_attr_e( 'Copied.', 'itc-abilities-mcp' ); ?>" data-failed="<?php esc_attr_e( 'Copy the selected URL manually.', 'itc-abilities-mcp' ); ?>"></span>
+		<p><label for="itcabmc-ability-url"><?php esc_html_e( 'MCP URL for your assistant', 'itc-abilities-mcp' ); ?></label></p>
+		<p class="itcabmc-actions" data-mcp-copy>
+			<input type="url" id="itcabmc-ability-url" class="large-text code" readonly value="<?php echo esc_url( ConnectionPolicy::endpoint() ); ?>">
+			<button type="button" class="button button-primary" id="itcabmc-copy-mcp-url" hidden><?php esc_html_e( 'Copy', 'itc-abilities-mcp' ); ?></button>
+			<span id="itcabmc-copy-mcp-status" role="status" data-copied="<?php esc_attr_e( 'Copied.', 'itc-abilities-mcp' ); ?>" data-failed="<?php esc_attr_e( 'Copy the selected URL manually.', 'itc-abilities-mcp' ); ?>"></span>
 		</p>
 		<?php
 		self::render();
@@ -51,9 +51,9 @@ final class AssistantGuide {
 			'codex mcp add ' . $alias . ' --url ' . escapeshellarg( $url )
 		);
 		?>
-		<details class="itc-mcp-connection itc-mcp-guide">
+		<details class="itcabmc-connection itcabmc-guide">
 			<summary><?php esc_html_e( 'Other assistants and local models', 'itc-abilities-mcp' ); ?></summary>
-			<div class="itc-mcp-guide-body itc-mcp-other-clients">
+			<div class="itcabmc-guide-body itcabmc-other-clients">
 				<?php
 				self::app( 'ChatGPT', __( 'In developer mode, add a custom MCP server using the URL above. Choose OAuth and Client ID Metadata Document (CIMD), then connect your WordPress account.', 'itc-abilities-mcp' ) );
 				self::app( 'Claude Code', __( 'Add this site in your terminal. If the browser does not open, enter /mcp in Claude Code and authenticate the server.', 'itc-abilities-mcp' ), 'claude mcp add --transport http ' . $alias . ' ' . escapeshellarg( $url ) );
@@ -111,9 +111,9 @@ final class AssistantGuide {
 	 */
 	private static function app( string $name, string $instructions, string $example = '' ): void {
 		?>
-		<details class="itc-mcp-connection itc-mcp-guide">
+		<details class="itcabmc-connection itcabmc-guide">
 			<summary><?php echo esc_html( $name ); ?></summary>
-			<div class="itc-mcp-guide-body">
+			<div class="itcabmc-guide-body">
 				<p><?php echo esc_html( $instructions ); ?></p>
 				<?php if ( '' !== $example ) : ?>
 					<div data-mcp-copy>
