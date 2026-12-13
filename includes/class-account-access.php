@@ -139,19 +139,23 @@ final class AccountAccess {
 	 */
 	public static function authorization_state( int $user_id ): string {
 		$account = self::state( $user_id );
-		$site    = (string) get_option( 'itc_abilities_mcp_site_generation', '' );
+		$site    = (string) get_option( 'itcabmc_site_generation', '' );
 		if ( self::BLOCKED === $account ) {
 			return $account;
 		}
 		$state = '' === $site ? $account : $site . ':' . $account;
-		return is_multisite() ? $state . ':member-' . self::membership_id( $user_id ) : $state;
+		if ( is_multisite() ) {
+			return $state . ':member-' . self::membership_id( $user_id );
+		}
+		// An absent binding must never match a newly configured site.
+		return '' === $state ? 'initial' : $state;
 	}
 
 	/**
 	 * Revoke the connector credentials issued by this site.
 	 */
 	public static function revoke_all(): bool {
-		return update_option( 'itc_abilities_mcp_site_generation', wp_generate_uuid4(), false );
+		return update_option( 'itcabmc_site_generation', wp_generate_uuid4(), false );
 	}
 
 	/**
@@ -175,7 +179,7 @@ final class AccountAccess {
 	public static function record_session( int $user_id, string $uuid, string $state ): bool {
 		return self::is_site_member( $user_id ) && self::BLOCKED !== $state
 			&& self::authorization_state( $user_id ) === $state
-			&& ( '' === $state || (bool) update_user_meta( $user_id, self::key( $uuid ), $state ) );
+			&& (bool) update_user_meta( $user_id, self::key( $uuid ), $state );
 	}
 
 	/**
@@ -253,7 +257,7 @@ final class AccountAccess {
 	 * @param int|null $site_id WordPress site ID.
 	 */
 	public static function state_key( ?int $site_id = null ): string {
-		return 'itc_abilities_mcp_access_' . ( $site_id ?? get_current_blog_id() );
+		return 'itcabmc_access_' . ( $site_id ?? get_current_blog_id() );
 	}
 
 	/**

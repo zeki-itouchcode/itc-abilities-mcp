@@ -26,15 +26,15 @@ document.addEventListener( 'submit', async ( event ) => {
 	const screen = form.closest( '[data-user-access]' ) || form;
 	if ( screen.inert ) return;
 	const status = form.querySelector( '[data-save-status]' );
-	const targets = [ form.closest( 'details.itc-mcp-connection' ) || form ];
+	const targets = [ form.closest( 'details.itcabmc-connection' ) || form ];
 	if ( form.dataset.accessEditor === 'user' ) {
-		const connections = document.getElementById( 'itc-mcp-connections' );
+		const connections = document.getElementById( 'itcabmc-connections' );
 		// Saving user access can change every connection's choices. Preserve any open draft.
 		const draft = connections.querySelector( '[data-access-dirty]:not([hidden])' );
 		if ( draft ) {
 			status.textContent = form.dataset.connectionDraft;
 			const review = form.querySelector( '[data-connection-review]' );
-			review.querySelector( 'a' ).hash = draft.closest( 'details.itc-mcp-connection' ).querySelector( ':scope > summary' ).id;
+			review.querySelector( 'a' ).hash = draft.closest( 'details.itcabmc-connection' ).querySelector( ':scope > summary' ).id;
 			review.hidden = false;
 			return;
 		}
@@ -77,7 +77,7 @@ function replaceAccessPanel( current, updated ) {
 
 function openLinkedConnection( hash ) {
 	const summary = document.getElementById( hash.slice( 1 ) );
-	if ( summary?.matches( '#itc-mcp-connections > details > summary' ) ) {
+	if ( summary?.matches( '#itcabmc-connections > details > summary' ) ) {
 		summary.parentElement.open = true;
 		summary.focus( { preventScroll: true } );
 	}
@@ -89,7 +89,7 @@ document.addEventListener( 'click', event => {
 	if ( link ) openLinkedConnection( link.hash );
 } );
 
-const activityFilters = document.getElementById( 'itc-activity-filters' );
+const activityFilters = document.getElementById( 'itcabmc-activity-filters' );
 if ( activityFilters ) {
 	const person = activityFilters.querySelector( '[name=person]' );
 	const from = activityFilters.querySelector( '[name=from]' );
@@ -128,14 +128,14 @@ function showAccessChanges( form ) {
 	form.querySelector( '[data-access-dirty]' ).hidden = ! dirty;
 	form.querySelector( '[data-save-status]' ).textContent = '';
 	const review = document.querySelector( '[data-connection-review]:not([hidden])' );
-	if ( review && ! document.querySelector( '#itc-mcp-connections [data-access-dirty]:not([hidden])' ) ) {
+	if ( review && ! document.querySelector( '#itcabmc-connections [data-access-dirty]:not([hidden])' ) ) {
 		review.hidden = true;
 		review.closest( 'form' ).querySelector( '[data-save-status]' ).textContent = '';
 	}
 	updateGroupCounts( form );
 	if ( document.querySelector( '[data-access-dirty]:not([hidden])' ) ) window.addEventListener( 'beforeunload', warnBeforeLeavingAccess );
 	else window.removeEventListener( 'beforeunload', warnBeforeLeavingAccess );
-	for ( const action of form.querySelectorAll( '[form="itc-mcp-share-template"]' ) ) {
+	for ( const action of form.querySelectorAll( '[form="itcabmc-share-template"]' ) ) {
 		action.disabled = dirty;
 	}
 }

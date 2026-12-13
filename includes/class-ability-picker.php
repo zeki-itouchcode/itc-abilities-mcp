@@ -36,33 +36,33 @@ final class AbilityPicker {
 			/* translators: 1: saved abilities, 2: available abilities in this group. */
 			$saved_format = __( '%1$s of %2$s saved', 'itc-abilities-mcp' );
 			?>
-			<details class="itc-mcp-card itc-mcp-ability-group" id="<?php echo esc_attr( $scope . '/' . $key ); ?>" data-group="<?php echo esc_attr( $key ); ?>">
+			<details class="itcabmc-card itcabmc-ability-group" id="<?php echo esc_attr( $scope . '/' . $key ); ?>" data-group="<?php echo esc_attr( $key ); ?>">
 				<summary>
 					<strong><?php echo esc_html( $group['label'] ); ?></strong>
 					<?php if ( $read_only ) : ?>
-						<span class="description itc-mcp-group-count"><?php echo esc_html( Settings::ability_count( count( $abilities ) ) ); ?></span>
+						<span class="description itcabmc-group-count"><?php echo esc_html( Settings::ability_count( count( $abilities ) ) ); ?></span>
 					<?php else : ?>
-						<span class="description itc-mcp-group-count" data-count-format="<?php echo esc_attr( $count_format ); ?>"><?php echo esc_html( sprintf( $saved_format, number_format_i18n( count( array_intersect_key( $abilities, $selection ) ) ), number_format_i18n( count( $abilities ) ) ) ); ?></span>
+						<span class="description itcabmc-group-count" data-count-format="<?php echo esc_attr( $count_format ); ?>"><?php echo esc_html( sprintf( $saved_format, number_format_i18n( count( array_intersect_key( $abilities, $selection ) ) ), number_format_i18n( count( $abilities ) ) ) ); ?></span>
 					<?php endif; ?>
-					<span class="itc-mcp-toggle" aria-hidden="true"></span>
+					<span class="itcabmc-toggle" aria-hidden="true"></span>
 				</summary>
-				<?php if ( 'itc-content' === $key ) : ?>
+				<?php if ( 'itcabmc-content' === $key ) : ?>
 					<p class="description"><?php esc_html_e( 'Choose which actions to allow. Saving access does not edit or publish content.', 'itc-abilities-mcp' ); ?></p>
 				<?php endif; ?>
-				<?php if ( 'itc-content' === $key ) : ?>
-					<?php uasort( $abilities, static fn ( $a, $b ): int => strcmp( $a->get_meta()['itc_post_type'] ?? '', $b->get_meta()['itc_post_type'] ?? '' ) ); ?>
+				<?php if ( 'itcabmc-content' === $key ) : ?>
+					<?php uasort( $abilities, static fn ( $a, $b ): int => strcmp( $a->get_meta()['itcabmc_post_type'] ?? '', $b->get_meta()['itcabmc_post_type'] ?? '' ) ); ?>
 				<?php endif; ?>
 				<?php $previous_type = ''; ?>
 				<?php foreach ( $abilities as $name => $ability ) : ?>
-					<?php $type = $ability->get_meta()['itc_post_type'] ?? ''; ?>
-					<?php if ( 'itc-content' === $key && $type !== $previous_type && get_post_type_object( $type ) ) : ?>
+					<?php $type = $ability->get_meta()['itcabmc_post_type'] ?? ''; ?>
+					<?php if ( 'itcabmc-content' === $key && $type !== $previous_type && get_post_type_object( $type ) ) : ?>
 						<h4><?php echo esc_html( get_post_type_object( $type )->labels->name ); ?></h4>
 						<?php $previous_type = $type; ?>
 					<?php endif; ?>
-					<?php $effect = $ability->get_meta()['itc_access_effect'] ?? ''; ?>
-					<div class="itc-mcp-ability-row">
+					<?php $effect = $ability->get_meta()['itcabmc_access_effect'] ?? ''; ?>
+					<div class="itcabmc-ability-row">
 						<?php if ( $read_only ) : ?>
-							<span class="itc-mcp-ability-name"><?php echo esc_html( $ability->get_label() ); ?></span>
+							<span class="itcabmc-ability-name"><?php echo esc_html( $ability->get_label() ); ?></span>
 						<?php else : ?>
 							<label><input type="checkbox" name="abilities[]" value="<?php echo esc_attr( $name ); ?>"
 							<?php
@@ -70,7 +70,7 @@ final class AbilityPicker {
 								?>
 								aria-describedby="<?php echo esc_attr( $scope . '/' . $name . '-effect' ); ?>"<?php endif; ?> <?php checked( isset( $selection[ $name ] ) ); ?>> <?php echo esc_html( $ability->get_label() ); ?></label>
 						<?php endif; ?>
-						<details class="itc-mcp-ability-help" id="<?php echo esc_attr( $scope . '/' . $name ); ?>">
+						<details class="itcabmc-ability-help" id="<?php echo esc_attr( $scope . '/' . $name ); ?>">
 							<summary><?php esc_html_e( 'Details', 'itc-abilities-mcp' ); ?><span class="screen-reader-text"> — <?php echo esc_html( $ability->get_label() ); ?></span></summary>
 							<?php if ( '' !== trim( $ability->get_description() ) ) : ?>
 								<p class="description"><?php echo esc_html( $ability->get_description() ); ?></p>
@@ -78,7 +78,7 @@ final class AbilityPicker {
 							<p class="description"><?php echo esc_html( self::effect( $ability ) ); ?> · <code><?php echo esc_html( $name ); ?></code></p>
 						</details>
 						<?php if ( is_string( $effect ) && '' !== $effect ) : ?>
-							<p class="description itc-mcp-row-effect" id="<?php echo esc_attr( $scope . '/' . $name . '-effect' ); ?>"><?php echo esc_html( $effect ); ?></p>
+							<p class="description itcabmc-row-effect" id="<?php echo esc_attr( $scope . '/' . $name . '-effect' ); ?>"><?php echo esc_html( $effect ); ?></p>
 						<?php endif; ?>
 					</div>
 				<?php endforeach; ?>

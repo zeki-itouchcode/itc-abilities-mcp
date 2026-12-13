@@ -15,16 +15,16 @@ $check = static function ( bool $ok, string $message ): void {
 		throw new RuntimeException( $message );
 	}
 };
-$ability = static fn ( string $name ) => wp_get_ability( 'itc-content/' . $name );
+$ability = static fn ( string $name ) => wp_get_ability( 'itcabmc-content/' . $name );
 $check( null !== $ability( 'publish-page' ), 'Built-in editorial abilities must be registered automatically.' );
 // These types exist for this request only; exercise registration after discovery.
 register_post_type( 'itc_qa_story', [ 'public' => true, 'rewrite' => false ] );
 $check( ! wp_has_ability( DraftAbilities::name( 'publish', 'itc_qa_story' ) ), 'Public custom types require a reviewed integration.' );
 // Keep diagnostic activity in memory so the shared site's history and email settings are preserved.
 $log = [];
-add_filter( 'pre_option_itc_abilities_mcp_activity_settings', static fn () => [ 'log' => true, 'email' => false, 'notice' => false ] );
-add_filter( 'pre_option_itc_abilities_mcp_activity', static function () use ( &$log ) { return $log; } );
-add_filter( 'pre_update_option_itc_abilities_mcp_activity', static function ( $new, $old ) use ( &$log ) { $log = $new; return $old; }, 10, 2 );
+add_filter( 'pre_option_itcabmc_activity_settings', static fn () => [ 'log' => true, 'email' => false, 'notice' => false ] );
+add_filter( 'pre_option_itcabmc_activity', static function () use ( &$log ) { return $log; } );
+add_filter( 'pre_update_option_itcabmc_activity', static function ( $new, $old ) use ( &$log ) { $log = $new; return $old; }, 10, 2 );
 $invoke = static function ( $ability, array $input ) {
 	$name = $ability->get_name();
 	EditorialActivity::begin( $name );
@@ -115,8 +115,8 @@ try {
 	ob_start();
 	AbilityPicker::render( 'qa-content', [] );
 	$table = ob_get_clean();
-	$check( str_contains( $table, 'ITC Abilities MCP — Content' ) && ! str_contains( $table, '<h4>QA Stories</h4>' ) && 8 === count( \ItouchCode\AbilitiesMcp\Levels::groups()['itc-content']['abilities'] ), 'The connector offers reviewed post and page actions only.' );
-	$check( str_contains( $table, 'Saving access does not edit or publish content.' ) && str_contains( $table, 'aria-describedby="qa-content/itc-content/edit-published-page-effect"' ), 'The ability choices must describe their effect inline.' );
+	$check( str_contains( $table, 'ITC Abilities MCP — Content' ) && ! str_contains( $table, '<h4>QA Stories</h4>' ) && 8 === count( \ItouchCode\AbilitiesMcp\Levels::groups()['itcabmc-content']['abilities'] ), 'The connector offers reviewed post and page actions only.' );
+	$check( str_contains( $table, 'Saving access does not edit or publish content.' ) && str_contains( $table, 'aria-describedby="qa-content/itcabmc-content/edit-published-page-effect"' ), 'The ability choices must describe their effect inline.' );
 	echo "Passed abilities table check.\n";
 } finally {
 	require_once ABSPATH . 'wp-admin/includes/user.php';

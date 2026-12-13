@@ -24,16 +24,16 @@ Install **MCP Adapter 0.7.2**, then upload the installable plugin ZIP under **Pl
 ### For plugin developers
 The [integration guide](docs/extend.md) explains how providers can propose an editorial operation.
 
-**Supported through the connector:** create drafts, edit drafts, edit live content, and publish posts or pages. Each action can be granted separately. Released ITC Forms 0.15.6 offers no actions through this connector. The reviewed development build supports inspecting form designs, creating draft forms, and adding fields to drafts. Media Workspace supports finding missing image alt text, updating one image’s alt text, and reading existing duplicate results. Reading duplicate results requires the WordPress manage_options capability. An updated provider build must match a reviewed registration before its tools become available.
+**Supported through the connector:** create drafts, edit drafts, edit live content, and publish posts or pages. Each action can be granted separately. ITC Forms 0.16.x uses its own MCP endpoint. Its local abilities stay private. Reviewed Media Workspace builds through 0.3.46 support finding missing image alt text, updating one image’s alt text, and reading existing duplicate results. Reading duplicate results requires the WordPress manage_options capability. An updated provider build must match a reviewed registration before its tools become available.
 
-**Upgrade from 1.0.0:** existing connections retain their identity and restrictions. Previously assigned built-in post and page actions remain available. Custom post type operations are removed. Rolling back to 1.0.0 makes grants saved in the new format unavailable. Administrators must reselect supported Forms and Media abilities on any role, individual override, or custom connection that should grant them. Unsupported grants cannot silently return when a new integration is added. Review the selections under ITC MCP → Roles and Users → MCP access.
+**Installing over a GitHub build before 1.0.2.** The connector starts disabled. Previous settings, grants and activity remain in the database under their original names and are ignored. Review site and network settings, assign permissions again, enable the connector and reconnect each assistant. Revoke obsolete Application Passwords in WordPress. Refresh discovery for the new `itcabmc-content/` abilities and update custom filters to `itcabmc_tool_args` and `itcabmc_tool_result`.
 
 The OAuth endpoint excludes arbitrary PHP callbacks, unreviewed custom post types, recipient and retention settings, scan workers, and site administration. The boundary applies equally to administrators. Other plugins’ own REST routes and independently configured MCP servers have their own policies.
 
 ## Requirements
 
 - WordPress 6.9 or later and PHP 8.2 or later.
-- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. Version 1.0.0 enables connections with adapter version 0.7.2 only. The connector stays off with unverified adapter versions.
+- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. Version 1.0.3 enables connections with adapter version 0.7.2 only. The connector stays off with unverified adapter versions.
 - WordPress Application Passwords must be available. The connector also stays off when both `WP_DEBUG` and `WP_DEBUG_LOG` are enabled, because the OAuth dependency can write request data to the debug log.
 - A host that passes Authorization headers to WordPress and sends the OAuth discovery URLs under `/.well-known/` to WordPress. Keep your host's ACME challenge handling intact.
 
@@ -134,8 +134,6 @@ In **ITC MCP → Roles**, choose a role and select its abilities by plugin. A pe
 
 Connections follow the current user policy automatically. Changes apply on the next request, including requests from existing connections. Use **Restrict this connection** to allow only a subset for a particular connection. Site administrators manage access, including for their own accounts. Connections have no abilities until a role or user policy assigns them.
 
-Existing custom and collection grants are retained as restrictions. A previously granted ability requires a matching role default or user override after upgrading.
-
 ## Agencies and WordPress Multisite
 
 **Separate client installations.** Connect each client site using its own MCP URL. Overview shows the site name, domain and path and provides a site-specific Codex command. Use distinct connector names in your assistant so staff can tell a staging site from a live one. Discovery identifies the site before listing its abilities.
@@ -148,7 +146,7 @@ To reuse an Editor setup, open **ITC MCP → Roles → Editor → Reuse a role p
 - Share the current site's saved role policy as a network template from **Reuse a role policy**. Other sites preview and adopt that template from their own role editor. Withdrawing or updating a template preserves existing site choices.
 - Pause access across the current network under **Network Admin → Settings**. Each site can still edit its preference. The network uses those saved choices when access resumes. To offboard one client, block the account under **Users → MCP access** on that site, or remove its site membership.
 
-A person needs a WordPress role on the site to use its assistant connection, including a network administrator. A native membership that is removed and recreated starts fresh even if the connector was inactive during offboarding. Blocking, reconnecting or removing a user on one site leaves their other sites' connections intact. The activity log and its read marker belong to the site. On upgrade from a previous Multisite beta, reconnect each assistant once: the older WordPress credential has no trustworthy issuing-site identifier. On **Users → MCP access**, review any old per-user overrides. Until the administrator saves one again, it grants no access. Existing single-site credentials and policies retain their original format.
+A person needs a WordPress role on the site to use its assistant connection, including a network administrator. A native membership that is removed and recreated starts fresh even if the connector was inactive during offboarding. Blocking, reconnecting or removing a user on one site leaves their other sites' connections intact. The activity log and its read marker belong to the site.
 
 On a subdirectory network, OAuth clients start discovery at the host root. Network activation lets WordPress direct those requests to the right subsite. If the connector is active only on individual subsites, the host must route each path-qualified discovery request to that subsite. Both the host-root and site-local `/.well-known/` paths must reach WordPress. For a domain-mapped site, connect using its own public HTTPS URL. Beta 7 was tested on a WordPress 7.1.5 subdirectory network with MCP Adapter 0.7.2. A protocol client using the Codex public client ID signed in to two subsites and created a draft on each. After removal from one subsite, its next MCP request and token refresh were refused while the other session continued to work. Domain-mapped networks and desktop client interfaces were outside this test.
 

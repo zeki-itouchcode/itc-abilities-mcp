@@ -19,14 +19,14 @@ use WP_Ability;
 final class EditorialScope {
 	/** Individually supported operations. Provider identity is checked below. */
 	private const OPERATIONS = array(
-		'itc-content/create-draft-post',
-		'itc-content/create-draft-page',
-		'itc-content/edit-draft-post',
-		'itc-content/edit-draft-page',
-		'itc-content/edit-published-post',
-		'itc-content/edit-published-page',
-		'itc-content/publish-post',
-		'itc-content/publish-page',
+		'itcabmc-content/create-draft-post',
+		'itcabmc-content/create-draft-page',
+		'itcabmc-content/edit-draft-post',
+		'itcabmc-content/edit-draft-page',
+		'itcabmc-content/edit-published-post',
+		'itcabmc-content/edit-published-page',
+		'itcabmc-content/publish-post',
+		'itcabmc-content/publish-page',
 		'itc-forms/list-field-types',
 		'itc-forms/list-templates',
 		'itc-forms/list-forms',
@@ -89,11 +89,11 @@ final class EditorialScope {
 		}
 		$run    = $callbacks['execute_callback'];
 		$permit = $callbacks['permission_callback'];
-		if ( str_starts_with( $name, 'itc-content/' ) ) {
+		if ( str_starts_with( $name, 'itcabmc-content/' ) ) {
 			if ( is_array( $run ) && ( $run[0] ?? null ) instanceof ContentChange ) {
 				return array( $run[0], 'execute' ) === $run && array( $run[0], 'permitted' ) === $permit && $run[0]->ability_name() === $name;
 			}
-			$type = substr( $name, strlen( 'itc-content/create-draft-' ) );
+			$type = substr( $name, strlen( 'itcabmc-content/create-draft-' ) );
 			return DraftAbilities::name( 'create-draft', $type ) === $name
 				&& self::closure_matches( $run, DraftAbilities::class, __DIR__ . '/class-draft-abilities.php', array( 'type' => $type ) )
 				&& self::closure_matches( $permit, DraftAbilities::class, __DIR__ . '/class-draft-abilities.php', array( 'type' => $type ) );
@@ -108,20 +108,26 @@ final class EditorialScope {
 				&& self::closure_matches( $run, \ItouchCode\Forms\McpServer::class, $file, $vars )
 				&& self::closure_matches( $permit, \ItouchCode\Forms\McpServer::class, $file, $vars );
 		}
-		if ( ! self::provider_version( 'itc-media-workspace', array( '0.3.43', '0.3.44' ) ) ) {
+		$duplicate_hashes = match ( true ) {
+			self::provider_version( 'itc-media-workspace', array( '0.3.46' ) ) => array( 'f5d88186d1f279e664c9b0bcd8a219aa7843d61f36a3c8c159a5d1764c16b750' ),
+			self::provider_version( 'itc-media-workspace', array( '0.3.45' ) ) => array( '7f32187e00d04a46e202dbf53998906cc38063022a5490b4a05d01a156623d7d' ),
+			self::provider_version( 'itc-media-workspace', array( '0.3.43', '0.3.44' ) ) => array( 'a99b039e4997085ca0c6f8bee57168a145c19d57ea492b95f8b8086d23d42e20', 'dcaf76c4fc9d0818c429ed4d51daadc8a2c91a99ea3059b1ffbda86843b074d7' ),
+			default => array(),
+		};
+		if ( ! $duplicate_hashes ) {
 			return false;
 		}
 		$directory = WP_PLUGIN_DIR . '/itc-media-workspace/includes/abilities/';
 		if ( 'itc-media-workspace/list-duplicate-files' === $name ) {
 			$file           = $directory . 'class-duplicate-abilities.php';
 			$provider_class = \ITC_MediaWorkspace\Abilities\Duplicate_Abilities::class;
-			return self::reviewed_file( $file, array( 'a99b039e4997085ca0c6f8bee57168a145c19d57ea492b95f8b8086d23d42e20', 'dcaf76c4fc9d0818c429ed4d51daadc8a2c91a99ea3059b1ffbda86843b074d7' ) )
+			return self::reviewed_file( $file, $duplicate_hashes )
 				&& self::method_matches( $run, $provider_class, 'results', $file ) && self::closure_matches( $permit, $provider_class, $file, array() );
 		}
 		$file           = $directory . 'class-media-abilities.php';
 		$provider_class = \ITC_MediaWorkspace\Abilities\Media_Abilities::class;
 		$update         = 'itc-media-workspace/update-image-text' === $name;
-		return self::reviewed_file( $file, array( '24ffe4581940be0715b156e064563ff6bc745a5dda7b29543c7e2fa329d3f72d', 'bc691641616b62c717c6b8cba3d3e49fe8d4c4a37488b5c3e8fabe4022a596dd' ) )
+		return self::reviewed_file( $file, self::provider_version( 'itc-media-workspace', array( '0.3.45', '0.3.46' ) ) ? array( 'bc691641616b62c717c6b8cba3d3e49fe8d4c4a37488b5c3e8fabe4022a596dd' ) : array( '24ffe4581940be0715b156e064563ff6bc745a5dda7b29543c7e2fa329d3f72d', 'bc691641616b62c717c6b8cba3d3e49fe8d4c4a37488b5c3e8fabe4022a596dd' ) )
 			&& self::method_matches( $run, $provider_class, $update ? 'update_image' : 'find_images', $file )
 			&& self::method_matches( $permit, $provider_class, $update ? 'can_update' : 'can_access', $file )
 			&& $run[0] === $permit[0];

@@ -101,12 +101,12 @@ final class OAuthAccessGuard {
 	 * @param int    $expiration Lifetime in seconds.
 	 */
 	public function record_consent( string $key, mixed $data, int $expiration ): void {
-		if ( ! str_starts_with( $key, self::CODE_PREFIX ) || ! is_array( $data ) || isset( $data['itc_access_state'] )
+		if ( ! str_starts_with( $key, self::CODE_PREFIX ) || ! is_array( $data ) || isset( $data['itcabmc_access_state'] )
 			|| get_current_user_id() !== (int) ( $data['user_id'] ?? 0 ) ) {
 			return;
 		}
 
-		$data['itc_access_state'] = $this->consent_state;
+		$data['itcabmc_access_state'] = $this->consent_state;
 		set_transient( $key, $data, $expiration );
 	}
 
@@ -124,7 +124,7 @@ final class OAuthAccessGuard {
 				}
 
 				$user_id = (int) ( $code['user_id'] ?? 0 );
-				$state   = (string) ( $code['itc_access_state'] ?? '' );
+				$state   = (string) ( $code['itcabmc_access_state'] ?? '' );
 				if ( ! AccountAccess::can_connect( $user_id ) || AccountAccess::authorization_state( $user_id ) !== $state ) {
 					$this->deny_exchange();
 				}

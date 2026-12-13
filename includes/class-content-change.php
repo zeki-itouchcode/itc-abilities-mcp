@@ -67,7 +67,7 @@ final class ContentChange {
 			array(
 				'label'               => $label,
 				'description'         => $effect . ' ' . __( 'Preview first. To apply, repeat the request with its returned version.', 'itc-abilities-mcp' ),
-				'category'            => 'itc-content',
+				'category'            => 'itcabmc-content',
 				'input_schema'        => array(
 					'type'                 => 'object',
 					'properties'           => $properties,
@@ -91,10 +91,10 @@ final class ContentChange {
 				'permission_callback' => array( $this, 'permitted' ),
 				'execute_callback'    => array( $this, 'execute' ),
 				'meta'                => array(
-					'mcp'               => array( 'public' => true ),
-					'itc_post_type'     => $this->type,
-					'itc_access_effect' => $effect,
-					'annotations'       => array(
+					'mcp'                   => array( 'public' => true ),
+					'itcabmc_post_type'     => $this->type,
+					'itcabmc_access_effect' => $effect,
+					'annotations'           => array(
 						'readonly'    => false,
 						'destructive' => 'edit-draft' !== $this->action,
 						'idempotent'  => false,

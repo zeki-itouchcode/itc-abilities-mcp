@@ -15,7 +15,7 @@ use WP_Application_Passwords;
  * Manage individual account access and role grants.
  */
 final class Settings {
-	private const USER_PAGE = 'itc-mcp-user';
+	private const USER_PAGE = 'itcabmc-user';
 
 	/**
 	 * Register the WordPress hooks for settings.
@@ -26,13 +26,13 @@ final class Settings {
 		add_filter( 'manage_users_columns', array( self::class, 'user_columns' ) );
 		add_filter( 'manage_users_custom_column', array( self::class, 'user_column' ), 10, 3 );
 		add_filter( 'user_row_actions', array( self::class, 'user_actions' ), 10, 2 );
-		add_action( 'admin_post_itc_abilities_mcp_user_policy', array( self::class, 'save_user_policy' ) );
-		add_action( 'admin_post_itc_abilities_mcp_network_template', array( RoleTemplate::class, 'save_network_template' ) );
-		add_action( 'admin_post_itc_abilities_mcp_role_policy', array( self::class, 'save_role_policy' ) );
+		add_action( 'admin_post_itcabmc_user_policy', array( self::class, 'save_user_policy' ) );
+		add_action( 'admin_post_itcabmc_network_template', array( RoleTemplate::class, 'save_network_template' ) );
+		add_action( 'admin_post_itcabmc_role_policy', array( self::class, 'save_role_policy' ) );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'assets' ) );
-		add_action( 'admin_post_itc_abilities_mcp_save', array( self::class, 'save' ) );
-		add_action( 'admin_post_itc_abilities_mcp_account_access', array( self::class, 'save_account_access' ) );
-		add_action( 'admin_post_itc_abilities_mcp_revoke_all', array( self::class, 'revoke_all' ) );
+		add_action( 'admin_post_itcabmc_save', array( self::class, 'save' ) );
+		add_action( 'admin_post_itcabmc_account_access', array( self::class, 'save_account_access' ) );
+		add_action( 'admin_post_itcabmc_revoke_all', array( self::class, 'revoke_all' ) );
 		if ( is_multisite() ) {
 			add_action( 'added_user_meta', array( AccountAccess::class, 'forget_membership' ), 10, 3 );
 			add_action( 'deleted_user_meta', array( AccountAccess::class, 'forget_membership' ), 10, 3 );
@@ -73,9 +73,9 @@ final class Settings {
 		}
 		$directory = dirname( __DIR__ );
 		$root      = $directory . '/itc-abilities-mcp.php';
-		wp_enqueue_style( 'itc-abilities-mcp', plugins_url( 'assets/settings.css', $root ), array(), (string) filemtime( $directory . '/assets/settings.css' ) );
+		wp_enqueue_style( 'itcabmc-admin', plugins_url( 'assets/settings.css', $root ), array(), (string) filemtime( $directory . '/assets/settings.css' ) );
 		if ( $personal || 'users_page_' . self::USER_PAGE === $hook || in_array( Admin::current_page(), array( Admin::OVERVIEW, Admin::ROLES, Admin::ACTIVITY ), true ) ) {
-			wp_enqueue_script( 'itc-abilities-mcp', plugins_url( 'assets/settings.js', $root ), array(), (string) filemtime( $directory . '/assets/settings.js' ), true );
+			wp_enqueue_script( 'itcabmc-admin', plugins_url( 'assets/settings.js', $root ), array(), (string) filemtime( $directory . '/assets/settings.js' ), true );
 		}
 	}
 
@@ -100,7 +100,7 @@ final class Settings {
 	 */
 	public static function revoke_all(): void {
 		self::require_admin_post();
-		check_admin_referer( 'itc_abilities_mcp_revoke_all' );
+		check_admin_referer( 'itcabmc_revoke_all' );
 		if ( '1' !== Request::field( 'confirm' ) ) {
 			wp_die( esc_html__( 'Confirm that you want to revoke all MCP connections.', 'itc-abilities-mcp' ), '', array( 'response' => 400 ) );
 		}
@@ -144,7 +144,7 @@ final class Settings {
 	 */
 	public static function user_columns( array $columns ): array {
 		if ( current_user_can( 'manage_options' ) ) {
-			$columns['itc_abilities_mcp_access'] = __( 'MCP access', 'itc-abilities-mcp' );
+			$columns['itcabmc_access'] = __( 'MCP access', 'itc-abilities-mcp' );
 		}
 		return $columns;
 	}
@@ -157,7 +157,7 @@ final class Settings {
 	 * @param int    $user_id WordPress user ID.
 	 */
 	public static function user_column( string $value, string $column, int $user_id ): string {
-		if ( 'itc_abilities_mcp_access' !== $column || ! current_user_can( 'manage_options' ) ) {
+		if ( 'itcabmc_access' !== $column || ! current_user_can( 'manage_options' ) ) {
 			return $value;
 		}
 		$status = __( 'No connections', 'itc-abilities-mcp' );
@@ -181,7 +181,7 @@ final class Settings {
 	 */
 	public static function user_actions( array $actions, \WP_User $user ): array {
 		if ( current_user_can( 'manage_options' ) ) {
-			$actions['itc_abilities_mcp_access'] = '<a href="' . esc_url( self::user_url( $user->ID ) ) . '">' . esc_html__( 'MCP access', 'itc-abilities-mcp' ) . '</a>';
+			$actions['itcabmc_access'] = '<a href="' . esc_url( self::user_url( $user->ID ) ) . '">' . esc_html__( 'MCP access', 'itc-abilities-mcp' ) . '</a>';
 		}
 		return $actions;
 	}
@@ -198,7 +198,7 @@ final class Settings {
 			wp_die( esc_html__( 'No user with that ID was found on this site.', 'itc-abilities-mcp' ), '', array( 'response' => 404 ) );
 		}
 		?>
-		<div class="wrap itc-mcp-admin itc-mcp-user" data-user-access>
+		<div class="wrap itcabmc-admin itcabmc-user" data-user-access>
 			<p><a href="<?php echo esc_url( admin_url( 'users.php' ) ); ?>"><?php esc_html_e( 'Back to Users', 'itc-abilities-mcp' ); ?></a></p>
 			<h1><?php printf( /* translators: %s: WordPress display name. */ esc_html__( 'MCP access for %s', 'itc-abilities-mcp' ), esc_html( $user->display_name ) ); ?></h1>
 			<?php SiteContext::render(); ?>
@@ -206,15 +206,15 @@ final class Settings {
 				<p class="description"><?php esc_html_e( 'Username', 'itc-abilities-mcp' ); ?> <code><?php echo esc_html( $user->user_login ); ?></code></p>
 			<?php endif; ?>
 			<?php if ( AccountAccess::is_blocked( $user->ID ) ) : ?>
-				<div class="notice notice-warning inline"><p><?php esc_html_e( 'MCP access is blocked for this user. Previous connections have ended. Unblocking allows a new sign-in with the saved abilities.', 'itc-abilities-mcp' ); ?> <a href="#itc-mcp-account"><?php esc_html_e( 'Manage account access', 'itc-abilities-mcp' ); ?></a></p></div>
+				<div class="notice notice-warning inline"><p><?php esc_html_e( 'MCP access is blocked for this user. Previous connections have ended. Unblocking allows a new sign-in with the saved abilities.', 'itc-abilities-mcp' ); ?> <a href="#itcabmc-account"><?php esc_html_e( 'Manage account access', 'itc-abilities-mcp' ); ?></a></p></div>
 			<?php endif; ?>
 			<?php self::saved_notice(); ?>
 			<?php if ( Activity::settings()['log'] ) : ?>
 				<p><a href="<?php echo esc_url( Admin::url( Admin::ACTIVITY, array( 'person' => $user->ID ) ) ); ?>"><?php esc_html_e( 'View activity for this person', 'itc-abilities-mcp' ); ?></a></p>
 			<?php endif; ?>
-			<div class="itc-mcp-stack">
+			<div class="itcabmc-stack">
 				<?php self::render_user_policy( $user ); ?>
-				<section class="itc-mcp-card" id="itc-mcp-connections">
+				<section class="itcabmc-card" id="itcabmc-connections">
 					<h2><?php esc_html_e( 'Connections', 'itc-abilities-mcp' ); ?></h2>
 					<?php if ( AccountAccess::is_blocked( $user->ID ) ) : ?>
 						<p><?php esc_html_e( 'This account is blocked from connecting.', 'itc-abilities-mcp' ); ?></p>
@@ -222,7 +222,7 @@ final class Settings {
 						<?php self::render_connections( $user->ID ); ?>
 					<?php endif; ?>
 				</section>
-				<section class="itc-mcp-card" id="itc-mcp-account">
+				<section class="itcabmc-card" id="itcabmc-account">
 					<h2><?php esc_html_e( 'Account access', 'itc-abilities-mcp' ); ?></h2>
 					<?php self::render_account( $user->ID ); ?>
 				</section>
@@ -242,33 +242,33 @@ final class Settings {
 		$inherited = AbilityAccess::role_defaults( $user->roles );
 		$roles     = array_intersect_key( wp_roles()->get_names(), array_flip( $user->roles ) );
 		?>
-		<section class="itc-mcp-card">
+		<section class="itcabmc-card">
 			<h2><?php esc_html_e( 'User abilities', 'itc-abilities-mcp' ); ?></h2>
 			<p><?php esc_html_e( 'Choose what assistants can do for this person on this site. WordPress checks their permissions on every request.', 'itc-abilities-mcp' ); ?></p>
 			<?php if ( $roles ) : ?>
-				<p class="itc-mcp-role-links"><?php esc_html_e( 'Role settings', 'itc-abilities-mcp' ); ?>
+				<p class="itcabmc-role-links"><?php esc_html_e( 'Role settings', 'itc-abilities-mcp' ); ?>
 					<?php foreach ( $roles as $key => $label ) : ?>
 						<a href="<?php echo esc_url( self::role_url( array( 'role' => $key ) ) . '#fine-tune' ); ?>"><?php echo esc_html( translate_user_role( $label ) ); ?></a>
 					<?php endforeach; ?>
 				</p>
 			<?php endif; ?>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="itc-mcp-user-abilities" data-access-editor="user"
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="itcabmc-user-abilities" data-access-editor="user"
 				data-error="<?php esc_attr_e( 'Could not confirm the save. Your selections are still here.', 'itc-abilities-mcp' ); ?>"
 				data-conflict="<?php esc_attr_e( 'Access changed since you opened this page. Reload and review the current settings before saving.', 'itc-abilities-mcp' ); ?>"
 				data-connection-draft="<?php esc_attr_e( 'Save or discard the pending connection changes below before saving user access.', 'itc-abilities-mcp' ); ?>">
-				<input type="hidden" name="action" value="itc_abilities_mcp_user_policy">
+				<input type="hidden" name="action" value="itcabmc_user_policy">
 				<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user->ID ); ?>">
 				<input type="hidden" name="baseline" value="<?php echo esc_attr( self::access_baseline( $user->ID, $inherited, $override, $legacy ) ); ?>">
-				<?php self::user_form_nonce( 'itc_abilities_mcp_user_policy_' . $user->ID ); ?>
+				<?php self::user_form_nonce( 'itcabmc_user_policy_' . $user->ID ); ?>
 				<?php if ( null !== $legacy ) : ?>
 					<p class="notice notice-warning inline"><?php esc_html_e( 'This override was saved before site memberships were tracked. Review its selections and save user access to restore it.', 'itc-abilities-mcp' ); ?></p>
 				<?php endif; ?>
-				<fieldset class="itc-mcp-choices">
+				<fieldset class="itcabmc-choices">
 					<legend><?php esc_html_e( 'How should this user get abilities?', 'itc-abilities-mcp' ); ?></legend>
 					<label><input name="policy" type="radio" value="inherit" <?php checked( null === $override ); ?>> <?php esc_html_e( 'Use role defaults', 'itc-abilities-mcp' ); ?></label>
 					<label><input name="policy" type="radio" value="override" <?php checked( null !== $override ); ?>> <?php esc_html_e( 'Choose abilities for this user', 'itc-abilities-mcp' ); ?></label>
 				</fieldset>
-				<div class="itc-mcp-effective">
+				<div class="itcabmc-effective">
 					<?php if ( $inherited ) : ?>
 						<p class="description"><?php printf( /* translators: %s: number of abilities. */ esc_html( _n( '%s ability from this user’s roles.', '%s abilities from this user’s roles.', count( $inherited ), 'itc-abilities-mcp' ) ), esc_html( number_format_i18n( count( $inherited ) ) ) ); ?></p>
 						<?php AbilityPicker::render( 'user-roles', array(), $inherited, true ); ?>
@@ -276,12 +276,12 @@ final class Settings {
 						<p class="description"><?php esc_html_e( 'This user’s roles currently grant no abilities.', 'itc-abilities-mcp' ); ?></p>
 					<?php endif; ?>
 				</div>
-				<div class="itc-mcp-custom-picks">
+				<div class="itcabmc-custom-picks">
 					<p class="description"><?php esc_html_e( 'These selections replace role defaults for this person. Leave all abilities unchecked to grant none.', 'itc-abilities-mcp' ); ?></p>
 					<?php AbilityPicker::render( 'user-override', $legacy ?? $override ?? $inherited ); ?>
 				</div>
 				<?php self::access_actions( __( 'Save user access', 'itc-abilities-mcp' ), __( 'User access saved.', 'itc-abilities-mcp' ) ); ?>
-				<p hidden data-connection-review><a href="#itc-mcp-connections"><?php esc_html_e( 'Review connection changes', 'itc-abilities-mcp' ); ?></a></p>
+				<p hidden data-connection-review><a href="#itcabmc-connections"><?php esc_html_e( 'Review connection changes', 'itc-abilities-mcp' ); ?></a></p>
 			</form>
 		</section>
 		<?php
@@ -295,12 +295,12 @@ final class Settings {
 		$role    = self::selected_role( Request::query( 'role' ) );
 		$allowed = $role ? AbilityAccess::defaults( $role ) : array();
 		?>
-		<section class="itc-mcp-card" id="fine-tune">
+		<section class="itcabmc-card" id="fine-tune">
 			<h2><?php esc_html_e( 'Choose a WordPress role', 'itc-abilities-mcp' ); ?></h2>
-			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="itc-mcp-actions">
+			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="itcabmc-actions">
 				<input type="hidden" name="page" value="<?php echo esc_attr( Admin::ROLES ); ?>">
-				<label for="itc-mcp-role"><?php esc_html_e( 'Role', 'itc-abilities-mcp' ); ?></label>
-				<select name="role" id="itc-mcp-role" required>
+				<label for="itcabmc-role"><?php esc_html_e( 'Role', 'itc-abilities-mcp' ); ?></label>
+				<select name="role" id="itcabmc-role" required>
 					<option value=""><?php esc_html_e( 'Select a role', 'itc-abilities-mcp' ); ?></option>
 					<?php foreach ( $roles as $key => $label ) : ?>
 						<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $role, $key ); ?>><?php echo esc_html( translate_user_role( $label ) ); ?></option>
@@ -310,10 +310,10 @@ final class Settings {
 			</form>
 			<?php if ( '' !== $role ) : ?>
 				<?php RoleTemplate::network_form( $role ); ?>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itc-mcp-policy-form" id="itc-mcp-role-abilities" data-access-editor="role" data-role-settings data-conflict="<?php esc_attr_e( 'The saved role changed in another session. Reload the page and review the current policy before saving.', 'itc-abilities-mcp' ); ?>" data-error="<?php esc_attr_e( 'Could not confirm the save. Your selections are still here.', 'itc-abilities-mcp' ); ?>">
-					<input type="hidden" name="action" value="itc_abilities_mcp_role_policy">
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itcabmc-policy-form" id="itcabmc-role-abilities" data-access-editor="role" data-role-settings data-conflict="<?php esc_attr_e( 'The saved role changed in another session. Reload the page and review the current policy before saving.', 'itc-abilities-mcp' ); ?>" data-error="<?php esc_attr_e( 'Could not confirm the save. Your selections are still here.', 'itc-abilities-mcp' ); ?>">
+					<input type="hidden" name="action" value="itcabmc_role_policy">
 					<input type="hidden" name="role" value="<?php echo esc_attr( $role ); ?>">
-					<?php wp_nonce_field( 'itc_abilities_mcp_role_policy_' . $role ); ?>
+					<?php wp_nonce_field( 'itcabmc_role_policy_' . $role ); ?>
 					<input type="hidden" name="baseline" value="<?php echo esc_attr( self::role_baseline( $role ) ); ?>">
 					<h3><?php echo esc_html( translate_user_role( $roles[ $role ] ) ); ?></h3>
 					<p><?php esc_html_e( 'Choose the abilities this role can use on this site. WordPress also checks each person’s permissions.', 'itc-abilities-mcp' ); ?></p>
@@ -359,7 +359,7 @@ final class Settings {
 		?>
 		<p hidden data-access-dirty><?php esc_html_e( 'Unsaved changes.', 'itc-abilities-mcp' ); ?>
 			<button type="button" class="button-link" data-access-discard><?php esc_html_e( 'Discard changes', 'itc-abilities-mcp' ); ?></button></p>
-		<div class="itc-mcp-actions">
+		<div class="itcabmc-actions">
 			<?php submit_button( $label, $style, '', false, array( 'data-access-save' => '1' ) ); ?>
 			<span role="status" data-save-status data-saved="<?php echo esc_attr( $saved ); ?>"></span>
 		</div>
@@ -381,7 +381,7 @@ final class Settings {
 	public static function save_user_policy(): void {
 		self::require_admin_post();
 		$user_id = absint( Request::field( 'user_id', (string) get_current_user_id() ) );
-		check_admin_referer( 'itc_abilities_mcp_user_policy_' . $user_id );
+		check_admin_referer( 'itcabmc_user_policy_' . $user_id );
 		$policy = Request::field( 'policy' );
 		$user   = self::account( $user_id );
 		if ( ! $user || ! in_array( $policy, array( 'inherit', 'override' ), true ) ) {
@@ -393,7 +393,7 @@ final class Settings {
 		} elseif ( ! AbilityAccess::save_user_override( $user_id, self::submitted_abilities() ) ) {
 			wp_die( esc_html__( 'The user policy could not be saved. Check that the person still has a role on this site.', 'itc-abilities-mcp' ), '', array( 'response' => 409 ) );
 		}
-		self::redirect_to_account( $user_id, 'itc-mcp-user-abilities' );
+		self::redirect_to_account( $user_id, 'itcabmc-user-abilities' );
 	}
 
 	/**
@@ -448,7 +448,7 @@ final class Settings {
 	public static function save_role_policy(): void {
 		self::require_admin_post();
 		$role = self::selected_role( Request::field( 'role' ) );
-		check_admin_referer( 'itc_abilities_mcp_role_policy_' . $role );
+		check_admin_referer( 'itcabmc_role_policy_' . $role );
 		if ( '' === $role ) {
 			wp_die( esc_html__( 'Choose a valid WordPress role.', 'itc-abilities-mcp' ), '', array( 'response' => 400 ) );
 		}
@@ -524,11 +524,11 @@ final class Settings {
 		$blocked = AccountAccess::is_blocked( $user_id );
 		?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-			<input type="hidden" name="action" value="itc_abilities_mcp_account_access">
+			<input type="hidden" name="action" value="itcabmc_account_access">
 			<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user_id ); ?>">
 			<input type="hidden" name="access" value="<?php echo esc_attr( $blocked ? 'unblock' : 'block' ); ?>">
-			<?php self::user_form_nonce( 'itc_abilities_mcp_account_' . $user_id ); ?>
-			<p id="itc-mcp-account-help">
+			<?php self::user_form_nonce( 'itcabmc_account_' . $user_id ); ?>
+			<p id="itcabmc-account-help">
 				<?php
 				if ( $blocked ) {
 					esc_html_e( 'MCP access is blocked for this user. Unblocking allows the user to connect again with their current policy.', 'itc-abilities-mcp' );
@@ -543,7 +543,7 @@ final class Settings {
 				$blocked ? 'secondary' : 'delete',
 				'submit',
 				false,
-				array( 'aria-describedby' => 'itc-mcp-account-help' )
+				array( 'aria-describedby' => 'itcabmc-account-help' )
 			);
 			?>
 		</form>
@@ -556,7 +556,7 @@ final class Settings {
 	public static function save_account_access(): void {
 		self::require_admin_post();
 		$user_id = absint( Request::field( 'user_id', (string) get_current_user_id() ) );
-		check_admin_referer( 'itc_abilities_mcp_account_' . $user_id );
+		check_admin_referer( 'itcabmc_account_' . $user_id );
 		$access = Request::field( 'access' );
 		if ( ! self::account( $user_id ) || ! in_array( $access, array( 'block', 'unblock' ), true ) ) {
 			wp_die( esc_html__( 'Choose a valid user and access action.', 'itc-abilities-mcp' ), '', array( 'response' => 400 ) );
@@ -564,7 +564,7 @@ final class Settings {
 		if ( ! AccountAccess::set_blocked( $user_id, 'block' === $access ) ) {
 			wp_die( esc_html__( 'MCP access could not be updated.', 'itc-abilities-mcp' ), '', array( 'response' => 500 ) );
 		}
-		self::redirect_to_account( $user_id, 'itc-mcp-account' );
+		self::redirect_to_account( $user_id, 'itcabmc-account' );
 	}
 
 	/**
@@ -598,43 +598,43 @@ final class Settings {
 			$allowed = AbilityAccess::connection_abilities( $user_id, $uuid );
 			$mode    = AbilityAccess::connection_mode( $user_id, $uuid );
 			?>
-			<details class="itc-mcp-connection" id="<?php echo esc_attr( 'itc-mcp-session-' . $uuid ); ?>">
-			<summary id="<?php echo esc_attr( 'itc-mcp-connection-' . $uuid ); ?>">
-				<span class="itc-mcp-summary-name"><strong><?php echo esc_html( $item['name'] ); ?></strong>
+			<details class="itcabmc-connection" id="<?php echo esc_attr( 'itcabmc-session-' . $uuid ); ?>">
+			<summary id="<?php echo esc_attr( 'itcabmc-connection-' . $uuid ); ?>">
+				<span class="itcabmc-summary-name"><strong><?php echo esc_html( $item['name'] ); ?></strong>
 					<span class="description"><?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $item['created'] ) . ' · ' . substr( $uuid, 0, 8 ) ); ?></span>
 				</span>
-				<span class="itc-mcp-connection-count"><?php echo 'custom' === $mode ? esc_html__( 'Restricted', 'itc-abilities-mcp' ) : esc_html__( 'Follows user access', 'itc-abilities-mcp' ); ?> · <?php echo esc_html( self::ability_count( count( $allowed ) ) ); ?></span>
+				<span class="itcabmc-connection-count"><?php echo 'custom' === $mode ? esc_html__( 'Restricted', 'itc-abilities-mcp' ) : esc_html__( 'Follows user access', 'itc-abilities-mcp' ); ?> · <?php echo esc_html( self::ability_count( count( $allowed ) ) ); ?></span>
 			</summary>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="<?php echo esc_attr( 'itc-mcp-grant-' . $uuid ); ?>" data-access-editor="connection"
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="<?php echo esc_attr( 'itcabmc-grant-' . $uuid ); ?>" data-access-editor="connection"
 				data-error="<?php esc_attr_e( 'Could not confirm the save. Your selections are still here.', 'itc-abilities-mcp' ); ?>"
 				data-conflict="<?php esc_attr_e( 'Access changed since you opened this page. Reload and review the current settings before saving.', 'itc-abilities-mcp' ); ?>">
-				<input type="hidden" name="action" value="itc_abilities_mcp_save">
+				<input type="hidden" name="action" value="itcabmc_save">
 				<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user_id ); ?>">
 				<input type="hidden" name="connection" value="<?php echo esc_attr( $uuid ); ?>">
 				<input type="hidden" name="baseline" value="<?php echo esc_attr( self::access_baseline( $user_id, $policy, $mode, $allowed ) ); ?>">
-				<?php self::user_form_nonce( 'itc_abilities_mcp_' . $uuid ); ?>
-				<fieldset class="itc-mcp-choices">
+				<?php self::user_form_nonce( 'itcabmc_' . $uuid ); ?>
+				<fieldset class="itcabmc-choices">
 					<legend><?php esc_html_e( 'What can this connection use?', 'itc-abilities-mcp' ); ?></legend>
 					<label><input type="radio" name="connection_policy" value="user-policy" <?php checked( 'custom' !== $mode ); ?>> <?php esc_html_e( 'Follow user access', 'itc-abilities-mcp' ); ?></label>
 					<label><input type="radio" name="connection_policy" value="custom" <?php checked( 'custom' === $mode ); ?>> <?php esc_html_e( 'Restrict this connection', 'itc-abilities-mcp' ); ?></label>
 				</fieldset>
-				<div class="itc-mcp-custom-picks">
+				<div class="itcabmc-custom-picks">
 					<?php if ( $policy ) : ?>
 						<p class="description"><?php esc_html_e( 'Choose from the abilities saved for this user. Leaving all unchecked gives this connection no abilities.', 'itc-abilities-mcp' ); ?></p>
 						<?php AbilityPicker::render( 'grant-' . $uuid, $allowed, $policy ); ?>
 					<?php else : ?>
-						<p class="description"><?php esc_html_e( 'This user has no abilities to assign to this connection.', 'itc-abilities-mcp' ); ?> <a href="#itc-mcp-user-abilities"><?php esc_html_e( 'Review user abilities', 'itc-abilities-mcp' ); ?></a></p>
+						<p class="description"><?php esc_html_e( 'This user has no abilities to assign to this connection.', 'itc-abilities-mcp' ); ?> <a href="#itcabmc-user-abilities"><?php esc_html_e( 'Review user abilities', 'itc-abilities-mcp' ); ?></a></p>
 					<?php endif; ?>
 				</div>
 				<?php self::access_actions( __( 'Save connection access', 'itc-abilities-mcp' ), __( 'Connection access saved.', 'itc-abilities-mcp' ), 'secondary' ); ?>
 			</form>
-			<details class="itc-mcp-connection itc-mcp-revoke" id="<?php echo esc_attr( 'itc-mcp-revoke-' . $uuid ); ?>">
+			<details class="itcabmc-connection itcabmc-revoke" id="<?php echo esc_attr( 'itcabmc-revoke-' . $uuid ); ?>">
 				<summary><?php esc_html_e( 'Revoke this connection', 'itc-abilities-mcp' ); ?></summary>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-					<input type="hidden" name="action" value="itc_abilities_mcp_save">
+					<input type="hidden" name="action" value="itcabmc_save">
 					<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user_id ); ?>">
 					<input type="hidden" name="connection" value="<?php echo esc_attr( $uuid ); ?>">
-					<?php self::user_form_nonce( 'itc_abilities_mcp_' . $uuid ); ?>
+					<?php self::user_form_nonce( 'itcabmc_' . $uuid ); ?>
 					<p><label><input type="checkbox" name="confirm_revoke" value="1" required> <?php esc_html_e( 'End this connection and require a new sign-in.', 'itc-abilities-mcp' ); ?></label></p>
 					<?php submit_button( __( 'Revoke connection', 'itc-abilities-mcp' ), 'delete', 'revoke', false, array( 'id' => '' ) ); ?>
 				</form>
@@ -661,14 +661,14 @@ final class Settings {
 		$user_id = absint( Request::field( 'user_id', (string) get_current_user_id() ) );
 		$uuid    = Request::field( 'connection' );
 		if ( '' === $uuid ) {
-			check_admin_referer( 'itc_abilities_mcp_toggle' );
+			check_admin_referer( 'itcabmc_toggle' );
 			if ( '1' === Request::field( 'edit_site_preference' ) && ! Readiness::problems() ) {
 				update_option( ConnectionPolicy::ENABLED, isset( $_POST['enabled'] ), false );
 			}
 			wp_safe_redirect( Admin::url( Admin::OVERVIEW, array( 'saved' => '1' ) ) );
 			exit;
 		} else {
-			check_admin_referer( 'itc_abilities_mcp_' . $uuid );
+			check_admin_referer( 'itcabmc_' . $uuid );
 			if ( ! self::account( $user_id ) || ! wp_is_uuid( $uuid ) || null === ConnectionPolicy::connection( $user_id, $uuid ) ) {
 				wp_die( esc_html__( 'This connection no longer exists.', 'itc-abilities-mcp' ), '', array( 'response' => 404 ) );
 			}
@@ -705,7 +705,7 @@ final class Settings {
 				update_user_meta( $user_id, ConnectionPolicy::grant_key( $uuid ), is_array( $grant ) ? AbilityAccess::selection( $grant ) : $grant );
 			}
 		}
-		self::redirect_to_account( $user_id, isset( $_POST['revoke'] ) ? 'itc-mcp-connections' : 'itc-mcp-connection-' . $uuid );
+		self::redirect_to_account( $user_id, isset( $_POST['revoke'] ) ? 'itcabmc-connections' : 'itcabmc-connection-' . $uuid );
 	}
 
 	/**

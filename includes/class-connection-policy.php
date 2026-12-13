@@ -21,7 +21,7 @@ use WPMedia\MCP\OAuth\Bootstrap;
  */
 final class ConnectionPolicy {
 	public const SERVER  = 'mcp-oauth-server';
-	public const ENABLED = 'itc_abilities_mcp_enabled';
+	public const ENABLED = 'itcabmc_enabled';
 
 	/**
 	 * Authenticated token claims for the current request.
@@ -41,7 +41,7 @@ final class ConnectionPolicy {
 		if ( ! get_option( self::ENABLED ) ) {
 			return;
 		}
-		if ( Readiness::problems() ) {
+		if ( ! Readiness::ready() ) {
 			add_filter( 'wpmedia_mcp_oauth_server_enabled', '__return_false', PHP_INT_MAX );
 			return;
 		}
@@ -79,11 +79,11 @@ final class ConnectionPolicy {
 		$claims       = self::$claims;
 		if ( home_url() === ( $claims['iss'] ?? '' ) && self::endpoint() === ( $claims['aud'] ?? '' )
 			&& null === self::connection( (int) ( $claims['sub'] ?? 0 ), (string) ( $claims['app_pass_id'] ?? '' ) ) ) {
-			return new WP_Error( 'itc_abilities_mcp_access_revoked', __( 'This MCP connection has been revoked.', 'itc-abilities-mcp' ), array( 'status' => 401 ) );
+			return new WP_Error( 'itcabmc_access_revoked', __( 'This MCP connection has been revoked.', 'itc-abilities-mcp' ), array( 'status' => 401 ) );
 		}
 		$origin = $request->get_header( 'origin' );
 		if ( $origin && strtolower( untrailingslashit( $origin ) ) !== SiteContext::origin() ) {
-			return new WP_Error( 'itc_abilities_mcp_origin', __( 'This browser origin is not allowed.', 'itc-abilities-mcp' ), array( 'status' => 403 ) );
+			return new WP_Error( 'itcabmc_origin', __( 'This browser origin is not allowed.', 'itc-abilities-mcp' ), array( 'status' => 403 ) );
 		}
 		// Adapter 0.7.2 calls the provider's permission callback before its pre-tool hook.
 		// Screen the same raw JSON that its HTTP transport will consume.
@@ -100,7 +100,7 @@ final class ConnectionPolicy {
 				$name    = $params['arguments']['ability_name'] ?? null;
 				$allowed = AbilityAccess::connection_abilities( (int) $claims['sub'], (string) $claims['app_pass_id'] );
 				if ( ! in_array( $params['name'] ?? null, array( 'mcp-adapter-get-ability-info', 'mcp-adapter-execute-ability' ), true ) || ! in_array( $name, $allowed, true ) ) {
-					return new WP_Error( 'itc_abilities_mcp_denied', __( 'This ability is unavailable to this connection.', 'itc-abilities-mcp' ), array( 'status' => 403 ) );
+					return new WP_Error( 'itcabmc_denied', __( 'This ability is unavailable to this connection.', 'itc-abilities-mcp' ), array( 'status' => 403 ) );
 				}
 			}
 		}
@@ -152,7 +152,7 @@ final class ConnectionPolicy {
 	 * @param int|null $site_id WordPress site ID.
 	 */
 	public static function grant_key( string $uuid, ?int $site_id = null ): string {
-		return 'itc_abilities_mcp_' . ( $site_id ?? get_current_blog_id() ) . '_' . $uuid;
+		return 'itcabmc_' . ( $site_id ?? get_current_blog_id() ) . '_' . $uuid;
 	}
 
 	/**
@@ -213,12 +213,12 @@ final class ConnectionPolicy {
 			 * @param int    $user_id Connected WordPress user.
 			 * @param string $uuid    Connection (Application Password) ID.
 			 */
-			$args = apply_filters( 'itc_abilities_mcp_tool_args', $args, $name, get_current_user_id(), self::connection_id() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Documented public provider hook uses the full plugin slug as its prefix.
+			$args = apply_filters( 'itcabmc_tool_args', $args, $name, get_current_user_id(), self::connection_id() );
 			if ( ! is_wp_error( $args ) && ( ! is_array( $args ) || ( $args['ability_name'] ?? null ) !== $name ) ) {
-				$args = new WP_Error( 'itc_abilities_mcp_denied', __( 'A provider cannot change the approved ability.', 'itc-abilities-mcp' ) );
+				$args = new WP_Error( 'itcabmc_denied', __( 'A provider cannot change the approved ability.', 'itc-abilities-mcp' ) );
 			}
 			if ( ! is_wp_error( $args ) && ! EditorialScope::permits_input( $name, $args['parameters'] ?? array() ) ) {
-				$args = new WP_Error( 'itc_abilities_mcp_scope', __( 'This connection supports draft form fields and image alt text only.', 'itc-abilities-mcp' ) );
+				$args = new WP_Error( 'itcabmc_scope', __( 'This connection supports draft form fields and image alt text only.', 'itc-abilities-mcp' ) );
 			}
 			if ( is_wp_error( $args ) ) {
 				Activity::record( get_current_user_id(), self::app_name(), $name, 'denied' );
@@ -228,7 +228,7 @@ final class ConnectionPolicy {
 		if ( 'mcp-adapter-execute-ability' === $tool && is_string( $name ) ) {
 			Activity::record( get_current_user_id(), self::app_name(), $name, 'denied' );
 		}
-		return new WP_Error( 'itc_abilities_mcp_denied', __( 'This ability is unavailable to this connection.', 'itc-abilities-mcp' ) );
+		return new WP_Error( 'itcabmc_denied', __( 'This ability is unavailable to this connection.', 'itc-abilities-mcp' ) );
 	}
 
 	/**
@@ -315,7 +315,7 @@ final class ConnectionPolicy {
 		if ( 'mcp-adapter-execute-ability' === $tool && is_string( $args['ability_name'] ?? null ) ) {
 			Activity::record( get_current_user_id(), self::app_name(), $args['ability_name'], self::failed( $result ) ? 'failed' : ( self::preview( $result ) ? 'preview' : 'done' ) );
 			/** Lets a provider limit what one connection receives from its ability. */
-			return apply_filters( 'itc_abilities_mcp_tool_result', $result, $args['ability_name'], get_current_user_id(), self::connection_id() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Documented public provider hook uses the full plugin slug as its prefix.
+			return apply_filters( 'itcabmc_tool_result', $result, $args['ability_name'], get_current_user_id(), self::connection_id() );
 		}
 		if ( ! is_array( $result ) || 'mcp-adapter-discover-abilities' !== $tool ) {
 			return $result;

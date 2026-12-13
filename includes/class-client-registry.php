@@ -191,7 +191,7 @@ final class ClientRegistry {
 	public static function metadata( WP_REST_Request $request ): array|WP_Error {
 		$slug = $request->get_url_params()['client'] ?? '';
 		if ( ! isset( self::SITE_CLIENTS[ $slug ] ) ) {
-			return new WP_Error( 'itc_abilities_mcp_unknown_client', __( 'Unknown OAuth client.', 'itc-abilities-mcp' ), array( 'status' => 404 ) );
+			return new WP_Error( 'itcabmc_unknown_client', __( 'Unknown OAuth client.', 'itc-abilities-mcp' ), array( 'status' => 404 ) );
 		}
 
 		return array(

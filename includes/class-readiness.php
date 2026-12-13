@@ -24,6 +24,16 @@ final class Readiness {
 	 * List unmet requirements that prevent the connector from starting.
 	 */
 	public static function problems(): array {
+		return array_map( static fn ( callable $message ): string => $message(), self::failures() );
+	}
+
+	/** Check prerequisites before init without loading translations early. */
+	public static function ready(): bool {
+		return ! self::failures();
+	}
+
+	/** Return deferred messages for admin screens. */
+	private static function failures(): array {
 		$problems = array();
 		$autoload = dirname( __DIR__ ) . '/vendor/autoload.php';
 		if ( is_file( $autoload ) ) {
@@ -31,26 +41,26 @@ final class Readiness {
 		}
 
 		if ( ! class_exists( Bootstrap::class ) || ! function_exists( 'wp_get_abilities' ) ) {
-			$problems[] = __( 'Use WordPress 6.9 or later and install the packaged connector with its Composer dependencies.', 'itc-abilities-mcp' );
+			$problems[] = static fn (): string => __( 'Use WordPress 6.9 or later and install the packaged connector with its Composer dependencies.', 'itc-abilities-mcp' );
 		}
 		if ( is_multisite() && ! defined( TokenEndpoint::class . '::APPLICATION_ID_FILTER' ) ) {
-			$problems[] = __( 'Install the packaged OAuth dependency with site-specific connections before enabling MCP on Multisite.', 'itc-abilities-mcp' );
+			$problems[] = static fn (): string => __( 'Install the packaged OAuth dependency with site-specific connections before enabling MCP on Multisite.', 'itc-abilities-mcp' );
 		}
 		if ( ! self::adapter_supported() ) {
 			/* translators: %s: tested MCP Adapter version. */
-			$problems[] = sprintf( __( 'Install and activate MCP Adapter %s. Other versions need compatibility verification before connections can open.', 'itc-abilities-mcp' ), self::ADAPTER_VERSION );
+			$problems[] = static fn (): string => sprintf( __( 'Install and activate MCP Adapter %s. Other versions need compatibility verification before connections can open.', 'itc-abilities-mcp' ), self::ADAPTER_VERSION );
 		}
 		if ( ! is_ssl() ) {
-			$problems[] = __( 'Open this site over HTTPS to enable browser connections.', 'itc-abilities-mcp' );
+			$problems[] = static fn (): string => __( 'Open this site over HTTPS to enable browser connections.', 'itc-abilities-mcp' );
 		}
 		if ( '' === (string) get_option( 'permalink_structure' ) ) {
-			$problems[] = __( 'Choose a permalink structure other than Plain under Settings → Permalinks.', 'itc-abilities-mcp' );
+			$problems[] = static fn (): string => __( 'Choose a permalink structure other than Plain under Settings → Permalinks.', 'itc-abilities-mcp' );
 		}
 		if ( ! wp_is_application_passwords_available() ) {
-			$problems[] = __( 'Enable WordPress Application Passwords so MCP sessions can be registered and revoked.', 'itc-abilities-mcp' );
+			$problems[] = static fn (): string => __( 'Enable WordPress Application Passwords so MCP sessions can be registered and revoked.', 'itc-abilities-mcp' );
 		}
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
-			$problems[] = __( 'Turn off WordPress debug logging to open MCP connections. The OAuth dependency can log private tool arguments while debug logging is enabled.', 'itc-abilities-mcp' );
+			$problems[] = static fn (): string => __( 'Turn off WordPress debug logging to open MCP connections. The OAuth dependency can log private tool arguments while debug logging is enabled.', 'itc-abilities-mcp' );
 		}
 
 		return $problems;

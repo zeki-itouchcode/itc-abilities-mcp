@@ -10,4 +10,4 @@ Run the scope, grant and revocation tests. Check discovery, inspection and execu
 
 To exercise the offline registration contract with provider sources, run `php tests/editorial-scope.php /path/to/connector /path/to/plugins`. The latter directory should contain the supported `itc-forms` and `itc-media-workspace` trees. This test registers callbacks without installing WordPress or writing site data.
 
-The released Forms 0.15.6 package uses its own MCP route and does not register WordPress abilities. The seven Forms operations require the reviewed abilities-bridge implementation. Media Workspace 0.3.43 and 0.3.44 have matching registration sources for the three reviewed media operations.
+Forms 0.16.x uses its own MCP route. Its local WordPress abilities are not public MCP tools. The seven Forms operations require the reviewed abilities-bridge implementation. Media Workspace 0.3.43, 0.3.44, 0.3.45 and 0.3.46 support the three reviewed media operations. Versions 0.3.45 and 0.3.46 each require their own duplicate report checksum. The new cleanup planner remains outside the connector.

@@ -19,7 +19,7 @@ final class AbilityAccess {
 	 * Return the user metadata key for this site's policy override.
 	 */
 	public static function override_key(): string {
-		return 'itc_abilities_mcp_user_policy_' . get_current_blog_id();
+		return 'itcabmc_user_policy_' . get_current_blog_id();
 	}
 
 	/**
@@ -69,7 +69,7 @@ final class AbilityAccess {
 	 * @param string $role WordPress role key.
 	 */
 	public static function role_key( string $role ): string {
-		return 'itc_abilities_mcp_role_' . $role;
+		return 'itcabmc_role_' . $role;
 	}
 
 	/**

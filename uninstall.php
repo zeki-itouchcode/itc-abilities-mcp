@@ -13,7 +13,7 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 ( static function (): void {
 	global $wpdb;
 
-	$prefix = $wpdb->esc_like( 'itc_abilities_mcp_' ) . '%';
+	$prefix = $wpdb->esc_like( 'itcabmc_' ) . '%';
 
 	if ( is_multisite() ) {
 		$network_keys = $wpdb->get_results( $wpdb->prepare( "SELECT site_id, meta_key FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s", $prefix ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A one-time prefix scan enumerates owned rows before deleting them through core APIs.
