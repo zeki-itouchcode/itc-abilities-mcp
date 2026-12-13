@@ -1,6 +1,8 @@
 <?php
 /** Offline registration-contract test. Pass the plugin root and the provider directories as arguments. */
 namespace ItouchCode\Forms {
+	final class DraftPlanner { public static function properties(): array { return []; } }
+	final class FormTemplates { public static function template_catalog(): array { return [ "contact" => [] ]; } }
 	final class Assistants { public static function enabled(): bool { return true; } }
 	final class FormDefinition { public static function templates(): array { return [ 'contact' => [] ]; } }
 }
@@ -64,17 +66,26 @@ namespace {
 		}
 		( new \ReflectionClass( \ITC_MediaWorkspace\Abilities\Media_Abilities::class ) )->newInstanceWithoutConstructor()->register_abilities();
 		( new \ReflectionClass( \ITC_MediaWorkspace\Abilities\Duplicate_Abilities::class ) )->newInstanceWithoutConstructor()->register();
-		foreach ( [ 'itc-forms/list-field-types','itc-forms/list-templates','itc-forms/list-forms','itc-forms/get-form','itc-forms/check-form','itc-forms/create-form','itc-forms/add-field','itc-media-workspace/find-images-missing-alt','itc-media-workspace/update-image-text','itc-media-workspace/list-duplicate-files' ] as $name ) {
+		$media = [ 'itc-media-workspace/find-images-missing-alt','itc-media-workspace/update-image-text','itc-media-workspace/list-duplicate-files' ];
+		$forms = [ 'itc-forms/list-field-types','itc-forms/list-templates','itc-forms/list-forms','itc-forms/get-form','itc-forms/check-form','itc-forms/create-form','itc-forms/add-field' ];
+		$local_only = isset( $GLOBALS['registrations']['itc-forms/simulate-form'] );
+		if ( $local_only ) {
+			foreach ( [ 'itc-forms/simulate-form', 'itc-forms/create-draft', 'itc-forms/list-templates' ] as $private ) {
+				check( isset( $GLOBALS['registrations'][$private] ) && ! ConnectionPolicy::eligible( wp_get_ability( $private ) ), 'Local Forms ability exposed: ' . $private );
+			}
+		}
+		foreach ( $local_only ? $media : array_merge( $media, $forms ) as $name ) {
 			check( isset( $GLOBALS['registrations'][$name] ), $name );
 			$expected[$name] = true;
 		}
 		$key = \ItouchCode\AbilitiesMcp\AbilityAccess::role_key( 'administrator' );
-		$old = [ 'itcabmc-content/edit-draft-post', 'itc-forms/create-form', 'itc-forms/set-retention' ];
+		$reviewed = $local_only ? $media[0] : 'itc-forms/create-form';
+		$old = [ 'itcabmc-content/edit-draft-post', $reviewed, 'itc-forms/set-retention' ];
 		$GLOBALS['options'][$key] = $old;
 		check( [ 'itcabmc-content/edit-draft-post' ] === \ItouchCode\AbilitiesMcp\AbilityAccess::defaults( 'administrator' ), 'Existing admin grants must lose legacy provider actions.' );
 		$GLOBALS['options'][$key] = \ItouchCode\AbilitiesMcp\AbilityAccess::selection( $old );
-		check( [ 'itcabmc-content/edit-draft-post', 'itc-forms/create-form' ] === \ItouchCode\AbilitiesMcp\AbilityAccess::defaults( 'administrator' ), 'Fresh admin approval restores the reviewed provider operation only.' );
-		$wrong = new WP_Ability( 'itc-forms/create-form', $GLOBALS['registrations']['itc-forms/set-retention'] );
+		check( [ 'itcabmc-content/edit-draft-post', $reviewed ] === \ItouchCode\AbilitiesMcp\AbilityAccess::defaults( 'administrator' ), 'Fresh admin approval restores the reviewed provider operation only.' );
+		$wrong = new WP_Ability( $reviewed, $GLOBALS['registrations'][ $local_only ? $media[1] : 'itc-forms/set-retention' ] );
 		check( ! ConnectionPolicy::eligible( $wrong ), 'A different callback from the same provider file must be refused.' );
 	}
 	foreach ( $GLOBALS['registrations'] as $name => $args ) {

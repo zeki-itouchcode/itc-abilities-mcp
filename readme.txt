@@ -4,7 +4,7 @@ Tags: mcp, abilities, permissions, editorial, multisite
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -19,7 +19,7 @@ ITC Abilities MCP gives compatible assistants a site-specific MCP URL. People si
 * Give an Editor permission to create drafts while reserving publication for another role.
 * Choose separate actions for posts and pages. Edit and publish operations preview the change before applying it.
 * With a reviewed Media Workspace build, grant missing-alt-text lookup or single-image alt-text editing. Reading the duplicate report also requires the WordPress manage_options capability.
-* ITC Forms 0.15.6 does not expose form-design actions through this connector. The reviewed Forms integration is available in a development build only.
+* ITC Forms 0.16.x uses its own MCP endpoint. Its local WordPress abilities are private to the site and cannot be granted here.
 * Inspect connections and activity, revoke a session or block a person on one site. Multisite networks can share role templates for each site to review and adopt.
 
 == Installation ==
@@ -57,6 +57,9 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 
 == Changelog ==
 
+= 1.0.3 =
+* Support the reviewed Media Workspace 0.3.46 duplicate report, including usage index status. Existing permissions still apply.
+
 = 1.0.2 =
 * Use a distinct itcabmc prefix for settings, metadata, actions, filters, admin screens and content abilities.
 * Recognize reviewed Media Workspace 0.3.45 operations.
@@ -71,6 +74,9 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 * Supports site-specific connections, membership removal and role templates on Multisite.
 
 == Upgrade Notice ==
+
+= 1.0.3 =
+Upgrading from 1.0.1 or earlier starts with connections off. Reconfigure grants and reconnect assistants. Settings from 1.0.2 are retained.
 
 = 1.0.2 =
 Earlier GitHub settings do not carry over. Review permissions, enable the connector and reconnect assistants.

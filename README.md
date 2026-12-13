@@ -24,7 +24,7 @@ Install **MCP Adapter 0.7.2**, then upload the installable plugin ZIP under **Pl
 ### For plugin developers
 The [integration guide](docs/extend.md) explains how providers can propose an editorial operation.
 
-**Supported through the connector:** create drafts, edit drafts, edit live content, and publish posts or pages. Each action can be granted separately. Released ITC Forms 0.15.6 offers no actions through this connector. The reviewed development build supports inspecting form designs, creating draft forms, and adding fields to drafts. Media Workspace supports finding missing image alt text, updating one image’s alt text, and reading existing duplicate results. Reading duplicate results requires the WordPress manage_options capability. An updated provider build must match a reviewed registration before its tools become available.
+**Supported through the connector:** create drafts, edit drafts, edit live content, and publish posts or pages. Each action can be granted separately. ITC Forms 0.16.x uses its own MCP endpoint. Its local abilities stay private. Reviewed Media Workspace builds through 0.3.46 support finding missing image alt text, updating one image’s alt text, and reading existing duplicate results. Reading duplicate results requires the WordPress manage_options capability. An updated provider build must match a reviewed registration before its tools become available.
 
 **Installing over a GitHub build before 1.0.2.** The connector starts disabled. Previous settings, grants and activity remain in the database under their original names and are ignored. Review site and network settings, assign permissions again, enable the connector and reconnect each assistant. Revoke obsolete Application Passwords in WordPress. Refresh discovery for the new `itcabmc-content/` abilities and update custom filters to `itcabmc_tool_args` and `itcabmc_tool_result`.
 
@@ -33,7 +33,7 @@ The OAuth endpoint excludes arbitrary PHP callbacks, unreviewed custom post type
 ## Requirements
 
 - WordPress 6.9 or later and PHP 8.2 or later.
-- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. Version 1.0.2 enables connections with adapter version 0.7.2 only. The connector stays off with unverified adapter versions.
+- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. Version 1.0.3 enables connections with adapter version 0.7.2 only. The connector stays off with unverified adapter versions.
 - WordPress Application Passwords must be available. The connector also stays off when both `WP_DEBUG` and `WP_DEBUG_LOG` are enabled, because the OAuth dependency can write request data to the debug log.
 - A host that passes Authorization headers to WordPress and sends the OAuth discovery URLs under `/.well-known/` to WordPress. Keep your host's ACME challenge handling intact.
 
