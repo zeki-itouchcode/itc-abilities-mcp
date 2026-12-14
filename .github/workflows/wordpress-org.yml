@@ -1,0 +1,73 @@
+name: WordPress.org release
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published stable GitHub tag, e.g. v1.0.4
+        required: true
+        type: string
+      publish:
+        description: Commit to WordPress.org after validation
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wordpress-org-directory
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'zeki-itouchcode/itc-abilities-mcp' &&
+      ((github.event_name == 'release' && !github.event.release.prerelease &&
+        !github.event.release.draft && startsWith(github.ref, 'refs/tags/v')) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: wordpress-org
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify published release, source and installable ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+          git merge-base --is-ancestor "$commit" HEAD
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            [[ "$commit" == "$GITHUB_SHA" ]]
+          fi
+          git checkout --detach "$commit"
+          file="itc-abilities-mcp-${TAG#v}.zip"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$RUNNER_TEMP/release.json"
+          jq -e --arg tag "$TAG" '.tag_name==$tag and (.draft|not) and (.prerelease|not)' "$RUNNER_TEMP/release.json"
+          gh release download "$TAG" -D "$RUNNER_TEMP" -p "$file" -p "$file.sha256"
+          digest=$(jq -er --arg file "$file" '.assets[]|select(.name==$file)|.digest' "$RUNNER_TEMP/release.json")
+          [[ "$digest" == "sha256:$(sha256sum "$RUNNER_TEMP/$file" | cut -d' ' -f1)" ]]
+          echo "ARCHIVE=$RUNNER_TEMP/$file" >> "$GITHUB_ENV"
+      - name: Install Subversion if needed
+        run: |
+          if ! command -v svn >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends subversion
+          fi
+      - name: Check directory package and rehearse the SVN change
+        run: python3 -I build/directory.py "${TAG#v}" "$ARCHIVE"
+      - name: Commit and verify the SVN release
+        if: github.event_name == 'release' || inputs.publish
+        env:
+          SVN_USERNAME: ${{ vars.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+        run: python3 -I build/directory.py "${TAG#v}" "$ARCHIVE" --commit

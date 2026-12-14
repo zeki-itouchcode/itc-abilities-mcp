@@ -1,35 +1,66 @@
 === ITC Abilities MCP ===
 Contributors: aytac
-Tags: mcp, abilities, permissions, editorial, multisite
+Tags: mcp, ai assistant, abilities api, permissions, multisite
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Connect an AI assistant to WordPress and choose which editorial and plugin actions each role or person can use.
+Connect AI assistants to WordPress via MCP. Let your team create drafts while you control who can edit live content or publish.
 
 == Description ==
 
-ITC Abilities MCP is developed by [iTouchCode](https://itouchcode.com/).
+Give an assistant a brief and come back to a draft in WordPress. Your team can review it in the block editor before anyone publishes it.
 
-ITC Abilities MCP gives compatible assistants a site-specific MCP URL. People sign in to WordPress in their browser. Administrators assign abilities by role or person, and WordPress checks the signed-in user's permissions on each operation.
+ITC Abilities MCP connects compatible AI assistants to WordPress through the Model Context Protocol (MCP). Each person signs in with their own WordPress account. Administrators choose which actions to allow by role or by person. WordPress still checks that person's permissions on every request.
 
-* Give an Editor permission to create drafts while reserving publication for another role.
-* Choose separate actions for posts and pages. Edit and publish operations preview the change before applying it.
-* With a reviewed Media Workspace build, grant missing-alt-text lookup or single-image alt-text editing. Reading the duplicate report also requires the WordPress manage_options capability.
-* ITC Forms 0.16.x uses its own MCP endpoint. Its local WordPress abilities are private to the site and cannot be granted here.
-* Inspect connections and activity, revoke a session or block a person on one site. Multisite networks can share role templates for each site to review and adopt.
+**Try a draft-only workflow**
+
+1. Allow an Editor to create and edit draft posts. Leave editing published posts and publishing turned off.
+2. Connect an assistant and ask it to create a draft called “Our next workshop”.
+3. Open Posts → All Posts → Drafts in WordPress. Check the draft and decide what goes live.
+
+[Try the permission example and watch the Codex walkthrough](https://itouchcode.com/ai-assistants/).
+
+**What you control**
+
+* Choose separate actions for posts and pages. Preview edits and publishing changes before applying them.
+* Review connections, revoke a session or block a person's access on one site.
+* Check the activity log to see which account used an action and whether it succeeded.
+* On Multisite, share role templates for each site to review and adopt.
+
+Connections start switched off. The connector limits access to reviewed editorial actions. It gives assistants no tools for installing plugins, managing users or changing site settings.
 
 == Installation ==
 
-1. Install and activate WordPress MCP Adapter version 0.7.2. The plugin checks the adapter version before enabling sign-in.
-2. Install ITC Abilities MCP and activate it. Use HTTPS, enable pretty permalinks and allow WordPress Application Passwords.
-3. In ITC MCP → Overview, enable assistant connections. In ITC MCP → Roles, choose a role and select the individual abilities it can use.
-4. Copy the MCP URL into your assistant, sign in to WordPress, and ask which abilities are available. People can also find setup instructions under their WordPress profile.
+1. Install and activate [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) 0.7.3 or 0.7.2. Use HTTPS, enable pretty permalinks and allow WordPress Application Passwords.
+2. Activate ITC Abilities MCP. In ITC MCP → Overview, enable assistant connections.
+3. In ITC MCP → Roles, choose a role and select the individual actions to allow.
+4. Copy the MCP URL from Overview into your assistant. Sign in through WordPress and check the requested access.
+5. Ask your assistant which site it is connected to and which actions it can use.
+
+[Setup instructions for different clients](https://itouchcode.com/docs/ai-assistants/clients/)
+
+== Screenshots ==
+
+1. Give an Editor access to drafts while keeping changes to published posts and publication switched off.
+2. Enable connections, copy the site's MCP URL and choose setup instructions for your assistant.
 
 == Frequently Asked Questions ==
+
+= Can an assistant publish a post if I only allow drafts? =
+
+No. Publishing is a separate permission. Even if the person can publish in WordPress, the assistant also needs permission to publish through this connection.
+
+= Which clients can I use? =
+
+Overview includes setup instructions for Claude, Codex and other compatible MCP clients. Support for remote MCP and browser sign-in varies by client and subscription.
+
+= Does it work with other plugins? =
+
+Only reviewed actions are available. With a supported Media Workspace version, you can grant missing-alt-text lookup, single-image alt-text editing or access to the duplicate report. The duplicate report also requires the WordPress manage_options capability. ITC Forms 0.16.x uses a separate MCP endpoint.
 
 = Do I need a model API key? =
 
@@ -57,6 +88,9 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 
 == Changelog ==
 
+= 1.0.4 =
+* Enable connections with MCP Adapter 0.7.3 while retaining support for 0.7.2.
+
 = 1.0.3 =
 * Support the reviewed Media Workspace 0.3.46 duplicate report, including usage index status. Existing permissions still apply.
 
@@ -74,6 +108,9 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 * Supports site-specific connections, membership removal and role templates on Multisite.
 
 == Upgrade Notice ==
+
+= 1.0.4 =
+Supports MCP Adapter 0.7.3 and 0.7.2. When upgrading from 1.0.1 or earlier, review permissions and reconnect assistants.
 
 = 1.0.3 =
 Upgrading from 1.0.1 or earlier starts with connections off. Reconfigure grants and reconnect assistants. Settings from 1.0.2 are retained.

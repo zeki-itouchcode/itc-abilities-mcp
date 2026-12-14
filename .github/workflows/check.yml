@@ -22,6 +22,13 @@ jobs:
           "$(composer global config bin-dir --absolute)/phpcs" --standard=phpcs.xml.dist
       - run: composer test
       - run: bash build/package.sh
+      - name: Rehearse directory releases against local SVN
+        run: |
+          if ! command -v svnadmin >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends subversion
+          fi
+          python3 -B tests/directory.py
       - uses: actions/upload-artifact@v4
         with:
           name: installable-plugin
