@@ -37,19 +37,32 @@ def inspect(version, data):
                         Path(tmp)/'mcp-adapter',version],check=True,timeout=15)
 
 
-if __name__=='__main__':
+def advisories_check():
     advisories=json.loads(fetch('https://api.github.com/repos/WordPress/mcp-adapter/security-advisories?per_page=100'))
     if not isinstance(advisories,list) or len(advisories)>=100:
         raise ValueError('Incomplete advisory data')
     for item in advisories:
         if item['withdrawn_at']:
             continue
-        if item['ghsa_id']!='GHSA-7x77-5r4r-q4rf' or not any(
-                entry['package']['name']=='mcp-adapter' and entry['vulnerable_version_range']=='<=0.4.1'
-                for entry in item['vulnerabilities']):
+        ranges={(entry['package']['name'],entry['vulnerable_version_range'],entry['patched_versions'])
+                for entry in item['vulnerabilities']}
+        if item['ghsa_id']!='GHSA-7x77-5r4r-q4rf' or ranges!={
+            ('mcp-adapter','<=0.4.1','0.5.0'),('wordpress/mcp-adapter','>= 0.3.0, <= 0.4.1','0.5.0')
+        }:
             raise RuntimeError('Review new or updated MCP Adapter advisory on GitHub immediately')
+
+
+def package_check():
     info=json.loads(fetch('https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&request%5Bslug%5D=mcp-adapter'))
     version=info['version']
     if info['slug']!='mcp-adapter' or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',version):
         raise ValueError('Check published adapter release')
     inspect(version,fetch('https://downloads.wordpress.org/plugin/mcp-adapter.'+version+'.zip',10000000))
+
+
+
+if __name__=='__main__':
+    try:
+        advisories_check()
+    finally:
+        package_check()

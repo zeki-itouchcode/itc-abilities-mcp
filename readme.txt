@@ -4,7 +4,7 @@ Tags: mcp, ai assistant, abilities api, permissions, multisite
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.4
+Stable tag: 1.1.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -92,6 +92,9 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 
 == Changelog ==
 
+= 1.1.0 =
+* Accept compatible MCP Adapter 0.7 patches from 0.7.2 and pause access for blocked releases.
+
 = 1.0.4 =
 * Enable connections with MCP Adapter 0.7.3 while retaining support for 0.7.2.
 
@@ -112,6 +115,9 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 * Supports site-specific connections, membership removal and role templates on Multisite.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Existing connections from 1.0.2 or later keep their permissions. If access is paused, check ITC MCP → Overview. For older installations, review permissions and reconnect.
 
 = 1.0.4 =
 Supports MCP Adapter 0.7.3 and 0.7.2. When upgrading from 1.0.1 or earlier, review permissions and reconnect assistants.

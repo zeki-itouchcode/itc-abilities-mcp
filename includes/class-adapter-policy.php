@@ -16,6 +16,15 @@ final class AdapterPolicy {
 
 	// Fingerprint the execution path including the order of the permission and tool hooks.
 	private const FILES = array(
+		'Abilities/McpAbilityHelperTrait',
+		'Domain/Contracts/McpComponentInterface',
+		'Domain/Utils/RevisionProjectionTrait',
+		'Domain/Utils/ThrowableGuardTrait',
+		'Handlers/HandlerHelperTrait',
+		'Transport/Contracts/McpTransportInterface',
+		'Transport/Contracts/McpRestTransportInterface',
+		'Transport/Infrastructure/McpTransportHelperTrait',
+		'Transport/Infrastructure/JsonRpcRequestDecoder',
 		'Core/McpAdapter',
 		'Core/McpServer',
 		'Handlers/Tools/ToolsHandler',
@@ -31,8 +40,8 @@ final class AdapterPolicy {
 	);
 
 	private const REVIEWED = array(
-		'4e66009f4894f4bb713438c8b2c8a3d5061e3fff6d64c8ae03a54456127f9e85',
-		'db69b8b1cb3211654354ce874b440d4d4550d81bb8510d2d407d914872510913',
+		'2a1ead8c7f8e7e707ca9c86cac2fa0f2e00321f8485f039becbf2afe2360c167',
+		'6193693e75ccfa3aec996d9dcde48c1789ce08c90ea17aa48beb7bf6feb94db6',
 	);
 
 	/**
@@ -85,7 +94,7 @@ final class AdapterPolicy {
 	public static function loaded( string $root ): bool {
 		foreach ( self::FILES as $name ) {
 			$class = 'WP\\MCP\\' . str_replace( '/', '\\', $name );
-			if ( ! class_exists( $class ) || wp_normalize_path( (string) ( new \ReflectionClass( $class ) )->getFileName() ) !== wp_normalize_path( $root . '/includes/' . $name . '.php' ) ) {
+			if ( ( ! class_exists( $class ) && ! interface_exists( $class ) && ! trait_exists( $class ) ) || wp_normalize_path( (string) ( new \ReflectionClass( $class ) )->getFileName() ) !== wp_normalize_path( $root . '/includes/' . $name . '.php' ) ) {
 				return false;
 			}
 		}

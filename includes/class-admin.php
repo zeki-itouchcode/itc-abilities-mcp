@@ -211,7 +211,9 @@ final class Admin {
 						disabled( ! $ready );
 						?>
 						> <?php esc_html_e( 'Allow assistants to connect on this site', 'itc-abilities-mcp' ); ?></label>
-						<?php submit_button( __( 'Save', 'itc-abilities-mcp' ), 'secondary', 'submit', false ); ?>
+						<?php if ( $ready ) : ?>
+							<?php submit_button( __( 'Save', 'itc-abilities-mcp' ), 'secondary', 'submit', false ); ?>
+						<?php endif; ?>
 					</form>
 					<?php if ( $connected && $ready && ! NetworkSettings::paused() ) : ?>
 						<?php AssistantGuide::setup(); ?>
