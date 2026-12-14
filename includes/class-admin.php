@@ -184,7 +184,7 @@ final class Admin {
 		?>
 		<div class="wrap itcabmc-admin">
 			<?php self::header( __( 'ITC MCP: AI assistants', 'itc-abilities-mcp' ) ); ?>
-			<p><?php esc_html_e( 'Choose who can use supported editorial actions on this site. After upgrading from 1.0.0, review Forms and Media access under Roles and individual MCP access. Previous third-party grants require a new selection.', 'itc-abilities-mcp' ); ?></p>
+			<p><?php esc_html_e( 'Choose what each person or role can do through an assistant.', 'itc-abilities-mcp' ); ?></p>
 			<div class="itcabmc-stack">
 				<section class="itcabmc-card">
 					<h2><?php esc_html_e( 'Connection', 'itc-abilities-mcp' ); ?></h2>

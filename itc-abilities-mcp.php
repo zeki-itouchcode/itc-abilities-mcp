@@ -35,6 +35,7 @@ require_once __DIR__ . '/includes/class-activity.php';
 require_once __DIR__ . '/includes/class-admin.php';
 require_once __DIR__ . '/includes/class-client-registry.php';
 require_once __DIR__ . '/includes/class-connection-policy.php';
+require_once __DIR__ . '/includes/class-adapter-policy.php';
 require_once __DIR__ . '/includes/class-readiness.php';
 require_once __DIR__ . '/includes/class-role-template.php';
 require_once __DIR__ . '/includes/class-assistant-guide.php';
