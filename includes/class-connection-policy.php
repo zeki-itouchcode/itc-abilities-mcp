@@ -85,7 +85,7 @@ final class ConnectionPolicy {
 		if ( $origin && strtolower( untrailingslashit( $origin ) ) !== SiteContext::origin() ) {
 			return new WP_Error( 'itcabmc_origin', __( 'This browser origin is not allowed.', 'itc-abilities-mcp' ), array( 'status' => 403 ) );
 		}
-		// Adapter 0.7.2 calls the provider's permission callback before its pre-tool hook.
+		// The supported adapter calls the provider's permission callback before its pre-tool hook.
 		// Screen the same raw JSON that its HTTP transport will consume.
 		if ( self::endpoint() === ( $claims['aud'] ?? null ) && home_url() === ( $claims['iss'] ?? null ) ) {
 			$body = json_decode( $request->get_body(), true );

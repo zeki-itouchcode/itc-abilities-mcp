@@ -18,7 +18,7 @@ use WPMedia\MCP\OAuth\Auth\TokenEndpoint;
  * Check prerequisites for browser-authorized MCP connections.
  */
 final class Readiness {
-	private const ADAPTER_VERSION = '0.7.2';
+	private const ADAPTER_VERSIONS = array( '0.7.3', '0.7.2' );
 
 	/**
 	 * List unmet requirements that prevent the connector from starting.
@@ -48,7 +48,7 @@ final class Readiness {
 		}
 		if ( ! self::adapter_supported() ) {
 			/* translators: %s: tested MCP Adapter version. */
-			$problems[] = static fn (): string => sprintf( __( 'Install and activate MCP Adapter %s. Other versions need compatibility verification before connections can open.', 'itc-abilities-mcp' ), self::ADAPTER_VERSION );
+			$problems[] = static fn (): string => sprintf( __( 'Install and activate MCP Adapter %s. Other versions need compatibility verification before connections can open.', 'itc-abilities-mcp' ), self::ADAPTER_VERSIONS[0] );
 		}
 		if ( ! is_ssl() ) {
 			$problems[] = static fn (): string => __( 'Open this site over HTTPS to enable browser connections.', 'itc-abilities-mcp' );
@@ -79,6 +79,6 @@ final class Readiness {
 
 		return is_string( $source ) && is_string( $root )
 			&& str_starts_with( wp_normalize_path( $source ), trailingslashit( wp_normalize_path( $root ) ) )
-			&& self::ADAPTER_VERSION === get_file_data( $file, array( 'version' => 'Version' ) )['version'];
+			&& in_array( get_file_data( $file, array( 'version' => 'Version' ) )['version'], self::ADAPTER_VERSIONS, true );
 	}
 }

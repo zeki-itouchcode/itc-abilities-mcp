@@ -6,7 +6,7 @@ ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins
 
 ## Install the plugin
 
-Install **MCP Adapter 0.7.2**, then upload the installable plugin ZIP under **Plugins → Add Plugin → Upload Plugin**. GitHub's automatic source archive requires a Composer build. Enable connections in **ITC MCP → Overview**, choose individual abilities under **Roles**, then add the site's URL in your assistant.
+Install **MCP Adapter 0.7.3 or 0.7.2**, then upload the installable plugin ZIP under **Plugins → Add Plugin → Upload Plugin**. GitHub's automatic source archive requires a Composer build. Enable connections in **ITC MCP → Overview**, choose individual abilities under **Roles**, then add the site's URL in your assistant.
 
 - [Client setup](#connect) and [Multisite configuration](#agencies-and-wordpress-multisite)
 - [Directory listing and external services](readme.txt)
@@ -33,7 +33,7 @@ The OAuth endpoint excludes arbitrary PHP callbacks, unreviewed custom post type
 ## Requirements
 
 - WordPress 6.9 or later and PHP 8.2 or later.
-- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. Version 1.0.3 enables connections with adapter version 0.7.2 only. The connector stays off with unverified adapter versions.
+- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. Version 1.0.4 enables connections with adapter versions 0.7.3 and 0.7.2. The connector stays off with unverified adapter versions.
 - WordPress Application Passwords must be available. The connector also stays off when both `WP_DEBUG` and `WP_DEBUG_LOG` are enabled, because the OAuth dependency can write request data to the debug log.
 - A host that passes Authorization headers to WordPress and sends the OAuth discovery URLs under `/.well-known/` to WordPress. Keep your host's ACME challenge handling intact.
 
@@ -173,3 +173,7 @@ composer audit
 The root Composer install script prepares the locked OAuth dependency for site-specific session limits. When installing with `--no-scripts`, run `composer run-script post-install-cmd` before packaging. The build rejects unreviewed changes to that dependency.
 
 Source is available under GPL-3.0-or-later. Dependencies retain their own licenses.
+
+## WordPress.org releases
+
+See the [publishing and recovery guide](docs/wordpress-org.md) for the automated GitHub release handoff.
