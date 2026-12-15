@@ -9,6 +9,7 @@ trap 'rm -rf -- "$temp"' EXIT
 pkg="$temp/itc-abilities-mcp"
 mkdir -p "$pkg/build" "$root/dist"
 cp -R assets includes LICENSE itc-abilities-mcp.php uninstall.php readme.txt composer.json composer.lock "$pkg/"
+python3 -I build/i18n.py stage "$pkg"
 cp build/class-oauth-preparation.php "$pkg/build/"
 # Generate runtime autoload metadata from the distribution manifest. The build
 # helper is invoked once by the packager and is never part of that autoloader.

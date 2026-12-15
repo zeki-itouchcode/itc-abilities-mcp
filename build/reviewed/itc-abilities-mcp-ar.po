@@ -1,0 +1,174 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ITC Abilities MCP 1.1.0\n"
+"PO-Revision-Date: 2026-12-15 00:00+0000\n"
+"Last-Translator: ITC localization (AI-assisted, Codex)\n"
+"Language-Team: ar\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=(n == 0) ? 0 : ((n == 1) ? 1 : ((n == 2) ? 2 : ((n % 100 >= 3 && n % 100 <= 10) ? 3 : ((n % 100 >= 11 && n % 100 <= 99) ? 4 : 5))));\n"
+"X-Generator: ITC reviewed translations\n"
+
+#: includes/class-ability-picker.php:74
+msgid "Details"
+msgstr "تفاصيل"
+
+#: includes/class-activity.php:146
+msgid "MCP access ended on account deletion"
+msgstr "انتهى الوصول إلى MCP عند حذف الحساب."
+
+#. translators: %s: WordPress user display name.
+#: includes/class-activity.php:248
+msgid "Account: %s"
+msgstr "الحساب: %s"
+
+#: includes/class-admin.php:67
+msgid "Overview"
+msgstr "نظرة عامة"
+
+#: includes/class-admin.php:68 includes/class-admin.php:365
+#: includes/class-settings.php:218
+msgid "Connections"
+msgstr "الاتصالات"
+
+#: includes/class-admin.php:69 includes/class-admin.php:322
+msgid "Roles"
+msgstr "الأدوار"
+
+#: includes/class-admin.php:70 includes/class-admin.php:447
+msgid "Activity"
+msgstr "النشاط"
+
+#: includes/class-admin.php:169
+msgid "Saved."
+msgstr "تم الحفظ."
+
+#: includes/class-admin.php:190 includes/class-personal-access.php:83
+msgid "Connection"
+msgstr "الاتصال"
+
+#: includes/class-admin.php:215 includes/class-admin.php:529
+msgid "Save"
+msgstr "حفظ"
+
+#: includes/class-admin.php:384
+msgid "Access"
+msgstr "الوصول"
+
+#: includes/class-admin.php:392 includes/class-admin.php:400
+msgid "End connection"
+msgstr "إنهاء الاتصال"
+
+#: includes/class-admin.php:414 includes/class-admin.php:421
+msgid "End all connections"
+msgstr "إنهاء جميع الاتصالات"
+
+#: includes/class-admin.php:439
+msgid "Done"
+msgstr "تمّ"
+
+#: includes/class-admin.php:441
+msgid "Not allowed"
+msgstr "غير مسموح"
+
+#: includes/class-admin.php:483
+msgid "Action"
+msgstr "الإجراء"
+
+#: includes/class-admin.php:580 includes/class-personal-access.php:137
+#: includes/class-role-template.php:133 includes/class-settings.php:652
+msgid "Access denied."
+msgstr "تم رفض الوصول."
+
+#: includes/class-assistant-guide.php:22
+msgid "Copy"
+msgstr "نسخ"
+
+#. translators: %s: assistant name.
+#: includes/class-assistant-guide.php:23
+#: includes/class-assistant-guide.php:122
+msgid "Copied."
+msgstr "تم النسخ."
+
+#: includes/class-assistant-guide.php:40
+msgid "Connect your assistant"
+msgstr "ربط مساعدك"
+
+#: includes/class-draft-abilities.php:55
+msgid "Create a draft post"
+msgstr "إنشاء مسودة مقالة"
+
+#: includes/class-draft-abilities.php:56
+msgid "Create a draft page"
+msgstr "إنشاء مسودة صفحة"
+
+#: includes/class-draft-abilities.php:102
+msgid "Edit a draft post"
+msgstr "تحرير مسودة مقالة"
+
+#: includes/class-draft-abilities.php:103
+msgid "Edit a draft page"
+msgstr "تحرير مسودة صفحة"
+
+#: includes/class-draft-abilities.php:111
+msgid "Edit a published post"
+msgstr "تحرير مقالة منشورة"
+
+#: includes/class-draft-abilities.php:112
+msgid "Edit a published page"
+msgstr "تحرير صفحة منشورة"
+
+#: includes/class-draft-abilities.php:120
+msgid "Publish a post"
+msgstr "نشر مقالة"
+
+#: includes/class-draft-abilities.php:121
+msgid "Publish a page"
+msgstr "نشر صفحة"
+
+#: includes/class-editorial-activity.php:119
+msgid "Open post"
+msgstr "فتح المقالة"
+
+#: includes/class-editorial-activity.php:120
+msgid "Open page"
+msgstr "فتح الصفحة"
+
+#: includes/class-levels.php:46
+msgid "Edit"
+msgstr "تحرير"
+
+#: includes/class-personal-access.php:61
+msgid "AI assistants"
+msgstr "مساعدو الذكاء الاصطناعي"
+
+#: includes/class-settings.php:206
+msgid "Username"
+msgstr "اسم المستخدم"
+
+#: includes/class-settings.php:302
+msgid "Role"
+msgstr "الدور"
+
+#: includes/class-settings.php:304
+msgid "Select a role"
+msgstr "اختر دورًا"
+
+#: includes/class-settings.php:361
+msgid "Discard changes"
+msgstr "تجاهل التغييرات"
+
+#: includes/class-settings.php:542
+msgid "Unblock MCP access"
+msgstr "إلغاء حظر الوصول إلى MCP"
+
+#: includes/class-settings.php:542
+msgid "Block MCP access"
+msgstr "حظر الوصول إلى MCP"
+
+#: includes/class-settings.php:639
+msgid "Revoke connection"
+msgstr "إلغاء ترخيص الاتصال"

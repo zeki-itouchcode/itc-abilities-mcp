@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace ItouchCode\AbilitiesMcp;
 
-use ReflectionClass;
 use WP\MCP\Core\McpAdapter;
 use WPMedia\MCP\OAuth\Bootstrap;
 use WPMedia\MCP\OAuth\Auth\TokenEndpoint;
@@ -18,7 +17,6 @@ use WPMedia\MCP\OAuth\Auth\TokenEndpoint;
  * Check prerequisites for browser-authorized MCP connections.
  */
 final class Readiness {
-	private const ADAPTER_VERSIONS = array( '0.7.3', '0.7.2' );
 
 	/**
 	 * List unmet requirements that prevent the connector from starting.
@@ -46,9 +44,14 @@ final class Readiness {
 		if ( is_multisite() && ! defined( TokenEndpoint::class . '::APPLICATION_ID_FILTER' ) ) {
 			$problems[] = static fn (): string => __( 'Install the packaged OAuth dependency with site-specific connections before enabling MCP on Multisite.', 'itc-abilities-mcp' );
 		}
-		if ( ! self::adapter_supported() ) {
-			/* translators: %s: tested MCP Adapter version. */
-			$problems[] = static fn (): string => sprintf( __( 'Install and activate MCP Adapter %s. Other versions need compatibility verification before connections can open.', 'itc-abilities-mcp' ), self::ADAPTER_VERSIONS[0] );
+		$problem = self::adapter_problem();
+		if ( $problem ) {
+			$problems[] = static fn (): string => match ( $problem ) {
+				'security' => __( 'Access is paused because this MCP Adapter version is blocked for security. Install a supported security update to resume access.', 'itc-abilities-mcp' ),
+				'missing'  => __( 'Install and activate MCP Adapter to connect an assistant.', 'itc-abilities-mcp' ),
+				'version'  => __( 'This MCP Adapter version is unsupported. Check for an ITC Abilities MCP update. Supported versions start at 0.7.2 in the 0.7 series.', 'itc-abilities-mcp' ),
+				default    => __( 'The MCP Adapter permission checks could not be verified. Check for updates to both plugins. Your saved permissions are unchanged.', 'itc-abilities-mcp' ),
+			};
 		}
 		if ( ! is_ssl() ) {
 			$problems[] = static fn (): string => __( 'Open this site over HTTPS to enable browser connections.', 'itc-abilities-mcp' );
@@ -66,19 +69,17 @@ final class Readiness {
 		return $problems;
 	}
 
-	/**
-	 * Check the installed adapter against the tested versions.
-	 */
-	private static function adapter_supported(): bool {
+	/** Check the active adapter before starting OAuth or the connector. */
+	private static function adapter_problem(): string {
 		$file = WP_PLUGIN_DIR . '/mcp-adapter/mcp-adapter.php';
-		if ( ! class_exists( McpAdapter::class ) || ! is_readable( $file ) ) {
-			return false;
+		if ( ! is_readable( $file ) || ! class_exists( McpAdapter::class ) ) {
+			return 'missing';
 		}
-		$source = ( new ReflectionClass( McpAdapter::class ) )->getFileName();
-		$root   = realpath( dirname( $file ) );
-
-		return is_string( $source ) && is_string( $root )
-			&& str_starts_with( wp_normalize_path( $source ), trailingslashit( wp_normalize_path( $root ) ) )
-			&& in_array( get_file_data( $file, array( 'version' => 'Version' ) )['version'], self::ADAPTER_VERSIONS, true );
+		$problem = AdapterPolicy::version_problem( get_file_data( $file, array( 'version' => 'Version' ) )['version'] );
+		if ( $problem ) {
+			return $problem;
+		}
+		$root = realpath( dirname( $file ) );
+		return $root && AdapterPolicy::reviewed( $root ) && AdapterPolicy::loaded( $root ) ? '' : 'contract';
 	}
 }

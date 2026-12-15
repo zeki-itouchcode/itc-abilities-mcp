@@ -1,0 +1,1596 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ITC Abilities MCP 1.1.0\n"
+"PO-Revision-Date: 2026-12-15 00:00+0000\n"
+"Last-Translator: ITC localization (AI-assisted, Codex)\n"
+"Language-Team: nl_NL\n"
+"Language: nl_NL\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: ITC reviewed translations\n"
+
+#. Plugin Name of the plugin
+#: itc-abilities-mcp.php
+msgid "ITC Abilities MCP"
+msgstr "ITC Abilities MCP"
+
+#. Plugin URI of the plugin
+#: itc-abilities-mcp.php
+msgid "https://github.com/zeki-itouchcode/itc-abilities-mcp"
+msgstr "https://github.com/zeki-itouchcode/itc-abilities-mcp"
+
+#. Description of the plugin
+#: itc-abilities-mcp.php
+msgid ""
+"Let AI assistants use reviewed WordPress editorial abilities, with browser "
+"sign-in, roles and an activity log."
+msgstr ""
+"Bepaal welke redactionele taken AI-assistenten in WordPress mogen uitvoeren."
+" Gebruikers loggen in via de browser. Beheer de toegang per rol en bekijk "
+"het activiteitenlogboek."
+
+#. Author of the plugin
+#: itc-abilities-mcp.php
+msgid "iTouchCode"
+msgstr "iTouchCode"
+
+#. Author URI of the plugin
+#: itc-abilities-mcp.php
+msgid "https://itouchcode.com/"
+msgstr "https://itouchcode.com/"
+
+#. translators: 1: selected abilities, 2: available abilities in this group.
+#: includes/class-ability-picker.php:35
+msgid "%1$s of %2$s selected"
+msgstr "%1$s van %2$s geselecteerd"
+
+#. translators: 1: saved abilities, 2: available abilities in this group.
+#: includes/class-ability-picker.php:37
+msgid "%1$s of %2$s saved"
+msgstr "%1$s van %2$s opgeslagen"
+
+#: includes/class-ability-picker.php:50
+msgid ""
+"Choose which actions to allow. Saving access does not edit or publish "
+"content."
+msgstr ""
+"Kies welke acties je toestaat. Als je de toegangsrechten opslaat, wordt er "
+"geen inhoud gewijzigd of gepubliceerd."
+
+#: includes/class-ability-picker.php:74
+msgid "Details"
+msgstr "Details"
+
+#: includes/class-ability-picker.php:89
+msgid "No abilities to choose from."
+msgstr "Er zijn geen acties beschikbaar."
+
+#: includes/class-ability-picker.php:101
+msgid "Destructive"
+msgstr "Destructief"
+
+#: includes/class-ability-picker.php:104
+msgid "Read-only"
+msgstr "Alleen lezen"
+
+#: includes/class-ability-picker.php:107
+msgid "Writes data"
+msgstr "Schrijft gegevens"
+
+#: includes/class-ability-picker.php:108
+msgid "Review behavior"
+msgstr "Werking controleren"
+
+#: includes/class-activity.php:144
+msgid "MCP access blocked"
+msgstr "MCP-toegang geblokkeerd"
+
+#: includes/class-activity.php:145
+msgid "MCP access unblocked"
+msgstr "MCP-toegang gedeblokkeerd"
+
+#: includes/class-activity.php:146
+msgid "MCP access ended on account deletion"
+msgstr "MCP-toegang beëindigd omdat het account is verwijderd."
+
+#: includes/class-activity.php:147
+msgid "MCP access ended on membership removal"
+msgstr ""
+"MCP-toegang beëindigd omdat de gebruiker geen lid meer is van deze site."
+
+#: includes/class-activity.php:148
+msgid "Assistant connection ended"
+msgstr "Verbinding met de assistent beëindigd"
+
+#: includes/class-activity.php:149
+msgid "All site connections ended"
+msgstr "Alle verbindingen op deze site beëindigd"
+
+#: includes/class-activity.php:150
+msgid "Activity log cleared"
+msgstr "Activiteitenlogboek gewist"
+
+#: includes/class-activity.php:151
+msgid "Access changed"
+msgstr "Toegang gewijzigd"
+
+#. translators: %s: number of changes made by AI assistants.
+#: includes/class-activity.php:227
+msgid "An AI assistant made %s change on this site."
+msgid_plural "AI assistants made %s changes on this site."
+msgstr[0] "Een AI-assistent heeft %s wijziging aangebracht op deze site."
+msgstr[1] "AI-assistenten hebben %s wijzigingen aangebracht op deze site."
+
+#: includes/class-activity.php:228
+msgid "View activity"
+msgstr "Activiteit bekijken"
+
+#. translators: %s: site name.
+#: includes/class-activity.php:241
+msgid "[%s] An AI assistant made a change"
+msgstr "[%s] Een AI-assistent heeft een wijziging aangebracht"
+
+#. translators: %s: ability label.
+#: includes/class-activity.php:246
+msgid "Action: %s"
+msgstr "Actie: %s"
+
+#. translators: %s: WordPress user display name.
+#: includes/class-activity.php:248
+msgid "Account: %s"
+msgstr "Account: %s"
+
+#. translators: %s: name of the connected app.
+#: includes/class-activity.php:250
+msgid "App: %s"
+msgstr "App: %s"
+
+#: includes/class-admin.php:66 includes/class-admin.php:67
+#: includes/class-admin.php:186
+msgid "ITC MCP: AI assistants"
+msgstr "ITC MCP: AI-assistenten"
+
+#: includes/class-admin.php:67
+msgid "Overview"
+msgstr "Overzicht"
+
+#: includes/class-admin.php:68 includes/class-admin.php:365
+#: includes/class-settings.php:218
+msgid "Connections"
+msgstr "Verbindingen"
+
+#: includes/class-admin.php:69 includes/class-admin.php:322
+msgid "Roles"
+msgstr "Rollen"
+
+#: includes/class-admin.php:70 includes/class-admin.php:447
+msgid "Activity"
+msgstr "Activiteit"
+
+#: includes/class-admin.php:169
+msgid "Saved."
+msgstr "Opgeslagen."
+
+#: includes/class-admin.php:187
+msgid "Choose what each person or role can do through an assistant."
+msgstr "Kies per gebruiker of rol welke acties een assistent mag uitvoeren."
+
+#: includes/class-admin.php:190 includes/class-personal-access.php:83
+msgid "Connection"
+msgstr "Verbinding"
+
+#: includes/class-admin.php:193
+msgid "Assistants cannot connect yet:"
+msgstr "Assistenten kunnen nog geen verbinding maken:"
+
+#: includes/class-admin.php:213
+msgid "Allow assistants to connect on this site"
+msgstr "Assistenten toestaan verbinding te maken met deze site"
+
+#: includes/class-admin.php:215 includes/class-admin.php:529
+msgid "Save"
+msgstr "Opslaan"
+
+#: includes/class-admin.php:220
+msgid "Check who connected"
+msgstr "Bekijken wie verbinding heeft gemaakt"
+
+#: includes/class-admin.php:221
+msgid "Review role permissions"
+msgstr "Rechten per rol controleren"
+
+#: includes/class-admin.php:222
+msgid "Troubleshoot the connection"
+msgstr "Verbindingsproblemen oplossen"
+
+#: includes/class-admin.php:224
+msgid ""
+"Turning this site off pauses its assistants. Its connections and permissions"
+" are kept."
+msgstr ""
+"Als je de toegang op deze site uitschakelt, worden de assistenten "
+"gepauzeerd. De verbindingen en rechten blijven behouden."
+
+#: includes/class-admin.php:230
+msgid "Abilities on this site"
+msgstr "Beschikbare acties op deze site"
+
+#: includes/class-admin.php:231
+msgid "Choose per role"
+msgstr "Per rol kiezen"
+
+#: includes/class-admin.php:233
+msgid "Plugins add abilities. New ones stay off until you turn them on."
+msgstr ""
+"Plugins voegen acties toe. Nieuwe acties staan uit totdat je ze inschakelt."
+
+#: includes/class-admin.php:236
+msgid "No plugin on this site offers abilities to assistants yet."
+msgstr ""
+"Er zijn nog geen plugins op deze site die acties aanbieden aan assistenten."
+
+#. translators: %s: number of new abilities.
+#: includes/class-admin.php:249
+msgid "%s new"
+msgid_plural "%s new"
+msgstr[0] "%s nieuw"
+msgstr[1] "%s nieuw"
+
+#. translators: %s: comma-separated role names.
+#: includes/class-admin.php:256
+msgid "On for: %s"
+msgstr "Ingeschakeld voor: %s"
+
+#: includes/class-admin.php:257
+msgid "Off for all roles"
+msgstr "Uitgeschakeld voor alle rollen"
+
+#: includes/class-admin.php:262
+msgid "Manage in Roles"
+msgstr "Beheren via Rollen"
+
+#: includes/class-admin.php:268
+msgid "Turn on for administrators"
+msgstr "Inschakelen voor beheerders"
+
+#: includes/class-admin.php:270
+msgid "Keep off"
+msgstr "Uitgeschakeld laten"
+
+#: includes/class-admin.php:293
+msgid "These abilities are no longer available."
+msgstr "Deze acties zijn niet meer beschikbaar."
+
+#: includes/class-admin.php:367 includes/class-personal-access.php:79
+msgid "Connection ended on this site."
+msgstr "Verbinding op deze site beëindigd."
+
+#: includes/class-admin.php:370
+msgid "All connections on this site were ended."
+msgstr "Alle verbindingen op deze site zijn beëindigd."
+
+#: includes/class-admin.php:372
+msgid ""
+"Apps that people connected with their own WordPress account. Open a person "
+"to limit one connection or block their access."
+msgstr ""
+"Hier zie je welke apps gebruikers aan hun eigen WordPress-account hebben "
+"gekoppeld. Selecteer een gebruiker om een verbinding te beperken of de "
+"toegang te blokkeren."
+
+#: includes/class-admin.php:374
+msgid "No assistant is connected yet."
+msgstr "Er is nog geen assistent verbonden."
+
+#: includes/class-admin.php:380 includes/class-admin.php:485
+msgid "App"
+msgstr "App"
+
+#: includes/class-admin.php:381 includes/class-admin.php:464
+#: includes/class-admin.php:484
+msgid "Person"
+msgstr "Gebruiker"
+
+#: includes/class-admin.php:382 includes/class-settings.php:170
+msgid "Connected"
+msgstr "Verbonden"
+
+#: includes/class-admin.php:383
+msgid "Last used"
+msgstr "Laatst gebruikt"
+
+#: includes/class-admin.php:384
+msgid "Access"
+msgstr "Toegang"
+
+#: includes/class-admin.php:392 includes/class-admin.php:400
+msgid "End connection"
+msgstr "Verbinding beëindigen"
+
+#: includes/class-admin.php:399
+msgid "Require a new sign-in for this connection."
+msgstr "Opnieuw inloggen verplichten voor deze verbinding."
+
+#: includes/class-admin.php:405
+msgid "No recorded use"
+msgstr "Geen gebruik geregistreerd"
+
+#: includes/class-admin.php:414 includes/class-admin.php:421
+msgid "End all connections"
+msgstr "Alle verbindingen beëindigen"
+
+#: includes/class-admin.php:419
+msgid ""
+"End every assistant connection on this site. People need to connect again."
+msgstr ""
+"Beëindig alle verbindingen met assistenten op deze site. Gebruikers moeten "
+"opnieuw verbinding maken."
+
+#: includes/class-admin.php:439
+msgid "Done"
+msgstr "Uitgevoerd"
+
+#: includes/class-admin.php:440
+msgid "Failed"
+msgstr "Mislukt"
+
+#: includes/class-admin.php:441
+msgid "Not allowed"
+msgstr "Niet toegestaan"
+
+#: includes/class-admin.php:442
+msgid "Preview, nothing changed"
+msgstr "Voorbeeld, er is niets gewijzigd"
+
+#: includes/class-admin.php:450
+msgid "The log is off."
+msgstr "Het logboek is uitgeschakeld."
+
+#: includes/class-admin.php:452
+msgid "No assistant activity or access changes recorded yet."
+msgstr ""
+"Er zijn nog geen activiteiten van assistenten of wijzigingen in "
+"toegangsrechten geregistreerd."
+
+#: includes/class-admin.php:465
+msgid "All users"
+msgstr "Alle gebruikers"
+
+#: includes/class-admin.php:471
+msgid "From"
+msgstr "Van"
+
+#: includes/class-admin.php:472
+msgid "Through"
+msgstr "Tot en met"
+
+#: includes/class-admin.php:473
+msgid "Clear filters"
+msgstr "Filters wissen"
+
+#. translators: %s: site timezone.
+#: includes/class-admin.php:475
+msgid "Site timezone: %s"
+msgstr "Tijdzone van de site: %s"
+
+#. translators: %s: site timezone.
+#: includes/class-admin.php:476
+msgid "No activity matches these filters."
+msgstr "Geen activiteiten gevonden voor deze filters."
+
+#. translators: %s: site timezone.
+#: includes/class-admin.php:476
+msgid "Choose an end time at or after the start time."
+msgstr "Kies een eindtijd die gelijk is aan of later is dan de begintijd."
+
+#. translators: %s: number of matching events.
+#: includes/class-admin.php:476
+msgid "Matching events: %s"
+msgstr "Gevonden gebeurtenissen: %s"
+
+#: includes/class-admin.php:482
+msgid "When"
+msgstr "Wanneer"
+
+#: includes/class-admin.php:483
+msgid "Action"
+msgstr "Actie"
+
+#: includes/class-admin.php:486
+msgid "Result"
+msgstr "Resultaat"
+
+#. translators: %s: actor.
+#: includes/class-admin.php:496
+msgid "By %s"
+msgstr "Door %s"
+
+#. translators: %s: actor.
+#: includes/class-admin.php:496
+msgid "System"
+msgstr "Systeem"
+
+#: includes/class-admin.php:511 includes/class-admin.php:516
+msgid "Activity settings"
+msgstr "Instellingen voor het activiteitenlogboek"
+
+#: includes/class-admin.php:518
+msgid "Keep a log"
+msgstr "Logboek bijhouden"
+
+#: includes/class-admin.php:519
+msgid "for"
+msgstr "gedurende"
+
+#: includes/class-admin.php:521
+msgid "days"
+msgstr "dagen"
+
+#: includes/class-admin.php:523
+msgid ""
+"Keeps up to 1,000 events for the number of days you choose. Turning off "
+"logging clears the history."
+msgstr ""
+"Het logboek bewaart maximaal 1.000 gebeurtenissen gedurende het gekozen "
+"aantal dagen. Als je het logboek uitschakelt, wordt de geschiedenis gewist."
+
+#: includes/class-admin.php:524
+msgid "Show a notice in wp-admin after a change"
+msgstr "Na een wijziging een melding tonen in het WordPress-dashboard"
+
+#: includes/class-admin.php:525
+msgid "Email the site administrator after each change"
+msgstr "De sitebeheerder na elke wijziging een e-mail sturen"
+
+#: includes/class-admin.php:527
+msgid ""
+"The log records the person, action, time and outcome. Editorial saves can "
+"include post and revision IDs. Prompts and content are never stored in the "
+"log."
+msgstr ""
+"Het logboek vermeldt de gebruiker, de actie, het tijdstip en het resultaat. "
+"Bij het opslaan van inhoud kunnen ook bericht- en revisie-ID’s worden "
+"vastgelegd. Prompts en inhoud worden nooit in het logboek opgeslagen."
+
+#: includes/class-admin.php:531
+msgid "Confirm deleting the recorded history"
+msgstr "Bevestigen dat de geschiedenis mag worden gewist"
+
+#: includes/class-admin.php:532
+msgid "Clear the log"
+msgstr "Logboek wissen"
+
+#: includes/class-admin.php:550
+msgid "Confirm deleting the recorded history first."
+msgstr "Bevestig eerst dat je de geschiedenis wilt wissen."
+
+#: includes/class-admin.php:580 includes/class-personal-access.php:137
+#: includes/class-role-template.php:133 includes/class-settings.php:652
+msgid "Access denied."
+msgstr "Toegang geweigerd."
+
+#: includes/class-assistant-guide.php:19
+msgid "MCP URL for your assistant"
+msgstr "MCP-URL voor je assistent"
+
+#: includes/class-assistant-guide.php:22
+msgid "Copy"
+msgstr "Kopiëren"
+
+#. translators: %s: assistant name.
+#: includes/class-assistant-guide.php:23
+#: includes/class-assistant-guide.php:122
+msgid "Copied."
+msgstr "Gekopieerd."
+
+#: includes/class-assistant-guide.php:23
+msgid "Copy the selected URL manually."
+msgstr "Kopieer de geselecteerde URL handmatig."
+
+#: includes/class-assistant-guide.php:28
+msgid "Check access"
+msgstr "Toegang controleren"
+
+#: includes/class-assistant-guide.php:29
+msgid ""
+"After signing in, ask your assistant: “Which WordPress site am I connected "
+"to, and which abilities are assigned to this connection?”"
+msgstr ""
+"Vraag je assistent na het inloggen: “Met welke WordPress-site ben ik "
+"verbonden en welke acties zijn toegestaan via deze verbinding?”"
+
+#: includes/class-assistant-guide.php:40
+msgid "Connect your assistant"
+msgstr "Je assistent verbinden"
+
+#: includes/class-assistant-guide.php:43
+msgid "Claude app"
+msgstr "Claude-app"
+
+#. translators: %s: suggested connector name, including the site's domain.
+#: includes/class-assistant-guide.php:45
+msgid ""
+"In Settings → Connectors, add a custom connector named %s. Paste the MCP URL"
+" above and sign in to WordPress."
+msgstr ""
+"Ga naar Settings → Connectors en voeg een eigen connector toe met de naam "
+"%s. Plak de MCP-URL hierboven en log in bij WordPress."
+
+#. translators: %s: command that opens WordPress sign-in for this site's Codex
+#. connection.
+#: includes/class-assistant-guide.php:50
+msgid ""
+"Run the command below in your terminal. If WordPress sign-in does not open, "
+"run %s."
+msgstr ""
+"Voer de onderstaande opdracht uit in je terminal. Verschijnt het inlogscherm"
+" van WordPress niet? Voer dan %s uit."
+
+#: includes/class-assistant-guide.php:55
+msgid "Other assistants and local models"
+msgstr "Andere assistenten en lokale modellen"
+
+#: includes/class-assistant-guide.php:58
+msgid ""
+"In developer mode, add a custom MCP server using the URL above. Choose OAuth"
+" and Client ID Metadata Document (CIMD), then connect your WordPress "
+"account."
+msgstr ""
+"Voeg in de ontwikkelaarsmodus een eigen MCP-server toe met de URL hierboven."
+" Kies OAuth en Client ID Metadata Document (CIMD) en koppel je WordPress-"
+"account."
+
+#: includes/class-assistant-guide.php:59
+msgid ""
+"Add this site in your terminal. If the browser does not open, enter /mcp in "
+"Claude Code and authenticate the server."
+msgstr ""
+"Voeg deze site toe via je terminal. Opent de browser niet? Typ dan /mcp in "
+"Claude Code en verifieer de verbinding met de server."
+
+#: includes/class-assistant-guide.php:60
+msgid ""
+"Run “MCP: Add Server” from the Command Palette, choose HTTP and enter the "
+"MCP URL above. Start the server and follow the sign-in prompt."
+msgstr ""
+"Kies “MCP: Add Server” in het opdrachtenpalet, selecteer HTTP en voer de "
+"MCP-URL hierboven in. Start de server en volg de stappen om in te loggen."
+
+#: includes/class-assistant-guide.php:61
+msgid ""
+"Add this server to mcp.json in Cursor’s MCP settings, then connect it. Keep "
+"any other servers already in the file."
+msgstr ""
+"Voeg deze server toe aan mcp.json in de MCP-instellingen van Cursor en maak "
+"verbinding. Laat de andere servers in het bestand staan."
+
+#: includes/class-assistant-guide.php:62
+msgid ""
+"Add this server to your Antigravity mcp_config.json, then connect it. Keep "
+"any other servers already in the file."
+msgstr ""
+"Voeg deze server toe aan mcp_config.json in Antigravity en maak verbinding. "
+"Laat de andere servers in het bestand staan."
+
+#: includes/class-assistant-guide.php:65
+msgid ""
+"Add this server to your Gemini settings.json and start Gemini CLI. Complete "
+"the WordPress sign-in in your browser."
+msgstr ""
+"Voeg deze server toe aan settings.json van Gemini en start Gemini CLI. Log "
+"via je browser in bij WordPress."
+
+#: includes/class-assistant-guide.php:78
+msgid "Local models"
+msgstr "Lokale modellen"
+
+#: includes/class-assistant-guide.php:79
+msgid ""
+"Choose a model that supports tools in your app. Install Node.js with npx on "
+"that computer. MCP Remote opens WordPress sign-in for you."
+msgstr ""
+"Kies een model dat het gebruik van tools in je app ondersteunt. Installeer "
+"Node.js met npx op die computer. MCP Remote opent het inlogscherm van "
+"WordPress."
+
+#: includes/class-assistant-guide.php:82
+msgid ""
+"Add this server to mcp.json in LM Studio. Select a local model and connect "
+"the server."
+msgstr ""
+"Voeg deze server toe aan mcp.json in LM Studio. Selecteer een lokaal model "
+"en maak verbinding met de server."
+
+#: includes/class-assistant-guide.php:83
+msgid ""
+"In Cline, open MCP Servers → Configure and merge this entry into your MCP "
+"settings. Select your model separately in Cline."
+msgstr ""
+"Open MCP Servers → Configure in Cline en voeg deze configuratie toe aan je "
+"bestaande MCP-instellingen. Kies je model apart in Cline."
+
+#: includes/class-assistant-guide.php:84
+msgid ""
+"Save this as a new YAML file in .continue/mcpServers/ in your project. "
+"Select Agent mode to use the tools."
+msgstr ""
+"Sla dit op als nieuw YAML-bestand in .continue/mcpServers/ in je project. "
+"Kies de agentmodus om de tools te gebruiken."
+
+#: includes/class-assistant-guide.php:85
+msgid "Other apps using MCP Remote"
+msgstr "Andere apps met MCP Remote"
+
+#: includes/class-assistant-guide.php:85
+msgid ""
+"Use this configuration in an app that accepts local MCP servers in "
+"mcpServers JSON format."
+msgstr ""
+"Gebruik deze configuratie in een app die lokale MCP-servers in de JSON-"
+"indeling mcpServers ondersteunt."
+
+#: includes/class-assistant-guide.php:99
+msgid ""
+"The MCP Remote bridge has been tested. Full sign-in in each additional app "
+"still needs verification. Direct connections from Open WebUI, Copilot Studio"
+" and Perplexity are outside this release."
+msgstr ""
+"De koppeling via MCP Remote is getest. Het volledige inlogproces moet nog "
+"per app worden gecontroleerd. Deze versie ondersteunt geen rechtstreekse "
+"verbinding met Open WebUI, Copilot Studio of Perplexity."
+
+#. translators: %s: assistant name.
+#: includes/class-assistant-guide.php:121
+msgid "Copy setup for %s"
+msgstr "Configuratie voor %s kopiëren"
+
+#. translators: %s: assistant name.
+#: includes/class-assistant-guide.php:121
+msgid "Copy setup"
+msgstr "Configuratie kopiëren"
+
+#. translators: %s: assistant name.
+#: includes/class-assistant-guide.php:122
+msgid "Copy the selected text manually."
+msgstr "Kopieer de geselecteerde tekst handmatig."
+
+#: includes/class-client-registry.php:135
+#: includes/class-client-registry.php:194
+msgid "Unknown OAuth client."
+msgstr "Onbekende OAuth-client."
+
+#: includes/class-connection-policy.php:82
+msgid "This MCP connection has been revoked."
+msgstr "Deze MCP-verbinding is ingetrokken."
+
+#: includes/class-connection-policy.php:86
+msgid "This browser origin is not allowed."
+msgstr "Verzoeken vanaf deze herkomst zijn niet toegestaan."
+
+#: includes/class-connection-policy.php:103
+#: includes/class-connection-policy.php:231
+msgid "This ability is unavailable to this connection."
+msgstr "Deze actie is niet beschikbaar via deze verbinding."
+
+#: includes/class-connection-policy.php:218
+msgid "A provider cannot change the approved ability."
+msgstr "Een provider kan de goedgekeurde actie niet wijzigen."
+
+#: includes/class-connection-policy.php:221
+msgid "This connection supports draft form fields and image alt text only."
+msgstr ""
+"Deze verbinding ondersteunt alleen velden in conceptformulieren en alt-"
+"teksten van afbeeldingen."
+
+#. translators: %s: first successful ability discovery date and time.
+#: includes/class-connection-policy.php:261
+msgid "Abilities checked on %s"
+msgstr "Acties gecontroleerd op %s"
+
+#. translators: %s: first successful ability discovery date and time.
+#: includes/class-connection-policy.php:262
+msgid "Awaiting an ability check"
+msgstr "Wachten op controle van de beschikbare acties"
+
+#: includes/class-connection-policy.php:271
+msgid "Unknown app"
+msgstr "Onbekende app"
+
+#: includes/class-connection-policy.php:309
+msgid "Add a field to a draft form."
+msgstr "Voeg een veld toe aan een conceptformulier."
+
+#: includes/class-connection-policy.php:312
+msgid "Preview or save alt text on an eligible image."
+msgstr ""
+"Bekijk een voorbeeld van de alt-tekst van een geschikte afbeelding of sla de"
+" tekst op."
+
+#: includes/class-connection-policy.php:350
+msgid ""
+"No supported editorial abilities are available to this connection. Ask your "
+"WordPress administrator to review your access."
+msgstr ""
+"Via deze verbinding zijn geen ondersteunde redactionele acties beschikbaar. "
+"Vraag je WordPress-beheerder om je toegangsrechten te controleren."
+
+#: includes/class-connection-policy.php:353
+msgid "WordPress returned no abilities for this connection."
+msgstr "WordPress heeft geen acties voor deze verbinding teruggegeven."
+
+#. translators: %s: comma-separated WordPress ability labels.
+#: includes/class-connection-policy.php:357
+msgid ""
+"Your administrator assigned these abilities to this connection: %s. "
+"WordPress checks your permission when you use each one."
+msgstr ""
+"Je beheerder heeft de volgende acties toegestaan voor deze verbinding: %s. "
+"WordPress controleert je rechten bij elke actie."
+
+#: includes/class-content-change.php:69
+msgid "Preview first. To apply, repeat the request with its returned version."
+msgstr ""
+"Bekijk eerst het voorbeeld. Herhaal het verzoek met het ontvangen "
+"versienummer om de wijziging toe te passen."
+
+#: includes/class-content-change.php:139
+msgid "Could not start the update. Try again."
+msgstr "De update kon niet worden gestart. Probeer het opnieuw."
+
+#: includes/class-content-change.php:147
+msgid "This action is unavailable for that item."
+msgstr "Deze actie is niet beschikbaar voor dit item."
+
+#: includes/class-content-change.php:166
+msgid "The item or requested change has changed. Preview it again."
+msgstr ""
+"Het item of de gevraagde wijziging is aangepast. Bekijk het voorbeeld "
+"opnieuw."
+
+#: includes/class-content-change.php:169
+msgid "Choose a title or a passage to update."
+msgstr "Kies een titel of tekstfragment om bij te werken."
+
+#: includes/class-content-change.php:173
+msgid "Someone else is editing this item. Try again when they finish."
+msgstr ""
+"Iemand anders bewerkt dit item. Probeer het opnieuw zodra diegene klaar is."
+
+#: includes/class-content-change.php:182
+msgid "Could not confirm the save. Check the item before retrying."
+msgstr ""
+"Het is niet duidelijk of de wijzigingen zijn opgeslagen. Controleer het item"
+" voordat je het opnieuw probeert."
+
+#: includes/class-content-change.php:217
+msgid "Enter a title."
+msgstr "Voer een titel in."
+
+#: includes/class-content-change.php:222
+msgid "Choose an exact passage that occurs once and provide its replacement."
+msgstr ""
+"Selecteer een tekstfragment dat precies één keer voorkomt en geef de "
+"vervangende tekst op."
+
+#: includes/class-draft-abilities.php:26
+msgid "ITC Abilities MCP — Content"
+msgstr "ITC Abilities MCP — Inhoud"
+
+#: includes/class-draft-abilities.php:27
+msgid "Create drafts, edit and publish posts and pages."
+msgstr "Maak concepten, bewerk berichten en pagina’s en publiceer ze."
+
+#: includes/class-draft-abilities.php:55
+msgid "Create a draft post"
+msgstr "Conceptbericht maken"
+
+#: includes/class-draft-abilities.php:56
+msgid "Create a draft page"
+msgstr "Conceptpagina maken"
+
+#. translators: %s: singular post type label.
+#: includes/class-draft-abilities.php:57
+msgid "Create draft: %s"
+msgstr "Concept maken: %s"
+
+#: includes/class-draft-abilities.php:63
+msgid ""
+"Save a new draft for the signed-in user and return its editor link. Each "
+"call creates a separate draft."
+msgstr ""
+"Sla een nieuw concept op voor de ingelogde gebruiker en geef de link naar de"
+" editor terug. Elk verzoek maakt een apart concept aan."
+
+#: includes/class-draft-abilities.php:90
+msgid "Creates an unpublished draft."
+msgstr "Maakt een ongepubliceerd concept aan."
+
+#: includes/class-draft-abilities.php:102
+msgid "Edit a draft post"
+msgstr "Conceptbericht bewerken"
+
+#: includes/class-draft-abilities.php:103
+msgid "Edit a draft page"
+msgstr "Conceptpagina bewerken"
+
+#. translators: %s: singular post type label.
+#: includes/class-draft-abilities.php:104
+msgid "Edit draft: %s"
+msgstr "Concept bewerken: %s"
+
+#: includes/class-draft-abilities.php:106
+msgid "Edits a draft or pending item. It stays unpublished."
+msgstr ""
+"Bewerkt een concept of een item dat wacht op beoordeling. Het item blijft "
+"ongepubliceerd."
+
+#: includes/class-draft-abilities.php:111
+msgid "Edit a published post"
+msgstr "Gepubliceerd bericht bewerken"
+
+#: includes/class-draft-abilities.php:112
+msgid "Edit a published page"
+msgstr "Gepubliceerde pagina bewerken"
+
+#. translators: %s: singular post type label.
+#: includes/class-draft-abilities.php:113
+msgid "Edit published: %s"
+msgstr "Gepubliceerde inhoud bewerken: %s"
+
+#: includes/class-draft-abilities.php:115
+msgid "Saved changes appear on the live site immediately."
+msgstr "Opgeslagen wijzigingen zijn direct zichtbaar op de site."
+
+#: includes/class-draft-abilities.php:120
+msgid "Publish a post"
+msgstr "Bericht publiceren"
+
+#: includes/class-draft-abilities.php:121
+msgid "Publish a page"
+msgstr "Pagina publiceren"
+
+#. translators: %s: singular post type label.
+#: includes/class-draft-abilities.php:122
+msgid "Publish: %s"
+msgstr "Publiceren: %s"
+
+#: includes/class-draft-abilities.php:124
+msgid "Publishes a draft or pending item on the live site."
+msgstr ""
+"Publiceert een concept of een item dat wacht op beoordeling op de site."
+
+#: includes/class-draft-abilities.php:165
+msgid "Enter a draft title."
+msgstr "Voer een titel in voor het concept."
+
+#: includes/class-editorial-activity.php:119
+msgid "Open post"
+msgstr "Bericht openen"
+
+#: includes/class-editorial-activity.php:120
+msgid "Open page"
+msgstr "Pagina openen"
+
+#. translators: %s: singular post type label.
+#: includes/class-editorial-activity.php:121
+msgid "Open %s"
+msgstr "%s openen"
+
+#: includes/class-editorial-activity.php:127
+msgid "View this change"
+msgstr "Deze wijziging bekijken"
+
+#: includes/class-editorial-activity.php:129
+msgid "No revision comparison available."
+msgstr "Er is geen vergelijking van revisies beschikbaar."
+
+#: includes/class-levels.php:45
+msgid "Read"
+msgstr "Lezen"
+
+#: includes/class-levels.php:46
+msgid "Edit"
+msgstr "Bewerken"
+
+#: includes/class-levels.php:47
+msgid "Publish or change live content"
+msgstr "Inhoud publiceren of gepubliceerde inhoud wijzigen"
+
+#: includes/class-levels.php:96
+msgid "WordPress"
+msgstr "WordPress"
+
+#: includes/class-network-settings.php:64 includes/class-settings.php:147
+#: includes/class-settings.php:184
+msgid "MCP access"
+msgstr "MCP-toegang"
+
+#: includes/class-network-settings.php:81
+msgid "Site unavailable"
+msgstr "Site niet beschikbaar"
+
+#: includes/class-network-settings.php:85
+msgid "Enabled on site"
+msgstr "Ingeschakeld op de site"
+
+#: includes/class-network-settings.php:85
+msgid "Off on site"
+msgstr "Uitgeschakeld op de site"
+
+#: includes/class-network-settings.php:87
+msgid "Paused by network"
+msgstr "Gepauzeerd door de netwerkbeheerder"
+
+#: includes/class-network-settings.php:91
+msgid "Manage role access"
+msgstr "Toegang per rol beheren"
+
+#: includes/class-network-settings.php:91
+msgid "Set up MCP"
+msgstr "MCP instellen"
+
+#: includes/class-network-settings.php:103
+msgid "ITC MCP"
+msgstr "ITC MCP"
+
+#: includes/class-network-settings.php:106
+msgid "Pause assistant access across this network"
+msgstr "Toegang voor assistenten in het hele netwerk pauzeren"
+
+#: includes/class-network-settings.php:107
+msgid ""
+"Pausing stops new sign-ins and existing assistants on every site. Resuming "
+"restores each site’s own settings."
+msgstr ""
+"Als je de toegang pauzeert, kunnen gebruikers op geen enkele site meer "
+"inloggen via MCP en werken bestaande assistenten niet meer. Zodra je de "
+"toegang hervat, gelden de eigen instellingen van elke site weer."
+
+#: includes/class-oauth-access-guard.php:50
+msgid "Your account cannot connect to assistants on this site."
+msgstr ""
+"Met je account kun je op deze site geen verbinding maken met assistenten."
+
+#. translators: %s: OAuth client profile identifier.
+#: includes/class-oauth-access-guard.php:87
+msgid "Client profile: %s"
+msgstr "Clientprofiel: %s"
+
+#. translators: 1: app name, 2: WordPress site name.
+#: includes/class-oauth-access-guard.php:91
+msgid ""
+"Connect %1$s to %2$s. This app can use the abilities your WordPress "
+"administrator assigned to your account."
+msgstr ""
+"Verbind %1$s met %2$s. Deze app kan de acties uitvoeren die je WordPress-"
+"beheerder aan je account heeft toegewezen."
+
+#: includes/class-oauth-access-guard.php:174
+msgid "This MCP authorization is no longer available."
+msgstr "Deze MCP-autorisatie is niet meer beschikbaar."
+
+#: includes/class-personal-access.php:37 includes/class-personal-access.php:61
+#: includes/class-personal-access.php:76
+msgid "My assistant access"
+msgstr "Mijn toegang tot assistenten"
+
+#: includes/class-personal-access.php:61
+msgid "AI assistants"
+msgstr "AI-assistenten"
+
+#: includes/class-personal-access.php:71
+msgid "This page is for members of this site."
+msgstr "Deze pagina is alleen toegankelijk voor leden van deze site."
+
+#: includes/class-personal-access.php:85
+msgid ""
+"Your assistant access is blocked on this site. Contact your site "
+"administrator."
+msgstr ""
+"Je toegang tot assistenten is geblokkeerd op deze site. Neem contact op met "
+"je sitebeheerder."
+
+#: includes/class-personal-access.php:87
+msgid ""
+"No abilities are assigned to you on this site. Your site administrator can "
+"assign access."
+msgstr ""
+"Op deze site zijn geen acties aan jou toegewezen. Je sitebeheerder kan je "
+"toegang geven."
+
+#: includes/class-personal-access.php:89
+msgid ""
+"Assistant connections are unavailable on this site. Contact your site "
+"administrator."
+msgstr ""
+"Verbindingen met assistenten zijn niet beschikbaar op deze site. Neem "
+"contact op met je sitebeheerder."
+
+#: includes/class-personal-access.php:96
+msgid "Your assigned abilities"
+msgstr "Acties die je mag uitvoeren"
+
+#: includes/class-personal-access.php:97
+msgid ""
+"An individual connection can have fewer abilities. WordPress checks your "
+"permission when you use each one."
+msgstr ""
+"Voor een specifieke verbinding kunnen minder acties zijn toegestaan. "
+"WordPress controleert je rechten bij elke actie."
+
+#: includes/class-personal-access.php:106
+msgid "Your connected assistants"
+msgstr "Je gekoppelde assistenten"
+
+#: includes/class-personal-access.php:111
+msgid "You have no assistant connections on this site."
+msgstr "Je hebt op deze site geen verbindingen met assistenten."
+
+#: includes/class-personal-access.php:120
+msgid "Disconnect this assistant"
+msgstr "Verbinding met deze assistent verbreken"
+
+#: includes/class-personal-access.php:142
+msgid "This connection could not be disconnected."
+msgstr "De verbinding kon niet worden verbroken."
+
+#: includes/class-readiness.php:42
+msgid ""
+"Use WordPress 6.9 or later and install the packaged connector with its "
+"Composer dependencies."
+msgstr ""
+"Gebruik WordPress 6.9 of nieuwer en installeer de verpakte connector "
+"inclusief de vereiste Composer-pakketten."
+
+#: includes/class-readiness.php:45
+msgid ""
+"Install the packaged OAuth dependency with site-specific connections before "
+"enabling MCP on Multisite."
+msgstr ""
+"Installeer de meegeleverde OAuth-bibliotheek met ondersteuning voor "
+"verbindingen per site voordat je MCP inschakelt op Multisite."
+
+#: includes/class-readiness.php:50
+msgid ""
+"Access is paused because this MCP Adapter version is blocked for security. "
+"Install a supported security update to resume access."
+msgstr ""
+"De toegang is gepauzeerd omdat deze versie van MCP Adapter om "
+"veiligheidsredenen is geblokkeerd. Installeer een ondersteunde "
+"beveiligingsupdate om de toegang te hervatten."
+
+#: includes/class-readiness.php:51
+msgid "Install and activate MCP Adapter to connect an assistant."
+msgstr "Installeer en activeer MCP Adapter om een assistent te verbinden."
+
+#: includes/class-readiness.php:52
+msgid ""
+"This MCP Adapter version is unsupported. Check for an ITC Abilities MCP "
+"update. Supported versions start at 0.7.2 in the 0.7 series."
+msgstr ""
+"Deze versie van MCP Adapter wordt niet ondersteund. Controleer of er een "
+"update voor ITC Abilities MCP is. Binnen de 0.7-reeks worden versies vanaf "
+"0.7.2 ondersteund."
+
+#: includes/class-readiness.php:53
+msgid ""
+"The MCP Adapter permission checks could not be verified. Check for updates "
+"to both plugins. Your saved permissions are unchanged."
+msgstr ""
+"De rechtencontroles van MCP Adapter konden niet worden geverifieerd. "
+"Controleer of er updates voor beide plugins zijn. Je opgeslagen rechten zijn"
+" niet gewijzigd."
+
+#: includes/class-readiness.php:57
+msgid "Open this site over HTTPS to enable browser connections."
+msgstr ""
+"Open deze site via HTTPS om verbindingen via de browser mogelijk te maken."
+
+#: includes/class-readiness.php:60
+msgid ""
+"Choose a permalink structure other than Plain under Settings → Permalinks."
+msgstr ""
+"Kies onder Instellingen → Permalinks een andere permalinkstructuur dan "
+"Eenvoudig."
+
+#: includes/class-readiness.php:63
+msgid ""
+"Enable WordPress Application Passwords so MCP sessions can be registered and"
+" revoked."
+msgstr ""
+"Schakel in WordPress de optie ‘Applicatie wachtwoorden’ in zodat MCP-sessies"
+" kunnen worden geregistreerd en ingetrokken."
+
+#: includes/class-readiness.php:66
+msgid ""
+"Turn off WordPress debug logging to open MCP connections. The OAuth "
+"dependency can log private tool arguments while debug logging is enabled."
+msgstr ""
+"Schakel het loggen van foutopsporingsgegevens in WordPress uit om MCP-"
+"verbindingen toe te staan. Anders kan de OAuth-bibliotheek vertrouwelijke "
+"gegevens uit toolaanroepen in het logboek opslaan."
+
+#: includes/class-role-template.php:49
+msgid "Paste a valid ITC MCP role policy."
+msgstr "Plak een geldig ITC MCP-toegangsbeleid voor een rol."
+
+#: includes/class-role-template.php:50
+msgid "This policy is for a different role. Choose its role first."
+msgstr "Dit beleid hoort bij een andere rol. Selecteer eerst de juiste rol."
+
+#: includes/class-role-template.php:51
+msgid ""
+"None of these abilities is available on this site. Your selections are "
+"unchanged."
+msgstr ""
+"Geen van deze acties is beschikbaar op deze site. Je selectie is niet "
+"gewijzigd."
+
+#: includes/class-role-template.php:52
+msgid "The available abilities already match the saved role."
+msgstr "De beschikbare acties komen al overeen met de opgeslagen rol."
+
+#: includes/class-role-template.php:53
+msgid "Review the differences from this site’s saved role."
+msgstr "Bekijk de verschillen met de opgeslagen rol op deze site."
+
+#: includes/class-role-template.php:54
+msgid "Selections updated. Save role access to apply them on this site."
+msgstr ""
+"Selectie bijgewerkt. Sla de toegangsrechten van de rol op om de wijzigingen "
+"op deze site toe te passen."
+
+#: includes/class-role-template.php:55
+msgid "Saved role policy copied."
+msgstr "Het opgeslagen beleid voor deze rol is gekopieerd."
+
+#: includes/class-role-template.php:56
+msgid "Copy the selected policy text."
+msgstr "Kopieer de geselecteerde beleidstekst."
+
+#: includes/class-role-template.php:61
+msgid "Reuse a role policy"
+msgstr "Toegangsbeleid voor een rol hergebruiken"
+
+#: includes/class-role-template.php:63
+msgid ""
+"Copy this role’s saved abilities to another client site, or preview a policy"
+" here. People, connections and user overrides stay on their site."
+msgstr ""
+"Kopieer de opgeslagen acties voor deze rol naar een andere klantsite of "
+"bekijk hier een voorbeeld van een beleid. Gebruikers, verbindingen en "
+"persoonlijke uitzonderingen blijven op hun eigen site."
+
+#: includes/class-role-template.php:64
+msgid "Saved role policy"
+msgstr "Opgeslagen beleid voor deze rol"
+
+#: includes/class-role-template.php:67
+msgid "Copy saved policy"
+msgstr "Opgeslagen beleid kopiëren"
+
+#: includes/class-role-template.php:68
+msgid "Policy from another site"
+msgstr "Beleid van een andere site"
+
+#: includes/class-role-template.php:71
+msgid "Preview pasted policy"
+msgstr "Voorbeeld van het geplakte beleid bekijken"
+
+#: includes/class-role-template.php:73
+msgid "Preview network template"
+msgstr "Voorbeeld van het netwerksjabloon bekijken"
+
+#: includes/class-role-template.php:80
+msgid "Would gain access"
+msgstr "Krijgt toegang"
+
+#: includes/class-role-template.php:81
+msgid "Would lose access"
+msgstr "Verliest toegang"
+
+#: includes/class-role-template.php:82
+msgid "Unavailable on this site"
+msgstr "Niet beschikbaar op deze site"
+
+#: includes/class-role-template.php:87
+msgid "Use these selections"
+msgstr "Deze selectie gebruiken"
+
+#: includes/class-role-template.php:91
+msgid ""
+"Network administrators can share the saved policy as a template. Each site "
+"decides when to adopt it."
+msgstr ""
+"Netwerkbeheerders kunnen het opgeslagen beleid als sjabloon delen. Elke site"
+" bepaalt zelf wanneer het sjabloon wordt toegepast."
+
+#: includes/class-role-template.php:93
+msgid "Share saved policy with this network"
+msgstr "Opgeslagen beleid delen met dit netwerk"
+
+#: includes/class-role-template.php:97
+msgid "Withdraw network template"
+msgstr "Netwerksjabloon intrekken"
+
+#: includes/class-role-template.php:102
+msgid "Network template updated. Site permissions are unchanged."
+msgstr ""
+"Netwerksjabloon bijgewerkt. De rechten op de sites zijn niet gewijzigd."
+
+#: includes/class-role-template.php:139
+msgid "Choose a valid role and template action."
+msgstr "Kies een geldige rol en een geldige actie voor het sjabloon."
+
+#: includes/class-settings.php:51 includes/class-settings.php:61
+msgid "User MCP access"
+msgstr "MCP-toegang per gebruiker"
+
+#: includes/class-settings.php:105
+msgid "Confirm that you want to revoke all MCP connections."
+msgstr "Bevestig dat je alle MCP-verbindingen wilt intrekken."
+
+#: includes/class-settings.php:108
+msgid "The connections could not be revoked."
+msgstr "De verbindingen konden niet worden ingetrokken."
+
+#: includes/class-settings.php:163
+msgid "No connections"
+msgstr "Geen verbindingen"
+
+#: includes/class-settings.php:165
+msgid "Blocked"
+msgstr "Geblokkeerd"
+
+#: includes/class-settings.php:170
+msgid "No abilities available"
+msgstr "Geen acties beschikbaar"
+
+#: includes/class-settings.php:198
+msgid "No user with that ID was found on this site."
+msgstr "Er is op deze site geen gebruiker met dat ID gevonden."
+
+#: includes/class-settings.php:202
+msgid "Back to Users"
+msgstr "Terug naar Gebruikers"
+
+#. translators: %s: WordPress display name.
+#: includes/class-settings.php:203
+msgid "MCP access for %s"
+msgstr "MCP-toegang voor %s"
+
+#: includes/class-settings.php:206
+msgid "Username"
+msgstr "Gebruikersnaam"
+
+#: includes/class-settings.php:209
+msgid ""
+"MCP access is blocked for this user. Previous connections have ended. "
+"Unblocking allows a new sign-in with the saved abilities."
+msgstr ""
+"De MCP-toegang voor deze gebruiker is geblokkeerd. Eerdere verbindingen zijn"
+" beëindigd. Na deblokkering kan de gebruiker opnieuw inloggen met de eerder "
+"toegekende rechten."
+
+#: includes/class-settings.php:209
+msgid "Manage account access"
+msgstr "Accounttoegang beheren"
+
+#: includes/class-settings.php:213
+msgid "View activity for this person"
+msgstr "Activiteit van deze gebruiker bekijken"
+
+#: includes/class-settings.php:220
+msgid "This account is blocked from connecting."
+msgstr "Dit account mag geen verbinding maken."
+
+#: includes/class-settings.php:226
+msgid "Account access"
+msgstr "Accounttoegang"
+
+#: includes/class-settings.php:246
+msgid "User abilities"
+msgstr "Toegestane acties voor de gebruiker"
+
+#: includes/class-settings.php:247
+msgid ""
+"Choose what assistants can do for this person on this site. WordPress checks"
+" their permissions on every request."
+msgstr ""
+"Kies wat assistenten op deze site voor deze gebruiker mogen doen. WordPress "
+"controleert de rechten van de gebruiker bij elk verzoek."
+
+#: includes/class-settings.php:249
+msgid "Role settings"
+msgstr "Rolinstellingen"
+
+#: includes/class-settings.php:256 includes/class-settings.php:313
+#: includes/class-settings.php:609
+msgid "Could not confirm the save. Your selections are still here."
+msgstr "Het opslaan kon niet worden bevestigd. Je selectie is behouden."
+
+#: includes/class-settings.php:257 includes/class-settings.php:435
+#: includes/class-settings.php:610
+msgid ""
+"Access changed since you opened this page. Reload and review the current "
+"settings before saving."
+msgstr ""
+"De toegang is gewijzigd sinds je deze pagina hebt geopend. Laad de pagina "
+"opnieuw en controleer de huidige instellingen voordat je ze opslaat."
+
+#: includes/class-settings.php:258
+msgid ""
+"Save or discard the pending connection changes below before saving user "
+"access."
+msgstr ""
+"Sla de onderstaande verbindingswijzigingen op of verwerp ze voordat je de "
+"toegangsrechten van de gebruiker opslaat."
+
+#: includes/class-settings.php:264
+msgid ""
+"This override was saved before site memberships were tracked. Review its "
+"selections and save user access to restore it."
+msgstr ""
+"Deze uitzondering is opgeslagen voordat het lidmaatschap per site werd "
+"bijgehouden. Controleer de selectie en sla de toegangsrechten van de "
+"gebruiker op om de uitzondering te herstellen."
+
+#: includes/class-settings.php:267
+msgid "How should this user get abilities?"
+msgstr "Hoe wil je acties aan deze gebruiker toewijzen?"
+
+#: includes/class-settings.php:268
+msgid "Use role defaults"
+msgstr "Standaardrechten van de rol gebruiken"
+
+#: includes/class-settings.php:269
+msgid "Choose abilities for this user"
+msgstr "Acties voor deze gebruiker kiezen"
+
+#. translators: %s: number of abilities.
+#: includes/class-settings.php:273
+msgid "%s ability from this user’s roles."
+msgid_plural "%s abilities from this user’s roles."
+msgstr[0] "%s actie via de rollen van deze gebruiker."
+msgstr[1] "%s acties via de rollen van deze gebruiker."
+
+#: includes/class-settings.php:276
+msgid "This user’s roles currently grant no abilities."
+msgstr "De rollen van deze gebruiker geven momenteel geen toegang tot acties."
+
+#: includes/class-settings.php:280
+msgid ""
+"These selections replace role defaults for this person. Leave all abilities "
+"unchecked to grant none."
+msgstr ""
+"Deze selectie vervangt de standaardrechten van de rol voor deze gebruiker. "
+"Laat alle vakjes leeg als je geen acties wilt toestaan."
+
+#: includes/class-settings.php:283
+msgid "Save user access"
+msgstr "Gebruikerstoegang opslaan"
+
+#: includes/class-settings.php:283
+msgid "User access saved."
+msgstr "Gebruikerstoegang opgeslagen."
+
+#: includes/class-settings.php:284
+msgid "Review connection changes"
+msgstr "Verbindingswijzigingen controleren"
+
+#: includes/class-settings.php:299
+msgid "Choose a WordPress role"
+msgstr "Kies een WordPress-rol"
+
+#: includes/class-settings.php:302
+msgid "Role"
+msgstr "Rol"
+
+#: includes/class-settings.php:304
+msgid "Select a role"
+msgstr "Selecteer een rol"
+
+#: includes/class-settings.php:309
+msgid "Show abilities"
+msgstr "Acties tonen"
+
+#: includes/class-settings.php:313
+msgid ""
+"The saved role changed in another session. Reload the page and review the "
+"current policy before saving."
+msgstr ""
+"De opgeslagen rol is in een andere sessie gewijzigd. Laad de pagina opnieuw "
+"en controleer het huidige beleid voordat je het opslaat."
+
+#: includes/class-settings.php:319
+msgid ""
+"Choose the abilities this role can use on this site. WordPress also checks "
+"each person’s permissions."
+msgstr ""
+"Kies welke acties deze rol op deze site mag uitvoeren. WordPress controleert"
+" ook de rechten van elke gebruiker."
+
+#: includes/class-settings.php:323 includes/class-settings.php:468
+msgid "Confirm new access for this large role."
+msgstr "Bevestig de nieuwe toegang voor deze rol met veel gebruikers."
+
+#. translators: %s: WordPress role.
+#: includes/class-settings.php:325
+msgid "Save %s access"
+msgstr "Toegang voor %s opslaan"
+
+#. translators: %s: WordPress role.
+#: includes/class-settings.php:325
+msgid "Role access saved."
+msgstr "Toegang voor deze rol opgeslagen."
+
+#. translators: %s: number of MCP abilities.
+#: includes/class-settings.php:348
+msgid "%s ability"
+msgid_plural "%s abilities"
+msgstr[0] "%s actie"
+msgstr[1] "%s acties"
+
+#: includes/class-settings.php:360
+msgid "Unsaved changes."
+msgstr "Niet-opgeslagen wijzigingen."
+
+#: includes/class-settings.php:361
+msgid "Discard changes"
+msgstr "Wijzigingen verwerpen"
+
+#: includes/class-settings.php:374
+msgid "MCP access settings saved."
+msgstr "Instellingen voor MCP-toegang opgeslagen."
+
+#: includes/class-settings.php:388
+msgid "Choose a valid user policy."
+msgstr "Kies een geldig toegangsbeleid voor deze gebruiker."
+
+#: includes/class-settings.php:394
+msgid ""
+"The user policy could not be saved. Check that the person still has a role "
+"on this site."
+msgstr ""
+"Het toegangsbeleid kon niet worden opgeslagen. Controleer of de gebruiker "
+"nog een rol op deze site heeft."
+
+#: includes/class-settings.php:453
+msgid "Choose a valid WordPress role."
+msgstr "Kies een geldige WordPress-rol."
+
+#: includes/class-settings.php:457
+msgid ""
+"The role changed. Reload the page to review the saved role before trying "
+"again."
+msgstr ""
+"De rol is gewijzigd. Laad de pagina opnieuw en controleer de opgeslagen rol "
+"voordat je het opnieuw probeert."
+
+#: includes/class-settings.php:534
+msgid ""
+"MCP access is blocked for this user. Unblocking allows the user to connect "
+"again with their current policy."
+msgstr ""
+"De MCP-toegang voor deze gebruiker is geblokkeerd. Na deblokkering kan de "
+"gebruiker opnieuw verbinding maken met de huidige toegangsrechten."
+
+#: includes/class-settings.php:536
+msgid ""
+"Blocking ends this user’s MCP connections on this site and prevents new "
+"ones. The user can still sign in to WordPress."
+msgstr ""
+"Als je deze gebruiker blokkeert, worden alle MCP-verbindingen van deze "
+"gebruiker op deze site beëindigd en zijn er geen nieuwe verbindingen "
+"mogelijk. De gebruiker kan nog steeds inloggen bij WordPress."
+
+#: includes/class-settings.php:542
+msgid "Unblock MCP access"
+msgstr "MCP-toegang deblokkeren"
+
+#: includes/class-settings.php:542
+msgid "Block MCP access"
+msgstr "MCP-toegang blokkeren"
+
+#: includes/class-settings.php:562
+msgid "Choose a valid user and access action."
+msgstr "Kies een geldige gebruiker en een geldige actie voor de toegang."
+
+#: includes/class-settings.php:565
+msgid "MCP access could not be updated."
+msgstr "De MCP-toegang kon niet worden bijgewerkt."
+
+#: includes/class-settings.php:591
+msgid "This user has no connected assistants yet."
+msgstr "Deze gebruiker heeft nog geen assistenten gekoppeld."
+
+#: includes/class-settings.php:606
+msgid "Restricted"
+msgstr "Beperkt"
+
+#: includes/class-settings.php:606
+msgid "Follows user access"
+msgstr "Volgt de rechten van de gebruiker"
+
+#: includes/class-settings.php:617
+msgid "What can this connection use?"
+msgstr "Welke acties zijn toegestaan via deze verbinding?"
+
+#: includes/class-settings.php:618
+msgid "Follow user access"
+msgstr "Rechten van de gebruiker volgen"
+
+#: includes/class-settings.php:619
+msgid "Restrict this connection"
+msgstr "Deze verbinding beperken"
+
+#: includes/class-settings.php:623
+msgid ""
+"Choose from the abilities saved for this user. Leaving all unchecked gives "
+"this connection no abilities."
+msgstr ""
+"Kies uit de opgeslagen acties van deze gebruiker. Laat alle vakjes leeg als "
+"je via deze verbinding geen acties wilt toestaan."
+
+#: includes/class-settings.php:626
+msgid "This user has no abilities to assign to this connection."
+msgstr ""
+"Deze gebruiker heeft geen acties die je aan deze verbinding kunt toewijzen."
+
+#: includes/class-settings.php:626
+msgid "Review user abilities"
+msgstr "Acties van de gebruiker controleren"
+
+#: includes/class-settings.php:629
+msgid "Save connection access"
+msgstr "Toegang voor deze verbinding opslaan"
+
+#: includes/class-settings.php:629
+msgid "Connection access saved."
+msgstr "Toegang voor deze verbinding opgeslagen."
+
+#: includes/class-settings.php:632
+msgid "Revoke this connection"
+msgstr "Deze verbinding intrekken"
+
+#: includes/class-settings.php:638
+msgid "End this connection and require a new sign-in."
+msgstr ""
+"Beëindig deze verbinding en verplicht de gebruiker om opnieuw in te loggen."
+
+#: includes/class-settings.php:639
+msgid "Revoke connection"
+msgstr "Verbinding intrekken"
+
+#: includes/class-settings.php:675
+msgid "This connection no longer exists."
+msgstr "Deze verbinding bestaat niet meer."
+
+#: includes/class-settings.php:680
+msgid "Confirm that you want to revoke this connection."
+msgstr "Bevestig dat je deze verbinding wilt intrekken."
+
+#: includes/class-settings.php:690
+msgid "The connection could not be revoked."
+msgstr "De verbinding kon niet worden ingetrokken."
+
+#: includes/class-settings.php:702
+msgid "Choose a valid permission source."
+msgstr "Kies een geldige bron voor de rechten."
+
+#. translators: 1: WordPress site name, 2: canonical domain and path.
+#: includes/class-site-context.php:21
+msgid "%1$s (%2$s)"
+msgstr "%1$s (%2$s)"
+
+#: includes/class-site-context.php:30
+msgid ""
+"Assistant access is paused across this network. Each site’s saved settings "
+"take effect when a network administrator resumes access."
+msgstr ""
+"De toegang voor assistenten is in het hele netwerk gepauzeerd. Zodra een "
+"netwerkbeheerder de toegang hervat, gelden de opgeslagen instellingen van "
+"elke site weer."

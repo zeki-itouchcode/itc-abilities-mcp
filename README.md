@@ -6,7 +6,7 @@ ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins
 
 ## Install the plugin
 
-Install **MCP Adapter 0.7.3 or 0.7.2**, then upload the installable plugin ZIP under **Plugins → Add Plugin → Upload Plugin**. GitHub's automatic source archive requires a Composer build. Enable connections in **ITC MCP → Overview**, choose individual abilities under **Roles**, then add the site's URL in your assistant.
+Install **a compatible MCP Adapter 0.7 patch (0.7.2 or later)**, then upload the installable plugin ZIP under **Plugins → Add Plugin → Upload Plugin**. GitHub's automatic source archive requires a Composer build. Enable connections in **ITC MCP → Overview**, choose individual abilities under **Roles**, then add the site's URL in your assistant.
 
 - [Client setup](#connect) and [Multisite configuration](#agencies-and-wordpress-multisite)
 - [Directory listing and external services](readme.txt)
@@ -33,7 +33,7 @@ The OAuth endpoint excludes arbitrary PHP callbacks, unreviewed custom post type
 ## Requirements
 
 - WordPress 6.9 or later and PHP 8.2 or later.
-- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. Version 1.0.4 enables connections with adapter versions 0.7.3 and 0.7.2. The connector stays off with unverified adapter versions.
+- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. Stable 0.7 patches from 0.7.2 are eligible when the local permission and execution checks match. See [adapter maintenance](docs/adapter-policy.md) for security holds, monitoring and recovery.
 - WordPress Application Passwords must be available. The connector also stays off when both `WP_DEBUG` and `WP_DEBUG_LOG` are enabled, because the OAuth dependency can write request data to the debug log.
 - A host that passes Authorization headers to WordPress and sends the OAuth discovery URLs under `/.well-known/` to WordPress. Keep your host's ACME challenge handling intact.
 

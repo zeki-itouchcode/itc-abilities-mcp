@@ -60,9 +60,14 @@ def package(archive, version):
         expected = files(ROOT / folder)
         actual = {k[len(folder)+1:]: v for k,v in result.items() if k.startswith(folder + '/')}
         require(actual == expected, f'Mismatch with tag for {folder}')
-    require({k.split('/')[0] for k in result} == {
+    translations = files(ROOT / 'languages')
+    require(all(re.fullmatch(r'itc-abilities-mcp-[a-z]{2,3}(?:_[A-Za-z0-9]+)*\.mo', name)
+                for name in translations), 'Unexpected translation file')
+    require({k[10:]: v for k,v in result.items() if k.startswith('languages/')} == translations,
+            'Mismatch with tag for translations')
+    require({k.split('/')[0] for k in result} == ({
         'assets','includes','vendor','composer.json','composer.lock','uninstall.php',
-        'readme.txt','LICENSE',SLUG + '.php'}, 'Unexpected package layout')
+        'readme.txt','LICENSE',SLUG + '.php'} | ({'languages'} if translations else set())), 'Unexpected package layout')
     require('vendor/autoload.php' in result, 'Missing runtime dependencies')
     require(re.findall(r'^ \* Version: (\S+)$',result[SLUG+'.php'].decode(),re.M)==[version]
             and re.findall(r'^Stable tag: (\S+)$',result['readme.txt'].decode(),re.M)==[version],

@@ -1,0 +1,174 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ITC Abilities MCP 1.1.0\n"
+"PO-Revision-Date: 2026-12-15 00:00+0000\n"
+"Last-Translator: ITC localization (AI-assisted, Codex)\n"
+"Language-Team: ja\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: ITC reviewed translations\n"
+
+#: includes/class-ability-picker.php:74
+msgid "Details"
+msgstr "詳細"
+
+#: includes/class-activity.php:146
+msgid "MCP access ended on account deletion"
+msgstr "アカウントの削除に伴い、MCP アクセスが終了しました。"
+
+#. translators: %s: WordPress user display name.
+#: includes/class-activity.php:248
+msgid "Account: %s"
+msgstr "アカウント: %s"
+
+#: includes/class-admin.php:67
+msgid "Overview"
+msgstr "概要"
+
+#: includes/class-admin.php:68 includes/class-admin.php:365
+#: includes/class-settings.php:218
+msgid "Connections"
+msgstr "接続"
+
+#: includes/class-admin.php:69 includes/class-admin.php:322
+msgid "Roles"
+msgstr "権限グループ"
+
+#: includes/class-admin.php:70 includes/class-admin.php:447
+msgid "Activity"
+msgstr "アクティビティ"
+
+#: includes/class-admin.php:169
+msgid "Saved."
+msgstr "保存しました。"
+
+#: includes/class-admin.php:190 includes/class-personal-access.php:83
+msgid "Connection"
+msgstr "接続"
+
+#: includes/class-admin.php:215 includes/class-admin.php:529
+msgid "Save"
+msgstr "保存"
+
+#: includes/class-admin.php:384
+msgid "Access"
+msgstr "アクセス権"
+
+#: includes/class-admin.php:392 includes/class-admin.php:400
+msgid "End connection"
+msgstr "接続を解除"
+
+#: includes/class-admin.php:414 includes/class-admin.php:421
+msgid "End all connections"
+msgstr "すべての接続を解除"
+
+#: includes/class-admin.php:439
+msgid "Done"
+msgstr "完了"
+
+#: includes/class-admin.php:441
+msgid "Not allowed"
+msgstr "許可されていません"
+
+#: includes/class-admin.php:483
+msgid "Action"
+msgstr "操作"
+
+#: includes/class-admin.php:580 includes/class-personal-access.php:137
+#: includes/class-role-template.php:133 includes/class-settings.php:652
+msgid "Access denied."
+msgstr "アクセスが拒否されました。"
+
+#: includes/class-assistant-guide.php:22
+msgid "Copy"
+msgstr "コピー"
+
+#. translators: %s: assistant name.
+#: includes/class-assistant-guide.php:23
+#: includes/class-assistant-guide.php:122
+msgid "Copied."
+msgstr "コピーしました。"
+
+#: includes/class-assistant-guide.php:40
+msgid "Connect your assistant"
+msgstr "アシスタントを接続"
+
+#: includes/class-draft-abilities.php:55
+msgid "Create a draft post"
+msgstr "投稿の下書きを作成"
+
+#: includes/class-draft-abilities.php:56
+msgid "Create a draft page"
+msgstr "固定ページの下書きを作成"
+
+#: includes/class-draft-abilities.php:102
+msgid "Edit a draft post"
+msgstr "投稿の下書きを編集"
+
+#: includes/class-draft-abilities.php:103
+msgid "Edit a draft page"
+msgstr "固定ページの下書きを編集"
+
+#: includes/class-draft-abilities.php:111
+msgid "Edit a published post"
+msgstr "公開済みの投稿を編集"
+
+#: includes/class-draft-abilities.php:112
+msgid "Edit a published page"
+msgstr "公開済みの固定ページを編集"
+
+#: includes/class-draft-abilities.php:120
+msgid "Publish a post"
+msgstr "投稿を公開"
+
+#: includes/class-draft-abilities.php:121
+msgid "Publish a page"
+msgstr "固定ページを公開"
+
+#: includes/class-editorial-activity.php:119
+msgid "Open post"
+msgstr "投稿を開く"
+
+#: includes/class-editorial-activity.php:120
+msgid "Open page"
+msgstr "固定ページを開く"
+
+#: includes/class-levels.php:46
+msgid "Edit"
+msgstr "編集"
+
+#: includes/class-personal-access.php:61
+msgid "AI assistants"
+msgstr "AI アシスタント"
+
+#: includes/class-settings.php:206
+msgid "Username"
+msgstr "ユーザー名"
+
+#: includes/class-settings.php:302
+msgid "Role"
+msgstr "権限グループ"
+
+#: includes/class-settings.php:304
+msgid "Select a role"
+msgstr "権限グループを選択"
+
+#: includes/class-settings.php:361
+msgid "Discard changes"
+msgstr "変更を破棄"
+
+#: includes/class-settings.php:542
+msgid "Unblock MCP access"
+msgstr "MCP アクセスのブロックを解除"
+
+#: includes/class-settings.php:542
+msgid "Block MCP access"
+msgstr "MCP アクセスをブロック"
+
+#: includes/class-settings.php:639
+msgid "Revoke connection"
+msgstr "接続の認可を取り消す"

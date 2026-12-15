@@ -662,9 +662,11 @@ final class Settings {
 		$uuid    = Request::field( 'connection' );
 		if ( '' === $uuid ) {
 			check_admin_referer( 'itcabmc_toggle' );
-			if ( '1' === Request::field( 'edit_site_preference' ) && ! Readiness::problems() ) {
-				update_option( ConnectionPolicy::ENABLED, isset( $_POST['enabled'] ), false );
+			if ( '1' !== Request::field( 'edit_site_preference' ) || Readiness::problems() ) {
+				wp_safe_redirect( Admin::url( Admin::OVERVIEW ) );
+				exit;
 			}
+			update_option( ConnectionPolicy::ENABLED, isset( $_POST['enabled'] ), false );
 			wp_safe_redirect( Admin::url( Admin::OVERVIEW, array( 'saved' => '1' ) ) );
 			exit;
 		} else {

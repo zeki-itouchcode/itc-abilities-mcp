@@ -4,7 +4,7 @@ Tags: mcp, ai assistant, abilities api, permissions, multisite
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.4
+Stable tag: 1.1.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -12,7 +12,7 @@ Connect AI assistants to WordPress via MCP. Let your team create drafts while yo
 
 == Description ==
 
-Give an assistant a brief and come back to a draft in WordPress. Your team can review it in the block editor before anyone publishes it.
+Ask your assistant to draft a post. Open it in the WordPress editor, make your changes and publish when you’re ready. You can give the assistant permission to write drafts while keeping the Publish button in your hands.
 
 ITC Abilities MCP connects compatible AI assistants to WordPress through the Model Context Protocol (MCP). Each person signs in with their own WordPress account. Administrators choose which actions to allow by role or by person. WordPress still checks that person's permissions on every request.
 
@@ -35,7 +35,7 @@ Connections start switched off. The connector limits access to reviewed editoria
 
 == Installation ==
 
-1. Install and activate [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) 0.7.3 or 0.7.2. Use HTTPS, enable pretty permalinks and allow WordPress Application Passwords.
+1. Install and activate [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) from the supported 0.7 series (0.7.2 or later). Use HTTPS, enable pretty permalinks and allow WordPress Application Passwords.
 2. Activate ITC Abilities MCP. In ITC MCP → Overview, enable assistant connections.
 3. In ITC MCP → Roles, choose a role and select the individual actions to allow.
 4. Copy the MCP URL from Overview into your assistant. Sign in through WordPress and check the requested access.
@@ -56,11 +56,15 @@ No. Publishing is a separate permission. Even if the person can publish in WordP
 
 = Which clients can I use? =
 
-Overview includes setup instructions for Claude, Codex and other compatible MCP clients. Support for remote MCP and browser sign-in varies by client and subscription.
+Open ITC MCP → Overview for setup instructions for ChatGPT, Claude, Claude Code, Codex CLI, VS Code Copilot, Cursor, Antigravity and Gemini CLI. You can also use LM Studio with the MCP Remote bridge. Available tools and sign-in options depend on your app, plan and workspace permissions. [Compare connection options](https://itouchcode.com/docs/ai-assistants/clients/).
 
 = Does it work with other plugins? =
 
-Only reviewed actions are available. With a supported Media Workspace version, you can grant missing-alt-text lookup, single-image alt-text editing or access to the duplicate report. The duplicate report also requires the WordPress manage_options capability. ITC Forms 0.16.x uses a separate MCP endpoint.
+Yes. For example, with a compatible media plugin you can let an assistant find images missing alt text. You choose which supported actions to allow. [Check available integrations](https://itouchcode.com/docs/ai-assistants/install/#integrations).
+
+= Will an update disconnect my assistant? =
+
+Compatible patch updates keep your settings and permissions. If a security issue or an unexpected change to permission checks blocks access, open ITC MCP → Overview for the next step.
 
 = Do I need a model API key? =
 
@@ -88,6 +92,11 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 
 == Changelog ==
 
+= 1.1.0 =
+* Add Dutch interface translations and selected controls in 15 other languages, including Norwegian Bokmål. Untranslated text appears in English.
+* Show setup options for web, desktop and command-line assistants in the plugin guide.
+* Accept compatible MCP Adapter 0.7 patches from 0.7.2 and pause access for blocked releases.
+
 = 1.0.4 =
 * Enable connections with MCP Adapter 0.7.3 while retaining support for 0.7.2.
 
@@ -108,6 +117,9 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 * Supports site-specific connections, membership removal and role templates on Multisite.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Existing connections from 1.0.2 or later keep their permissions. If access is paused, check ITC MCP → Overview. For older installations, review permissions and reconnect.
 
 = 1.0.4 =
 Supports MCP Adapter 0.7.3 and 0.7.2. When upgrading from 1.0.1 or earlier, review permissions and reconnect assistants.

@@ -14,6 +14,7 @@
   "scripts": {
     "test": [
       "@php tests/connection-policy.php",
+      "@php tests/adapter-policy.php",
       "@php tests/multisite.php",
       "@php tests/editorial-scope.php"
     ],
