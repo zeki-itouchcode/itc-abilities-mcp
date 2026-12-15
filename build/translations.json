@@ -1,0 +1,39 @@
+{
+  "source": "3f350a06694ce6a90c613898c0b35632592c9c19214233e255fcd36a7dbed1a5",
+  "reviewed": {
+    "itc-abilities-mcp-ar.po": "47c37d14fd7938ebfcdc61d91388d5920bbfa3f41e9e06a2aa84926a54a25612",
+    "itc-abilities-mcp-de_DE.po": "13947de01285fcf52bcdd22cbe385b02e5922b0814cdb81986168e8f2bbbb1d9",
+    "itc-abilities-mcp-es_ES.po": "7d67a6773d196099332c84fd5ae37a2caa615e281ef642a3d4ae4a663f96ff46",
+    "itc-abilities-mcp-fa_IR.po": "9601451be389d41e24947804474dc57a3602bc811ce3df08907b91f0fa50d674",
+    "itc-abilities-mcp-fr_FR.po": "467dd61b7074f8e30c7595fd6f7496900c0de297aae587f67d1b13617e9edee1",
+    "itc-abilities-mcp-id_ID.po": "60ac917c838cccd0d16993e4ef8607b7d13a0a9fe6e20b4a5c3131bb9952a862",
+    "itc-abilities-mcp-it_IT.po": "9d83b281f569314c685cd349f6360c7ff5dd3f5c230f11d1972a4b9004a6d06b",
+    "itc-abilities-mcp-ja.po": "07943b43b2c02619305c474c9c8b5f06fccc7df70c61c2153aaf43c7139ac155",
+    "itc-abilities-mcp-nb_NO.po": "dcaaf2739c1eec1436b86863032a4a14f8783ece3790f58e65865ea6abe4f444",
+    "itc-abilities-mcp-nl_NL.po": "94f5e18a2fc7cd584a78b3b23662bfa223a8e7fe600e335045d43271d14c3d23",
+    "itc-abilities-mcp-pl_PL.po": "60dca38b2c1fd86893ae1a73feab95a10703c50efcd659234a1122a1ce7ae0d1",
+    "itc-abilities-mcp-pt_BR.po": "3d5cedb4f9fdd82324d55ec9cb5c5965ae737b841af0ce573535d6f0dd490ffd",
+    "itc-abilities-mcp-ru_RU.po": "6af7916290a22064f91eb511c88f39064c9dc29ae98738b79dbf3375bf8da629",
+    "itc-abilities-mcp-tr_TR.po": "af0754584dfb9707843e6e0b5b0819416a397c21eb2af3445f26268172381015",
+    "itc-abilities-mcp-vi.po": "ad150066125b611c85df5ea66bcc8be096314fa0367704ae257d1f66bf7ae938",
+    "itc-abilities-mcp-zh_CN.po": "229660cf8314e59a470407ee3a93d7c5ca0019e6825cf338cac9d186d858d40d"
+  },
+  "compiled": {
+    "itc-abilities-mcp-ar.mo": "5f7bdec6494ca5e5408d434039f06608fce4ef532c1b2b9ef87c9a01a76937aa",
+    "itc-abilities-mcp-de_DE.mo": "77c65ec7b9b496fd93fd19ee7396c0208bfa395c16a6da89cb64ca0808da3d04",
+    "itc-abilities-mcp-es_ES.mo": "da71a7abefbf74e198e9ec9bb57b60a16def0bca28da995b3e2138ed7690e089",
+    "itc-abilities-mcp-fa_IR.mo": "35c1ab6707ae0eb6cf2b87b07c8b1f9caabf08c5bf9094d3cc84650fdea033ad",
+    "itc-abilities-mcp-fr_FR.mo": "ab8e2a57c6690f8efbb28dc95d98131f0d39152d6964267359d652355d438137",
+    "itc-abilities-mcp-id_ID.mo": "8c17d0427c8f24a97eb4902265d640245b4c2b162b34faa0f8837b08c765e973",
+    "itc-abilities-mcp-it_IT.mo": "0cabf7d771a916fa8a45e49141e81bb544bece0aee5165f2f2e62b5f066d923e",
+    "itc-abilities-mcp-ja.mo": "4648e72fb4c6e64123141ed3d0123c50c825b01c70cd13e949ed475961c819e6",
+    "itc-abilities-mcp-nb_NO.mo": "c946173720a8384d3df376c1cdaa54c4ef678ecabb8caeda22a0c09fcb4083e8",
+    "itc-abilities-mcp-nl_NL.mo": "63645c2011a96c6a4fbc5767528bf5e1dcbe6cf0c4b3835c044321a6140d6341",
+    "itc-abilities-mcp-pl_PL.mo": "bf54ef2ae81cc97ecbebe0374893b2ac76bfd7cb7957629fede1a4cded95b225",
+    "itc-abilities-mcp-pt_BR.mo": "f2d9277d4be9f77f6185671ce2627a6760c9c96e479e0c969e2721c0f4d38f03",
+    "itc-abilities-mcp-ru_RU.mo": "4848daac1048ad3fb96b8812cbcfbdd77ba1e9e6b134ce1ac5a69c1ed7ad282b",
+    "itc-abilities-mcp-tr_TR.mo": "499f942dc817329f6fad0b20c285411f97cd3f9892fb1fa2dda902bf94ce5d70",
+    "itc-abilities-mcp-vi.mo": "a51f479999cba9ca365ab8f926a91cb50017e06a6554d2c810c384c7c4c4f08b",
+    "itc-abilities-mcp-zh_CN.mo": "eae8862831d7ad072f2f2d7b775bc20f7d5c50c526412747a09228975446ee3a"
+  }
+}

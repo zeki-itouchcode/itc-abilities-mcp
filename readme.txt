@@ -56,7 +56,7 @@ No. Publishing is a separate permission. Even if the person can publish in WordP
 
 = Which clients can I use? =
 
-Open ITC MCP → Overview for setup instructions for Claude, Codex and other compatible assistants. Support for remote MCP and browser sign-in varies by client and subscription.
+Open ITC MCP → Overview for setup instructions for ChatGPT, Claude, Claude Code, Codex CLI, VS Code Copilot, Cursor, Antigravity and Gemini CLI. You can also use LM Studio with the MCP Remote bridge. Available tools and sign-in options depend on your app, plan and workspace permissions. [Compare connection options](https://itouchcode.com/docs/ai-assistants/clients/).
 
 = Does it work with other plugins? =
 
@@ -93,6 +93,8 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 == Changelog ==
 
 = 1.1.0 =
+* Add Dutch interface translations and selected controls in 15 other languages, including Norwegian Bokmål. Untranslated text appears in English.
+* Show setup options for web, desktop and command-line assistants in the plugin guide.
 * Accept compatible MCP Adapter 0.7 patches from 0.7.2 and pause access for blocked releases.
 
 = 1.0.4 =

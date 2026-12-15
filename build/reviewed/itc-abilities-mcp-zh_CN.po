@@ -1,0 +1,174 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ITC Abilities MCP 1.1.0\n"
+"PO-Revision-Date: 2026-12-15 00:00+0000\n"
+"Last-Translator: ITC localization (AI-assisted, Codex)\n"
+"Language-Team: zh_CN\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: ITC reviewed translations\n"
+
+#: includes/class-ability-picker.php:74
+msgid "Details"
+msgstr "详情"
+
+#: includes/class-activity.php:146
+msgid "MCP access ended on account deletion"
+msgstr "账户删除后，MCP 访问权限已终止。"
+
+#. translators: %s: WordPress user display name.
+#: includes/class-activity.php:248
+msgid "Account: %s"
+msgstr "账户：%s"
+
+#: includes/class-admin.php:67
+msgid "Overview"
+msgstr "概览"
+
+#: includes/class-admin.php:68 includes/class-admin.php:365
+#: includes/class-settings.php:218
+msgid "Connections"
+msgstr "连接"
+
+#: includes/class-admin.php:69 includes/class-admin.php:322
+msgid "Roles"
+msgstr "角色"
+
+#: includes/class-admin.php:70 includes/class-admin.php:447
+msgid "Activity"
+msgstr "活动"
+
+#: includes/class-admin.php:169
+msgid "Saved."
+msgstr "已保存。"
+
+#: includes/class-admin.php:190 includes/class-personal-access.php:83
+msgid "Connection"
+msgstr "连接"
+
+#: includes/class-admin.php:215 includes/class-admin.php:529
+msgid "Save"
+msgstr "保存"
+
+#: includes/class-admin.php:384
+msgid "Access"
+msgstr "访问权限"
+
+#: includes/class-admin.php:392 includes/class-admin.php:400
+msgid "End connection"
+msgstr "断开连接"
+
+#: includes/class-admin.php:414 includes/class-admin.php:421
+msgid "End all connections"
+msgstr "断开所有连接"
+
+#: includes/class-admin.php:439
+msgid "Done"
+msgstr "完成"
+
+#: includes/class-admin.php:441
+msgid "Not allowed"
+msgstr "不允许"
+
+#: includes/class-admin.php:483
+msgid "Action"
+msgstr "操作"
+
+#: includes/class-admin.php:580 includes/class-personal-access.php:137
+#: includes/class-role-template.php:133 includes/class-settings.php:652
+msgid "Access denied."
+msgstr "访问被拒绝。"
+
+#: includes/class-assistant-guide.php:22
+msgid "Copy"
+msgstr "复制"
+
+#. translators: %s: assistant name.
+#: includes/class-assistant-guide.php:23
+#: includes/class-assistant-guide.php:122
+msgid "Copied."
+msgstr "已复制。"
+
+#: includes/class-assistant-guide.php:40
+msgid "Connect your assistant"
+msgstr "连接您的助手"
+
+#: includes/class-draft-abilities.php:55
+msgid "Create a draft post"
+msgstr "创建文章草稿"
+
+#: includes/class-draft-abilities.php:56
+msgid "Create a draft page"
+msgstr "创建页面草稿"
+
+#: includes/class-draft-abilities.php:102
+msgid "Edit a draft post"
+msgstr "编辑文章草稿"
+
+#: includes/class-draft-abilities.php:103
+msgid "Edit a draft page"
+msgstr "编辑页面草稿"
+
+#: includes/class-draft-abilities.php:111
+msgid "Edit a published post"
+msgstr "编辑已发布的文章"
+
+#: includes/class-draft-abilities.php:112
+msgid "Edit a published page"
+msgstr "编辑已发布的页面"
+
+#: includes/class-draft-abilities.php:120
+msgid "Publish a post"
+msgstr "发布文章"
+
+#: includes/class-draft-abilities.php:121
+msgid "Publish a page"
+msgstr "发布页面"
+
+#: includes/class-editorial-activity.php:119
+msgid "Open post"
+msgstr "打开文章"
+
+#: includes/class-editorial-activity.php:120
+msgid "Open page"
+msgstr "打开页面"
+
+#: includes/class-levels.php:46
+msgid "Edit"
+msgstr "编辑"
+
+#: includes/class-personal-access.php:61
+msgid "AI assistants"
+msgstr "AI 助手"
+
+#: includes/class-settings.php:206
+msgid "Username"
+msgstr "用户名"
+
+#: includes/class-settings.php:302
+msgid "Role"
+msgstr "角色"
+
+#: includes/class-settings.php:304
+msgid "Select a role"
+msgstr "选择角色"
+
+#: includes/class-settings.php:361
+msgid "Discard changes"
+msgstr "放弃更改"
+
+#: includes/class-settings.php:542
+msgid "Unblock MCP access"
+msgstr "解除对 MCP 访问的限制"
+
+#: includes/class-settings.php:542
+msgid "Block MCP access"
+msgstr "禁止访问 MCP"
+
+#: includes/class-settings.php:639
+msgid "Revoke connection"
+msgstr "撤销连接授权"

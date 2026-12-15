@@ -1,0 +1,174 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ITC Abilities MCP 1.1.0\n"
+"PO-Revision-Date: 2026-12-15 00:00+0000\n"
+"Last-Translator: ITC localization (AI-assisted, Codex)\n"
+"Language-Team: fr_FR\n"
+"Language: fr_FR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n > 1;\n"
+"X-Generator: ITC reviewed translations\n"
+
+#: includes/class-ability-picker.php:74
+msgid "Details"
+msgstr "Détails"
+
+#: includes/class-activity.php:146
+msgid "MCP access ended on account deletion"
+msgstr "L’accès MCP a pris fin lors de la suppression du compte."
+
+#. translators: %s: WordPress user display name.
+#: includes/class-activity.php:248
+msgid "Account: %s"
+msgstr "Compte : %s"
+
+#: includes/class-admin.php:67
+msgid "Overview"
+msgstr "Vue d’ensemble"
+
+#: includes/class-admin.php:68 includes/class-admin.php:365
+#: includes/class-settings.php:218
+msgid "Connections"
+msgstr "Connexions"
+
+#: includes/class-admin.php:69 includes/class-admin.php:322
+msgid "Roles"
+msgstr "Rôles"
+
+#: includes/class-admin.php:70 includes/class-admin.php:447
+msgid "Activity"
+msgstr "Activité"
+
+#: includes/class-admin.php:169
+msgid "Saved."
+msgstr "Enregistré."
+
+#: includes/class-admin.php:190 includes/class-personal-access.php:83
+msgid "Connection"
+msgstr "Connexion"
+
+#: includes/class-admin.php:215 includes/class-admin.php:529
+msgid "Save"
+msgstr "Enregistrer"
+
+#: includes/class-admin.php:384
+msgid "Access"
+msgstr "Accès"
+
+#: includes/class-admin.php:392 includes/class-admin.php:400
+msgid "End connection"
+msgstr "Mettre fin à la connexion"
+
+#: includes/class-admin.php:414 includes/class-admin.php:421
+msgid "End all connections"
+msgstr "Mettre fin à toutes les connexions"
+
+#: includes/class-admin.php:439
+msgid "Done"
+msgstr "Terminé"
+
+#: includes/class-admin.php:441
+msgid "Not allowed"
+msgstr "Non autorisé"
+
+#: includes/class-admin.php:483
+msgid "Action"
+msgstr "Action"
+
+#: includes/class-admin.php:580 includes/class-personal-access.php:137
+#: includes/class-role-template.php:133 includes/class-settings.php:652
+msgid "Access denied."
+msgstr "Accès refusé."
+
+#: includes/class-assistant-guide.php:22
+msgid "Copy"
+msgstr "Copier"
+
+#. translators: %s: assistant name.
+#: includes/class-assistant-guide.php:23
+#: includes/class-assistant-guide.php:122
+msgid "Copied."
+msgstr "Copié."
+
+#: includes/class-assistant-guide.php:40
+msgid "Connect your assistant"
+msgstr "Connecter votre assistant"
+
+#: includes/class-draft-abilities.php:55
+msgid "Create a draft post"
+msgstr "Créer un brouillon d’article"
+
+#: includes/class-draft-abilities.php:56
+msgid "Create a draft page"
+msgstr "Créer un brouillon de page"
+
+#: includes/class-draft-abilities.php:102
+msgid "Edit a draft post"
+msgstr "Modifier un brouillon d’article"
+
+#: includes/class-draft-abilities.php:103
+msgid "Edit a draft page"
+msgstr "Modifier un brouillon de page"
+
+#: includes/class-draft-abilities.php:111
+msgid "Edit a published post"
+msgstr "Modifier un article publié"
+
+#: includes/class-draft-abilities.php:112
+msgid "Edit a published page"
+msgstr "Modifier une page publiée"
+
+#: includes/class-draft-abilities.php:120
+msgid "Publish a post"
+msgstr "Publier un article"
+
+#: includes/class-draft-abilities.php:121
+msgid "Publish a page"
+msgstr "Publier une page"
+
+#: includes/class-editorial-activity.php:119
+msgid "Open post"
+msgstr "Ouvrir l’article"
+
+#: includes/class-editorial-activity.php:120
+msgid "Open page"
+msgstr "Ouvrir la page"
+
+#: includes/class-levels.php:46
+msgid "Edit"
+msgstr "Modifier"
+
+#: includes/class-personal-access.php:61
+msgid "AI assistants"
+msgstr "Assistants IA"
+
+#: includes/class-settings.php:206
+msgid "Username"
+msgstr "Identifiant"
+
+#: includes/class-settings.php:302
+msgid "Role"
+msgstr "Rôle"
+
+#: includes/class-settings.php:304
+msgid "Select a role"
+msgstr "Sélectionner un rôle"
+
+#: includes/class-settings.php:361
+msgid "Discard changes"
+msgstr "Abandonner les modifications"
+
+#: includes/class-settings.php:542
+msgid "Unblock MCP access"
+msgstr "Débloquer l’accès MCP"
+
+#: includes/class-settings.php:542
+msgid "Block MCP access"
+msgstr "Bloquer l’accès MCP"
+
+#: includes/class-settings.php:639
+msgid "Revoke connection"
+msgstr "Révoquer la connexion"
