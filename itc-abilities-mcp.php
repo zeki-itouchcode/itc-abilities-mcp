@@ -12,6 +12,7 @@
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  * License: GPL-3.0-or-later
  * Text Domain: itc-abilities-mcp
+ * Domain Path: /languages
  *
  * @package ITC_Abilities_MCP
  */
