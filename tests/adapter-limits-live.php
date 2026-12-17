@@ -26,6 +26,11 @@ AdapterScreen::render();
 $_GET['role']='editor'; Settings::render_role_access();
 $html = ob_get_clean();
 $assert( str_contains( $html, $first ) && str_contains( $html, 'name="_wpnonce"' ), 'Settings inventory and nonce' );
+$assert( str_contains( $html, rest_url( 'mcp/' . AdapterLimits::SERVER ) ), 'Role panel uses the registered site endpoint' );
+$assert( ! str_contains( $html, '<code>' . rest_url( 'mcp' ) . '</code>' ), 'REST namespace is not a connection' );
+if ( $wc && isset( rest_get_server()->get_routes()['/woocommerce/mcp'] ) ) {
+	$assert( str_contains( $html, rest_url( 'woocommerce/mcp' ) ) && str_contains( $html, 'ITC does not control them' ), 'Other routes clearly separated' );
+}
 $subscriber = get_role( 'subscriber' );
 $admin = wp_get_current_user();
 $tool = wp_get_ability( $first );

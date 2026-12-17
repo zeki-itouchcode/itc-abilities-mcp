@@ -39,19 +39,30 @@ final class AbilityPicker {
 			$count_format = __( '%1$s of %2$s selected', 'itc-abilities-mcp' );
 			/* translators: 1: saved abilities, 2: available abilities in this group. */
 			$saved_format = __( '%1$s of %2$s saved', 'itc-abilities-mcp' );
+			$count        = count( array_intersect_key( $abilities, $selection ) );
+			if ( $external ) {
+				/* translators: 1: blocked tools, 2: all tools in this group. */
+				$count_format = __( '%1$s of %2$s blocked', 'itc-abilities-mcp' );
+				$saved_format = $count_format;
+				$count        = count( $abilities ) - $count;
+			}
 			?>
-			<details class="itcabmc-card itcabmc-ability-group" id="<?php echo esc_attr( $scope . '/' . $key ); ?>" data-group="<?php echo esc_attr( $key ); ?>">
+			<details class="itcabmc-card itcabmc-ability-group" id="<?php echo esc_attr( $scope . '/' . $key ); ?>" data-group="<?php echo esc_attr( $key ); ?>" data-count-mode="<?php echo $external ? 'blocked' : 'selected'; ?>">
 				<summary>
-					<strong><?php echo esc_html( $group['label'] ); ?></strong>
+					<span class="itcabmc-provider-name"><strong><?php echo esc_html( $group['label'] ); ?></strong>
+						<?php if ( null !== $adapter ) : ?>
+							<span class="itcabmc-route"><?php echo $external ? esc_html__( 'MCP Adapter', 'itc-abilities-mcp' ) : esc_html__( 'ITC sign-in', 'itc-abilities-mcp' ); ?></span>
+						<?php endif; ?>
+					</span>
 					<?php if ( $read_only && ! $external ) : ?>
 						<span class="description itcabmc-group-count"><?php echo esc_html( Settings::ability_count( count( $abilities ) ) ); ?></span>
 					<?php else : ?>
-						<span class="description itcabmc-group-count" data-count-format="<?php echo esc_attr( $count_format ); ?>"><?php echo esc_html( sprintf( $saved_format, number_format_i18n( count( array_intersect_key( $abilities, $selection ) ) ), number_format_i18n( count( $abilities ) ) ) ); ?></span>
+						<span class="description itcabmc-group-count" data-count-format="<?php echo esc_attr( $count_format ); ?>"><?php echo esc_html( sprintf( $saved_format, number_format_i18n( $count ), number_format_i18n( count( $abilities ) ) ) ); ?></span>
 					<?php endif; ?>
 					<span class="itcabmc-toggle" aria-hidden="true"></span>
 				</summary>
 				<?php if ( $external ) : ?>
-					<p class="description"><?php esc_html_e( 'On the MCP Adapter default server, a checked tool still needs permission from the plugin. An unchecked tool is blocked. These choices do not add tools to ITC sign-in.', 'itc-abilities-mcp' ); ?></p>
+					<p class="description itcabmc-group-help"><?php esc_html_e( 'Uncheck a tool to block it on the default server. Checked tools still require the plugin’s permission.', 'itc-abilities-mcp' ); ?></p>
 				<?php endif; ?>
 				<?php if ( 'itcabmc-content' === $key ) : ?>
 					<p class="description"><?php esc_html_e( 'Choose which actions to allow. Saving access does not edit or publish content.', 'itc-abilities-mcp' ); ?></p>
@@ -69,10 +80,13 @@ final class AbilityPicker {
 					<?php $effect = $ability->get_meta()['itcabmc_access_effect'] ?? ''; ?>
 					<div class="itcabmc-ability-row">
 						<?php if ( $external ) : ?>
-							<label><input type="checkbox" name="adapter_pass[]" value="<?php echo esc_attr( $name ); ?>" <?php checked( isset( $selection[ $name ] ) ); ?> <?php disabled( $read_only || isset( $adapter['locked'][ $name ] ) ); ?>> <?php echo esc_html( $ability->get_label() ); ?></label>
-							<?php if ( isset( $adapter['locked'][ $name ] ) ) : ?>
-								<span class="description"><?php echo esc_html( $adapter['locked'][ $name ] ); ?></span>
-							<?php endif; ?>
+							<label><input type="checkbox" name="adapter_pass[]" value="<?php echo esc_attr( $name ); ?>" aria-describedby="<?php echo esc_attr( $scope . '/' . $name . '-impact' ); ?>" <?php checked( isset( $selection[ $name ] ) ); ?> <?php disabled( $read_only || isset( $adapter['locked'][ $name ] ) ); ?>> <?php echo esc_html( $ability->get_label() ); ?></label>
+							<span class="itcabmc-impact" id="<?php echo esc_attr( $scope . '/' . $name . '-impact' ); ?>">
+								<?php self::impact( $ability ); ?>
+								<?php if ( isset( $adapter['locked'][ $name ] ) ) : ?>
+									<strong><?php echo esc_html( $adapter['locked'][ $name ] ); ?></strong>
+								<?php endif; ?>
+							</span>
 						<?php elseif ( $read_only ) : ?>
 							<span class="itcabmc-ability-name"><?php echo esc_html( $ability->get_label() ); ?></span>
 						<?php else : ?>
@@ -87,7 +101,11 @@ final class AbilityPicker {
 							<?php if ( '' !== trim( $ability->get_description() ) ) : ?>
 								<p class="description"><?php echo esc_html( $ability->get_description() ); ?></p>
 							<?php endif; ?>
-							<p class="description"><?php echo esc_html( self::effect( $ability ) ); ?> · <code><?php echo esc_html( $name ); ?></code></p>
+							<p class="description">
+							<?php
+							if ( ! $external ) :
+								?>
+								<?php echo esc_html( self::effect( $ability ) ); ?> · <?php endif; ?><code><?php echo esc_html( $name ); ?></code></p>
 							<?php if ( $subject ) : ?>
 								<?php $hint = PermissionHint::describe( $ability, $subject ); ?>
 								<?php if ( $hint['message'] ) : ?>
@@ -117,11 +135,24 @@ final class AbilityPicker {
 	}
 
 	/**
+	 * Show the effect supplied by the tool alongside its control.
+	 *
+	 * @param WP_Ability $ability Registered ability.
+	 */
+	public static function impact( WP_Ability $ability ): void {
+		$annotation = $ability->get_meta()['annotations'] ?? array();
+		$warning    = true === ( $annotation['destructive'] ?? null );
+		?>
+		<span class="itcabmc-effect<?php echo $warning ? ' is-destructive' : ''; ?>"><?php echo esc_html( self::effect( $ability ) ); ?></span>
+		<?php
+	}
+
+	/**
 	 * Describe the ability's effect using its annotations.
 	 *
 	 * @param WP_Ability $ability Ability being evaluated.
 	 */
-	public static function effect( WP_Ability $ability ): string {
+	private static function effect( WP_Ability $ability ): string {
 		$annotations = $ability->get_meta()['annotations'] ?? array();
 		if ( true === ( $annotations['destructive'] ?? null ) ) {
 			return __( 'Destructive', 'itc-abilities-mcp' );

@@ -320,6 +320,7 @@ final class Settings {
 					<input type="hidden" name="baseline" value="<?php echo esc_attr( self::role_baseline( $role ) ); ?>">
 					<h3><?php echo esc_html( translate_user_role( $roles[ $role ] ) ); ?></h3>
 					<p><?php esc_html_e( 'Choose the abilities this role can use on this site. WordPress also checks each person’s permissions.', 'itc-abilities-mcp' ); ?></p>
+					<?php AssistantGuide::role_endpoints( $role, $allowed ); ?>
 					<?php RoleTemplate::render( $role ); ?>
 					<?php AbilityPicker::render( 'role-abilities', $allowed, null, false, self::adapter_state( $role ), get_role( $role ) ); ?>
 					<?php if ( self::large_role( $role ) ) : ?>

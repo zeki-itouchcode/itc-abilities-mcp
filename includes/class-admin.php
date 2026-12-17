@@ -232,7 +232,7 @@ final class Admin {
 						<h2><?php esc_html_e( 'Abilities on this site', 'itc-abilities-mcp' ); ?></h2>
 						<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Choose per role', 'itc-abilities-mcp' ); ?></a>
 					</header>
-					<p class="description"><?php esc_html_e( 'ITC sign-in uses the abilities you select. For the MCP Adapter, turning a plugin on lets it check each request. It does not grant WordPress permissions.', 'itc-abilities-mcp' ); ?></p>
+					<p class="description"><?php esc_html_e( 'ITC sign-in lets you choose abilities. MCP Adapter controls only block tools that plugins already provide. Neither changes WordPress permissions.', 'itc-abilities-mcp' ); ?></p>
 					<?php $groups = Levels::display_groups(); ?>
 					<?php if ( ! $groups ) : ?>
 						<p><?php esc_html_e( 'No plugin on this site offers abilities to assistants yet.', 'itc-abilities-mcp' ); ?></p>
@@ -250,7 +250,7 @@ final class Admin {
 							?>
 							<li class="itcabmc-group">
 								<div>
-									<strong><?php echo esc_html( $group['label'] ); ?></strong>
+									<strong><?php echo esc_html( $group['label'] ); ?></strong> <span class="itcabmc-route"><?php esc_html_e( 'ITC sign-in', 'itc-abilities-mcp' ); ?></span>
 									<?php if ( $fresh ) : ?>
 										<span class="itcabmc-badge is-new"><?php echo esc_html( sprintf( /* translators: %s: number of new abilities. */ _n( '%s new', '%s new', count( $fresh ), 'itc-abilities-mcp' ), number_format_i18n( count( $fresh ) ) ) ); ?></span>
 									<?php endif; ?>
@@ -299,27 +299,16 @@ final class Admin {
 		$off      = in_array( $provider, AdapterLimits::providers(), true );
 		$intent   = $off ? 'restore' : 'block';
 		?>
-		<li class="itcabmc-group">
+		<li class="itcabmc-group itcabmc-provider">
 			<div>
-				<strong><?php echo esc_html( $group['label'] ); ?></strong>
-				<br><span class="description"><?php echo esc_html( Settings::ability_count( count( $group['abilities'] ) ) ); ?> · <?php esc_html_e( 'MCP Adapter', 'itc-abilities-mcp' ); ?></span>
-				<br><span class="description"><?php echo $off ? esc_html__( 'Off for everyone', 'itc-abilities-mcp' ) : esc_html__( 'On · Plugin permissions and saved restrictions still apply', 'itc-abilities-mcp' ); ?></span>
-				<?php if ( ! $off && AdapterLimits::active() ) : ?>
-					<br><?php esc_html_e( 'Strict limits still block unreviewed tools.', 'itc-abilities-mcp' ); ?>
-				<?php endif; ?>
-				<details class="itcabmc-provider-info">
-					<summary><?php esc_html_e( 'What can these tools do?', 'itc-abilities-mcp' ); ?></summary>
-					<p class="description"><?php esc_html_e( 'This switch only controls the MCP Adapter default server. Turning it off blocks this plugin’s tools for everyone there. Turning it back on keeps your role and user restrictions. The plugin supplies the descriptions and risk labels below.', 'itc-abilities-mcp' ); ?></p>
-					<ul>
-						<?php foreach ( $group['abilities'] as $ability ) : ?>
-							<li><strong><?php echo esc_html( $ability->get_label() ); ?></strong> · <?php echo esc_html( AbilityPicker::effect( $ability ) ); ?>
-								<?php if ( '' !== trim( $ability->get_description() ) ) : ?>
-									<br><span class="description"><?php echo esc_html( $ability->get_description() ); ?></span>
-								<?php endif; ?>
-							</li>
-						<?php endforeach; ?>
-					</ul>
-				</details>
+				<strong><?php echo esc_html( $group['label'] ); ?></strong> <span class="itcabmc-route"><?php esc_html_e( 'MCP Adapter', 'itc-abilities-mcp' ); ?></span>
+				<p class="description">
+					<strong><?php echo $off ? esc_html__( 'Off for everyone', 'itc-abilities-mcp' ) : esc_html__( 'On', 'itc-abilities-mcp' ); ?></strong>
+					· <?php echo esc_html( Settings::ability_count( count( $group['abilities'] ) ) ); ?>
+					<?php if ( ! $off ) : ?>
+						· <?php echo AdapterLimits::active() ? esc_html__( 'Strict limits apply', 'itc-abilities-mcp' ) : esc_html__( 'Plugin permissions still apply', 'itc-abilities-mcp' ); ?>
+					<?php endif; ?>
+				</p>
 			</div>
 			<form class="itcabmc-actions" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="itcabmc_provider">
@@ -329,6 +318,19 @@ final class Admin {
 				<?php submit_button( $off ? __( 'Turn on', 'itc-abilities-mcp' ) : __( 'Turn off', 'itc-abilities-mcp' ), 'secondary', '', false ); ?>
 				<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Roles', 'itc-abilities-mcp' ); ?></a>
 			</form>
+			<details class="itcabmc-provider-info">
+					<summary><?php esc_html_e( 'What can these tools do?', 'itc-abilities-mcp' ); ?></summary>
+					<p class="description"><?php esc_html_e( 'Turning this off blocks all these tools on the default server. Turning it back on keeps role and user restrictions. Descriptions and effects come from the plugin.', 'itc-abilities-mcp' ); ?></p>
+					<ul>
+						<?php foreach ( $group['abilities'] as $ability ) : ?>
+							<li><strong><?php echo esc_html( $ability->get_label() ); ?></strong> <?php AbilityPicker::impact( $ability ); ?>
+								<?php if ( '' !== trim( $ability->get_description() ) ) : ?>
+									<br><span class="description"><?php echo esc_html( $ability->get_description() ); ?></span>
+								<?php endif; ?>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+				</details>
 		</li>
 		<?php
 	}
