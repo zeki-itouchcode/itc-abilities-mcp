@@ -47,7 +47,7 @@ final class Admin {
 	 */
 	public static function current_page(): string {
 		$page = is_admin() ? sanitize_key( Request::query( 'page' ) ) : '';
-		return in_array( $page, array( self::OVERVIEW, self::CONNECTIONS, self::ROLES, self::ACTIVITY ), true ) ? $page : '';
+		return in_array( $page, array( self::OVERVIEW, self::CONNECTIONS, self::ROLES, AdapterScreen::PAGE, self::ACTIVITY ), true ) ? $page : '';
 	}
 
 	/**
@@ -67,6 +67,7 @@ final class Admin {
 		add_submenu_page( self::OVERVIEW, __( 'ITC MCP: AI assistants', 'itc-abilities-mcp' ), __( 'Overview', 'itc-abilities-mcp' ), 'manage_options', self::OVERVIEW, array( self::class, 'render_overview' ) );
 		add_submenu_page( self::OVERVIEW, __( 'Connections', 'itc-abilities-mcp' ), __( 'Connections', 'itc-abilities-mcp' ), 'manage_options', self::CONNECTIONS, array( self::class, 'render_connections' ) );
 		add_submenu_page( self::OVERVIEW, __( 'Roles', 'itc-abilities-mcp' ), __( 'Roles', 'itc-abilities-mcp' ), 'manage_options', self::ROLES, array( self::class, 'render_roles' ) );
+		add_submenu_page( self::OVERVIEW, __( 'Default server limits', 'itc-abilities-mcp' ), __( 'Default server limits', 'itc-abilities-mcp' ), 'manage_options', AdapterScreen::PAGE, array( AdapterScreen::class, 'render' ) );
 		add_submenu_page( self::OVERVIEW, __( 'Activity', 'itc-abilities-mcp' ), __( 'Activity', 'itc-abilities-mcp' ), 'manage_options', self::ACTIVITY, array( self::class, 'render_activity' ) );
 	}
 

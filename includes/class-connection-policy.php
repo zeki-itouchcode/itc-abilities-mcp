@@ -276,7 +276,7 @@ final class ConnectionPolicy {
 	 *
 	 * @param mixed $result Result returned by the tool.
 	 */
-	private static function preview( mixed $result ): bool {
+	public static function preview( mixed $result ): bool {
 		$data = is_array( $result ) && is_array( $result['data'] ?? null ) ? $result['data'] : $result;
 		return is_array( $data ) && true === ( $data['preview'] ?? null );
 	}
@@ -286,7 +286,7 @@ final class ConnectionPolicy {
 	 *
 	 * @param mixed $result Result returned by the tool.
 	 */
-	private static function failed( mixed $result ): bool {
+	public static function failed( mixed $result ): bool {
 		return is_wp_error( $result ) || ( is_array( $result ) && ( ! empty( $result['isError'] ) || false === ( $result['success'] ?? null ) ) );
 	}
 
