@@ -86,6 +86,30 @@ final class Levels {
 	}
 
 	/**
+	 * Display-only inventory. Never use these groups to grant ITC access.
+	 */
+	public static function display_groups(): array {
+		$groups = self::groups();
+		$extra  = array();
+		foreach ( AdapterLimits::inventory( false, true ) as $name => $label ) {
+			$provider = explode( '/', $name, 2 )[0];
+			if ( isset( $groups[ $provider ]['abilities'][ $name ] ) ) {
+				continue;
+			}
+			$ability                             = wp_get_ability( $name );
+			$pending                             = ! AdapterLimits::exposed( $ability );
+			$key                                 = ( $pending ? 'pending-' : 'adapter-' ) . $provider;
+			$extra[ $key ]['pending']            = $pending;
+			$extra[ $key ]['label']            ??= self::group_label( $provider, $ability );
+			$extra[ $key ]['adapter']            = $provider;
+			$extra[ $key ]['abilities'][ $name ] = $ability;
+		}
+		uasort( $extra, static fn( $a, $b ) => count( $b['abilities'] ) <=> count( $a['abilities'] ) );
+		$first = array_intersect_key( $groups, array( 'itcabmc-content' => true ) );
+		return $first + $extra + $groups;
+	}
+
+	/**
 	 * Resolve a display name for an ability provider.
 	 *
 	 * @param string     $provider Provider.

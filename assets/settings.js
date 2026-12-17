@@ -1,23 +1,26 @@
-for ( const panel of document.querySelectorAll( '[data-mcp-copy]' ) ) {
-	const button = panel.querySelector( 'button' );
-	const source = panel.querySelector( 'input, code' );
-	const status = panel.querySelector( '[role=status]' );
-	button.hidden = false;
-	button.addEventListener( 'click', async () => {
-		try {
-			await navigator.clipboard.writeText( source.value ?? source.textContent );
-			status.textContent = status.dataset.copied;
-		} catch {
-			if ( source instanceof HTMLInputElement ) {
-				source.focus();
-				source.select();
-			} else {
-				window.getSelection()?.selectAllChildren( source );
+function bindCopyControls( root ) {
+	for ( const panel of root.querySelectorAll( '[data-mcp-copy]' ) ) {
+		const button = panel.querySelector( 'button' );
+		const source = panel.querySelector( 'input, code' );
+		const status = panel.querySelector( '[role=status]' );
+		button.hidden = false;
+		button.addEventListener( 'click', async () => {
+			try {
+				await navigator.clipboard.writeText( source.value ?? source.textContent );
+				status.textContent = status.dataset.copied;
+			} catch {
+				if ( source instanceof HTMLInputElement ) {
+					source.focus();
+					source.select();
+				} else {
+					window.getSelection()?.selectAllChildren( source );
+				}
+				status.textContent = status.dataset.failed;
 			}
-			status.textContent = status.dataset.failed;
-		}
-	} );
+		} );
+	}
 }
+bindCopyControls( document );
 
 document.addEventListener( 'submit', async ( event ) => {
 	const form = event.target;
@@ -72,6 +75,7 @@ function replaceAccessPanel( current, updated ) {
 	const expanded = new Set( Array.from( current.querySelectorAll( 'details[id][open]' ), details => details.id ) );
 	for ( const details of updated.querySelectorAll( 'details[id]' ) ) details.open = expanded.has( details.id );
 	current.replaceWith( updated );
+	bindCopyControls( updated );
 	updateGroupCounts( updated );
 }
 
@@ -120,7 +124,7 @@ function accessChangesPending( form ) {
 	const source = form.querySelector( 'input[type=radio]:checked' );
 	if ( source && ! source.defaultChecked ) return true;
 	if ( source && [ 'inherit', 'user-policy' ].includes( source.value ) ) return false;
-	return Array.from( form.querySelectorAll( '[name="abilities[]"]' ) ).some( input => input.checked !== input.defaultChecked );
+	return Array.from( form.querySelectorAll( '[name="abilities[]"], [name="adapter_pass[]"]' ) ).some( input => input.checked !== input.defaultChecked );
 }
 
 function showAccessChanges( form ) {
@@ -144,15 +148,16 @@ function updateGroupCounts( root ) {
 	const lang = document.documentElement.lang || undefined;
 	for ( const counter of root.querySelectorAll( '[data-count-format]' ) ) {
 		const group = counter.closest( '[data-group]' );
-		const selected = group.querySelectorAll( 'input:checked' ).length;
-		const total = group.querySelectorAll( 'input' ).length;
-		counter.textContent = counter.dataset.countFormat.replace( '%1$s', selected.toLocaleString( lang ) ).replace( '%2$s', total.toLocaleString( lang ) );
+		const selected = group.querySelectorAll( '.itcabmc-ability-row > label > input:checked' ).length;
+		const total = group.querySelectorAll( '.itcabmc-ability-row > label > input' ).length;
+		const count = group.dataset.countMode === 'blocked' ? total - selected : selected;
+		counter.textContent = counter.dataset.countFormat.replace( '%1$s', count.toLocaleString( lang ) ).replace( '%2$s', total.toLocaleString( lang ) );
 	}
 }
 updateGroupCounts( document );
 
 document.addEventListener( 'change', event => {
-	if ( event.target.matches( '[data-access-editor] input[type=radio], [data-access-editor] [name="abilities[]"]' ) ) showAccessChanges( event.target.form );
+	if ( event.target.matches( '[data-access-editor] [name="adapter_pass[]"], [data-access-editor] input[type=radio], [data-access-editor] [name="abilities[]"]' ) ) showAccessChanges( event.target.form );
 } );
 
 document.addEventListener( 'click', event => {

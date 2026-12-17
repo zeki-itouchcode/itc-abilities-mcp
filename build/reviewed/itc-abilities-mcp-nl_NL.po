@@ -222,11 +222,6 @@ msgstr "Beschikbare acties op deze site"
 msgid "Choose per role"
 msgstr "Per rol kiezen"
 
-#: includes/class-admin.php:233
-msgid "Plugins add abilities. New ones stay off until you turn them on."
-msgstr ""
-"Plugins voegen acties toe. Nieuwe acties staan uit totdat je ze inschakelt."
-
 #: includes/class-admin.php:236
 msgid "No plugin on this site offers abilities to assistants yet."
 msgstr ""
@@ -1356,10 +1351,6 @@ msgid "%s ability from this user’s roles."
 msgid_plural "%s abilities from this user’s roles."
 msgstr[0] "%s actie via de rollen van deze gebruiker."
 msgstr[1] "%s acties via de rollen van deze gebruiker."
-
-#: includes/class-settings.php:276
-msgid "This user’s roles currently grant no abilities."
-msgstr "De rollen van deze gebruiker geven momenteel geen toegang tot acties."
 
 #: includes/class-settings.php:280
 msgid ""

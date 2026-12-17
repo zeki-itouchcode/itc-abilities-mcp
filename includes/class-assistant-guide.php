@@ -12,6 +12,80 @@ namespace ItouchCode\AbilitiesMcp;
 /** In-admin instructions use the current site's URL and the client IDs accepted by its OAuth server. */
 final class AssistantGuide {
 	/**
+	 * Show saved policy scope without running provider callbacks or testing credentials.
+	 *
+	 * @param string $role    Selected role.
+	 * @param array  $allowed Saved ITC role grants.
+	 */
+	public static function role_endpoints( string $role, array $allowed ): void {
+		$routes = array();
+		foreach ( rest_get_server()->get_routes() as $path => $handlers ) {
+			if ( ! preg_match( '~^/(?:mcp/[a-z0-9._/-]+|[a-z0-9._/-]+/mcp)/?$~iD', $path ) || str_contains( $path, '..' ) || str_contains( $path, '//' ) ) {
+				continue;
+			}
+			foreach ( $handlers as $handler ) {
+				if ( ! empty( $handler['methods']['POST'] ) ) {
+					$routes[ untrailingslashit( $path ) ] = rest_url( ltrim( $path, '/' ) );
+					break;
+				}
+			}
+		}
+		$itc     = '/mcp/' . ConnectionPolicy::SERVER;
+		$adapter = '/mcp/' . AdapterLimits::SERVER;
+		$enabled = get_option( ConnectionPolicy::ENABLED ) && ! NetworkSettings::paused() && Readiness::ready();
+		$tools   = array_keys( AdapterLimits::inventory( false ) );
+		if ( AdapterLimits::active() ) {
+			$tools = array_intersect( array_keys( AdapterLimits::tools() ), AdapterLimits::role( $role ) );
+		}
+		$tools = array_diff( $tools, AdapterLimits::disabled_tools(), AdapterLimits::role_blocks( $role ) );
+		?>
+		<details class="itcabmc-endpoints" id="itcabmc-role-endpoints">
+			<summary><?php esc_html_e( 'MCP endpoints for this role', 'itc-abilities-mcp' ); ?></summary>
+			<p class="description"><?php esc_html_e( 'These addresses are shared across roles. Counts reflect saved settings only. Other roles, user restrictions and plugin permissions can change what a person can use.', 'itc-abilities-mcp' ); ?></p>
+			<h4><?php esc_html_e( 'ITC sign-in', 'itc-abilities-mcp' ); ?></h4>
+			<?php if ( ! $enabled || ! isset( $routes[ $itc ] ) ) : ?>
+				<p><?php esc_html_e( 'ITC sign-in is off or unavailable on this site.', 'itc-abilities-mcp' ); ?></p>
+			<?php else : ?>
+				<p><?php echo esc_html( sprintf( /* translators: %s: saved ability count. */ __( 'Selected for this role: %s.', 'itc-abilities-mcp' ), Settings::ability_count( count( $allowed ) ) ) ); ?></p>
+				<?php self::address( $routes[ $itc ] ); ?>
+			<?php endif; ?>
+			<h4><?php esc_html_e( 'MCP Adapter', 'itc-abilities-mcp' ); ?></h4>
+			<?php if ( ! isset( $routes[ $adapter ] ) ) : ?>
+				<p><?php esc_html_e( 'The default server is not registered.', 'itc-abilities-mcp' ); ?></p>
+			<?php elseif ( AdapterLimits::active() && ( NetworkSettings::paused() || Readiness::adapter_problem() ) ) : ?>
+				<p><?php esc_html_e( 'Strict limits currently block requests on this server.', 'itc-abilities-mcp' ); ?></p>
+			<?php else : ?>
+				<p><?php echo esc_html( sprintf( /* translators: %s: number of tools remaining before provider checks. */ __( 'After site and role restrictions: %s. Each plugin still checks access.', 'itc-abilities-mcp' ), Settings::ability_count( count( $tools ) ) ) ); ?></p>
+				<?php self::address( $routes[ $adapter ] ); ?>
+			<?php endif; ?>
+			<?php unset( $routes[ $itc ], $routes[ $adapter ] ); ?>
+			<?php if ( $routes ) : ?>
+				<h4><?php esc_html_e( 'Other plugin routes', 'itc-abilities-mcp' ); ?></h4>
+				<p><?php esc_html_e( 'These routes mention MCP. ITC does not control them or verify access. Check the plugin’s settings separately.', 'itc-abilities-mcp' ); ?></p>
+				<?php foreach ( $routes as $url ) : ?>
+					<code><?php echo esc_html( $url ); ?></code>
+				<?php endforeach; ?>
+			<?php endif; ?>
+		</details>
+		<?php
+	}
+
+	/**
+	 * Render an address for manual copy or the existing clipboard control.
+	 *
+	 * @param string $url Registered server URL.
+	 */
+	private static function address( string $url ): void {
+		?>
+		<div data-mcp-copy class="itcabmc-actions">
+			<code><?php echo esc_html( $url ); ?></code>
+			<button type="button" class="button" hidden><?php esc_html_e( 'Copy', 'itc-abilities-mcp' ); ?></button>
+			<span role="status" data-copied="<?php esc_attr_e( 'Copied.', 'itc-abilities-mcp' ); ?>" data-failed="<?php esc_attr_e( 'Copy the selected URL manually.', 'itc-abilities-mcp' ); ?>"></span>
+		</div>
+		<?php
+	}
+
+	/**
 	 * Display the available assistant connection instructions.
 	 */
 	public static function setup(): void {

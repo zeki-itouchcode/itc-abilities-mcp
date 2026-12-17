@@ -180,12 +180,14 @@ See the [publishing and recovery guide](docs/wordpress-org.md) for the automated
 
 ### Default server limits
 
-The MCP Adapter already exposes its own default server at `/wp-json/mcp/mcp-adapter-default-server`. ITC MCP → Default server limits lets administrators narrow its tool calls. This feature never creates a connection or grants extra WordPress permissions. The reviewed ITC OAuth endpoint has its own policy.
+The MCP Adapter already exposes its own default server at `/wp-json/mcp/mcp-adapter-default-server`. ITC MCP → Overview → Advanced lets administrators narrow its tool calls. This feature never creates a connection or grants extra WordPress permissions. The reviewed ITC OAuth endpoint has its own policy.
+
+In ITC MCP → Overview, turn off a provider to block its default server tools for everyone. Turning it back on restores the previous restrictions. In Roles or Users → MCP access, uncheck individual tools and save. Checked tools still require the provider’s permission. A site or role block always wins. New tools follow Adapter rules unless their provider is off or strict limits apply. These controls never add tools to ITC sign-in.
 
 1. With limits off, save the desired selection for each role first. Only reviewed actions with verified implementations and explicit MCP public access can be selected.
 2. Select **Apply limits to all roles on this site** and save. This affects existing clients too. Unselected tools and new names start blocked, including for administrators. Users with several roles get their combined selections.
 3. Under Users → MCP access, review personal limits. Saving a selection restricts that person to the intersection with their roles. An empty selection denies all tools. Remove the personal selection to follow roles again.
-4. To roll back, first review what the Adapter would expose. Expand **Remove site restrictions**, confirm and save. Deactivating ITC also ends this protection.
+4. To roll back, first review what the Adapter would expose. Expand **Remove role restrictions**, confirm and save. Individual tool blocks remain until removed. Deactivating ITC ends both protections.
 
 For example, select draft page creation and editing. Leave publishing unchecked. WooCommerce product and order actions are outside the reviewed list. A saved name cannot grant access to an unreviewed implementation.
 

@@ -261,7 +261,7 @@ final class Settings {
 				data-connection-draft="<?php esc_attr_e( 'Save or discard the pending connection changes below before saving user access.', 'itc-abilities-mcp' ); ?>">
 				<input type="hidden" name="action" value="itcabmc_user_policy">
 				<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user->ID ); ?>">
-				<input type="hidden" name="baseline" value="<?php echo esc_attr( self::access_baseline( $user->ID, $inherited, $override, $legacy ) ); ?>">
+				<input type="hidden" name="baseline" value="<?php echo esc_attr( self::access_baseline( $user->ID, $inherited, $override, $legacy, self::adapter_state( $user ) ) ); ?>">
 				<?php self::user_form_nonce( 'itcabmc_user_policy_' . $user->ID ); ?>
 				<?php if ( null !== $legacy ) : ?>
 					<p class="notice notice-warning inline"><?php esc_html_e( 'This override was saved before site memberships were tracked. Review its selections and save user access to restore it.', 'itc-abilities-mcp' ); ?></p>
@@ -274,14 +274,14 @@ final class Settings {
 				<div class="itcabmc-effective">
 					<?php if ( $inherited ) : ?>
 						<p class="description"><?php printf( /* translators: %s: number of abilities. */ esc_html( _n( '%s ability from this user’s roles.', '%s abilities from this user’s roles.', count( $inherited ), 'itc-abilities-mcp' ) ), esc_html( number_format_i18n( count( $inherited ) ) ) ); ?></p>
-						<?php AbilityPicker::render( 'user-roles', array(), $inherited, true ); ?>
 					<?php else : ?>
-						<p class="description"><?php esc_html_e( 'This user’s roles currently grant no abilities.', 'itc-abilities-mcp' ); ?></p>
+						<p class="description"><?php esc_html_e( 'This user’s roles currently grant no ITC sign-in abilities.', 'itc-abilities-mcp' ); ?></p>
 					<?php endif; ?>
+					<?php AbilityPicker::render( 'user-roles', array(), $inherited, true, self::adapter_state( $user, true ), $user ); ?>
 				</div>
 				<div class="itcabmc-custom-picks">
 					<p class="description"><?php esc_html_e( 'These selections replace role defaults for this person. Leave all abilities unchecked to grant none.', 'itc-abilities-mcp' ); ?></p>
-					<?php AbilityPicker::render( 'user-override', $legacy ?? $override ?? $inherited ); ?>
+					<?php AbilityPicker::render( 'user-override', $legacy ?? $override ?? $inherited, null, false, self::adapter_state( $user ), $user ); ?>
 				</div>
 				<?php self::access_actions( __( 'Save user access', 'itc-abilities-mcp' ), __( 'User access saved.', 'itc-abilities-mcp' ) ); ?>
 				<p hidden data-connection-review><a href="#itcabmc-connections"><?php esc_html_e( 'Review connection changes', 'itc-abilities-mcp' ); ?></a></p>
@@ -320,8 +320,9 @@ final class Settings {
 					<input type="hidden" name="baseline" value="<?php echo esc_attr( self::role_baseline( $role ) ); ?>">
 					<h3><?php echo esc_html( translate_user_role( $roles[ $role ] ) ); ?></h3>
 					<p><?php esc_html_e( 'Choose the abilities this role can use on this site. WordPress also checks each person’s permissions.', 'itc-abilities-mcp' ); ?></p>
+					<?php AssistantGuide::role_endpoints( $role, $allowed ); ?>
 					<?php RoleTemplate::render( $role ); ?>
-					<?php AbilityPicker::render( 'role-abilities', $allowed ); ?>
+					<?php AbilityPicker::render( 'role-abilities', $allowed, null, false, self::adapter_state( $role ), get_role( $role ) ); ?>
 					<?php if ( self::large_role( $role ) ) : ?>
 						<p><label><input type="checkbox" name="confirm_large" value="1"> <?php esc_html_e( 'Confirm new access for this large role.', 'itc-abilities-mcp' ); ?></label></p>
 					<?php endif; ?>
@@ -390,7 +391,8 @@ final class Settings {
 		if ( ! $user || ! in_array( $policy, array( 'inherit', 'override' ), true ) ) {
 			wp_die( esc_html__( 'Choose a valid user policy.', 'itc-abilities-mcp' ), '', array( 'response' => 400 ) );
 		}
-		self::check_access_baseline( self::access_baseline( $user_id, AbilityAccess::role_defaults( $user->roles ), AbilityAccess::user_override( $user_id ), AbilityAccess::legacy_override( $user_id ) ) );
+		self::check_access_baseline( self::access_baseline( $user_id, AbilityAccess::role_defaults( $user->roles ), AbilityAccess::user_override( $user_id ), AbilityAccess::legacy_override( $user_id ), self::adapter_state( $user ) ) );
+		self::save_blocks( $user, 'inherit' === $policy );
 		if ( 'inherit' === $policy ) {
 			delete_user_meta( $user_id, AbilityAccess::override_key() );
 		} elseif ( ! AbilityAccess::save_user_override( $user_id, self::submitted_abilities() ) ) {
@@ -414,7 +416,7 @@ final class Settings {
 	 * @param string $role WordPress role key.
 	 */
 	private static function role_baseline( string $role ): string {
-		return hash( 'sha256', wp_json_encode( RoleTemplate::document( $role ) ) );
+		return hash( 'sha256', wp_json_encode( array( RoleTemplate::document( $role ), self::adapter_state( $role ) ) ) );
 	}
 
 	/**
@@ -476,6 +478,7 @@ final class Settings {
 				)
 			);
 		}
+		self::save_blocks( $role );
 		update_option( AbilityAccess::role_key( $role ), AbilityAccess::selection( $abilities ), false );
 		Admin::mark_known( $abilities );
 		wp_safe_redirect(
@@ -487,6 +490,62 @@ final class Settings {
 			) . '#fine-tune'
 		);
 		exit;
+	}
+
+	/**
+	 * Collect only default server controls. Never merge these names into OAuth permissions.
+	 *
+	 * @param string|\WP_User $subject Role key or user.
+	 * @param bool            $inherit Show the user's role defaults.
+	 */
+	private static function adapter_state( string|\WP_User $subject, bool $inherit = false ): array {
+		$tools   = AdapterLimits::inventory( false, true );
+		$blocked = is_string( $subject ) ? AdapterLimits::role_blocks( $subject ) : AdapterLimits::personal( $subject->ID );
+		$locked  = array();
+		if ( ! is_string( $subject ) ) {
+			$locked = array_fill_keys( AdapterLimits::blocked( $subject, true ), __( 'Blocked by role', 'itc-abilities-mcp' ) );
+		}
+		foreach ( AdapterLimits::disabled_tools() as $name ) {
+			$locked[ $name ] = __( 'Off for this site', 'itc-abilities-mcp' );
+		}
+		if ( AdapterLimits::active() ) {
+			foreach ( array_diff_key( $tools, AdapterLimits::tools() ) as $name => $label ) {
+				$locked[ $name ] = __( 'Blocked by strict limits', 'itc-abilities-mcp' );
+			}
+		}
+		return array(
+			'tools'   => $tools,
+			'locked'  => $locked,
+			'blocked' => $inherit ? array() : array_fill_keys( $blocked, true ),
+		);
+	}
+
+	/**
+	 * Apply only vetoes for editable registrations. Keep inactive or locked choices intact.
+	 *
+	 * @param string|\WP_User $subject Role key or user.
+	 * @param bool            $inherit Remove personal vetoes.
+	 */
+	private static function save_blocks( string|\WP_User $subject, bool $inherit = false ): void {
+		if ( 'yes' !== Request::field( 'adapter_complete' ) ) {
+			wp_die( esc_html__( 'Incomplete selection. Reload the page and try again.', 'itc-abilities-mcp' ), '', array( 'response' => 400 ) );
+		}
+		$state = self::adapter_state( $subject );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Enclosing handler verifies the nonce. Only registered keys are matched below.
+		$pass     = isset( $_POST['adapter_pass'] ) && is_array( $_POST['adapter_pass'] ) ? array_filter( wp_unslash( $_POST['adapter_pass'] ), 'is_string' ) : array();
+		$editable = array_diff_key( $state['tools'], $state['locked'] );
+		$keep     = array_diff_key( $state['blocked'], $editable );
+		$next     = $inherit ? array() : array_keys( $keep + array_diff_key( $editable, array_fill_keys( $pass, true ) ) );
+		if ( is_string( $subject ) ) {
+			update_option( AdapterLimits::BLOCKS . $subject, $next, false );
+			$ok = AdapterLimits::role_blocks( $subject ) === $next;
+		} else {
+			update_user_meta( $subject->ID, AdapterLimits::personal_key(), $next );
+			$ok = AdapterLimits::personal( $subject->ID ) === $next;
+		}
+		if ( ! $ok ) {
+			wp_die( esc_html__( 'Could not save tool restrictions.', 'itc-abilities-mcp' ), '', array( 'response' => 409 ) );
+		}
 	}
 
 	/**

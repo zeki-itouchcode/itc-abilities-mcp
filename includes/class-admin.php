@@ -26,6 +26,7 @@ final class Admin {
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
 		// Before WordPress refuses the old page address, which happens ahead of admin_init.
 		add_action( 'admin_menu', array( self::class, 'redirect_old_pages' ), 0 );
+		add_action( 'admin_post_itcabmc_provider', array( self::class, 'save_provider' ) );
 		add_action( 'admin_post_itcabmc_group', array( self::class, 'save_group' ) );
 		add_action( 'admin_post_itcabmc_activity', array( self::class, 'save_activity' ) );
 		Activity::register();
@@ -67,7 +68,7 @@ final class Admin {
 		add_submenu_page( self::OVERVIEW, __( 'ITC MCP: AI assistants', 'itc-abilities-mcp' ), __( 'Overview', 'itc-abilities-mcp' ), 'manage_options', self::OVERVIEW, array( self::class, 'render_overview' ) );
 		add_submenu_page( self::OVERVIEW, __( 'Connections', 'itc-abilities-mcp' ), __( 'Connections', 'itc-abilities-mcp' ), 'manage_options', self::CONNECTIONS, array( self::class, 'render_connections' ) );
 		add_submenu_page( self::OVERVIEW, __( 'Roles', 'itc-abilities-mcp' ), __( 'Roles', 'itc-abilities-mcp' ), 'manage_options', self::ROLES, array( self::class, 'render_roles' ) );
-		add_submenu_page( self::OVERVIEW, __( 'Default server limits', 'itc-abilities-mcp' ), __( 'Default server limits', 'itc-abilities-mcp' ), 'manage_options', AdapterScreen::PAGE, array( AdapterScreen::class, 'render' ) );
+		add_submenu_page( '', __( 'Default server limits', 'itc-abilities-mcp' ), __( 'Default server limits', 'itc-abilities-mcp' ), 'manage_options', AdapterScreen::PAGE, array( AdapterScreen::class, 'render' ) );
 		add_submenu_page( self::OVERVIEW, __( 'Activity', 'itc-abilities-mcp' ), __( 'Activity', 'itc-abilities-mcp' ), 'manage_options', self::ACTIVITY, array( self::class, 'render_activity' ) );
 	}
 
@@ -231,21 +232,25 @@ final class Admin {
 						<h2><?php esc_html_e( 'Abilities on this site', 'itc-abilities-mcp' ); ?></h2>
 						<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Choose per role', 'itc-abilities-mcp' ); ?></a>
 					</header>
-					<p class="description"><?php esc_html_e( 'Plugins add abilities. New ones stay off until you turn them on.', 'itc-abilities-mcp' ); ?></p>
-					<?php $groups = Levels::groups(); ?>
+					<p class="description"><?php esc_html_e( 'ITC sign-in lets you choose abilities. MCP Adapter controls only block tools that plugins already provide. Neither changes WordPress permissions.', 'itc-abilities-mcp' ); ?></p>
+					<?php $groups = Levels::display_groups(); ?>
 					<?php if ( ! $groups ) : ?>
 						<p><?php esc_html_e( 'No plugin on this site offers abilities to assistants yet.', 'itc-abilities-mcp' ); ?></p>
 					<?php endif; ?>
 					<ul class="itcabmc-groups">
 						<?php foreach ( $groups as $key => $group ) : ?>
 							<?php
+							if ( isset( $group['adapter'] ) ) {
+								self::adapter_row( $group );
+								continue;
+							}
 							$names = array_keys( $group['abilities'] );
 							$fresh = array_intersect( $names, $new );
 							$roles = self::roles_with( $group['abilities'] );
 							?>
 							<li class="itcabmc-group">
 								<div>
-									<strong><?php echo esc_html( $group['label'] ); ?></strong>
+									<strong><?php echo esc_html( $group['label'] ); ?></strong> <span class="itcabmc-route"><?php esc_html_e( 'ITC sign-in', 'itc-abilities-mcp' ); ?></span>
 									<?php if ( $fresh ) : ?>
 										<span class="itcabmc-badge is-new"><?php echo esc_html( sprintf( /* translators: %s: number of new abilities. */ _n( '%s new', '%s new', count( $fresh ), 'itc-abilities-mcp' ), number_format_i18n( count( $fresh ) ) ) ); ?></span>
 									<?php endif; ?>
@@ -275,10 +280,94 @@ final class Admin {
 							</li>
 						<?php endforeach; ?>
 					</ul>
+					<details><summary><?php esc_html_e( 'Advanced', 'itc-abilities-mcp' ); ?></summary>
+						<p><a href="<?php echo esc_url( self::url( AdapterScreen::PAGE ) ); ?>"><?php esc_html_e( 'Review strict default server limits', 'itc-abilities-mcp' ); ?></a></p>
+					</details>
 				</section>
 			</div>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Existing Adapter tools have a site veto only, never an OAuth grant.
+	 *
+	 * @param array $group Provider inventory.
+	 */
+	private static function adapter_row( array $group ): void {
+		$provider = $group['adapter'];
+		$pending  = ! empty( $group['pending'] );
+		$settings = reset( $group['abilities'] )->get_meta()['itcabmc_settings'] ?? '';
+		$off      = in_array( $provider, AdapterLimits::providers(), true );
+		$intent   = $off ? 'restore' : 'block';
+		?>
+		<li class="itcabmc-group itcabmc-provider">
+			<div>
+				<strong><?php echo esc_html( $group['label'] ); ?></strong> <span class="itcabmc-route"><?php esc_html_e( 'MCP Adapter', 'itc-abilities-mcp' ); ?></span>
+				<p class="description">
+					<strong><?php echo $pending ? esc_html__( 'Off in plugin settings', 'itc-abilities-mcp' ) : ( $off ? esc_html__( 'Off for everyone', 'itc-abilities-mcp' ) : esc_html__( 'On', 'itc-abilities-mcp' ) ); ?></strong>
+					· <?php echo esc_html( Settings::ability_count( count( $group['abilities'] ) ) ); ?>
+					<?php if ( ! $off && ! $pending ) : ?>
+						· <?php echo AdapterLimits::active() ? esc_html__( 'Strict limits apply', 'itc-abilities-mcp' ) : esc_html__( 'Plugin permissions still apply', 'itc-abilities-mcp' ); ?>
+					<?php endif; ?>
+				</p>
+			</div>
+			<?php if ( $pending ) : ?>
+				<div class="itcabmc-actions">
+					<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Roles', 'itc-abilities-mcp' ); ?></a>
+					<?php if ( is_string( $settings ) && preg_match( '/^options-[a-z]+\.php#[a-z0-9-]+$/D', $settings ) ) : ?>
+						<a class="button" href="<?php echo esc_url( admin_url( $settings ) ); ?>"><?php esc_html_e( 'Review settings', 'itc-abilities-mcp' ); ?></a>
+					<?php endif; ?>
+				</div>
+			<?php else : ?>
+			<form class="itcabmc-actions" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="itcabmc_provider">
+				<input type="hidden" name="provider" value="<?php echo esc_attr( $provider ); ?>">
+				<input type="hidden" name="intent" value="<?php echo esc_attr( $intent ); ?>">
+				<?php wp_nonce_field( 'itcabmc_provider_' . $intent . '_' . $provider, 'itcabmc_nonce_' . $provider ); ?>
+				<?php submit_button( $off ? __( 'Turn on', 'itc-abilities-mcp' ) : __( 'Turn off', 'itc-abilities-mcp' ), 'secondary', '', false ); ?>
+				<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Roles', 'itc-abilities-mcp' ); ?></a>
+			</form>
+			<?php endif; ?>
+			<details class="itcabmc-provider-info">
+					<summary><?php esc_html_e( 'What can these tools do?', 'itc-abilities-mcp' ); ?></summary>
+					<?php if ( $pending ) : ?>
+						<p class="description"><?php esc_html_e( 'You can block tools before connecting the plugin. Saving a role does not enable these tools.', 'itc-abilities-mcp' ); ?></p>
+					<?php else : ?>
+					<p class="description"><?php esc_html_e( 'Turning this off blocks all these tools on the default server. Turning it back on keeps role and user restrictions. Descriptions and effects come from the plugin.', 'itc-abilities-mcp' ); ?></p>
+					<?php endif; ?>
+					<ul>
+						<?php foreach ( $group['abilities'] as $ability ) : ?>
+							<li><strong><?php echo esc_html( $ability->get_label() ); ?></strong> <?php AbilityPicker::impact( $ability ); ?>
+								<?php if ( '' !== trim( $ability->get_description() ) ) : ?>
+									<br><span class="description"><?php echo esc_html( $ability->get_description() ); ?></span>
+								<?php endif; ?>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+				</details>
+		</li>
+		<?php
+	}
+
+	/** Apply a single provider veto without changing any saved selections. */
+	public static function save_provider(): void {
+		self::require_admin_post();
+		$provider = Request::field( 'provider' );
+		$disabled = AdapterLimits::providers();
+		$off      = in_array( $provider, $disabled, true );
+		$intent   = $off ? 'restore' : 'block';
+		check_admin_referer( 'itcabmc_provider_' . $intent . '_' . $provider, 'itcabmc_nonce_' . $provider );
+		if ( Request::field( 'intent' ) !== $intent || ! in_array( $provider, array_column( array_filter( Levels::display_groups(), static fn( $group ) => empty( $group['pending'] ) ), 'adapter' ), true ) ) {
+			wp_die( esc_html__( 'Reload and review this provider.', 'itc-abilities-mcp' ) );
+		}
+		$next = $off ? array_values( array_diff( $disabled, array( $provider ) ) ) : array_merge( $disabled, array( $provider ) );
+		update_option( 'itcabmc_disabled_providers', $next, false );
+		if ( AdapterLimits::providers() !== $next ) {
+			wp_die( esc_html__( 'Could not save this change.', 'itc-abilities-mcp' ) );
+		}
+		wp_safe_redirect( self::url( self::OVERVIEW, array( 'saved' => '1' ) ) );
+		exit;
 	}
 
 	/**

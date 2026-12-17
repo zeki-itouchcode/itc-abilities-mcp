@@ -4,7 +4,7 @@ Tags: mcp, ai assistant, abilities api, permissions, multisite
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -35,11 +35,13 @@ ITC OAuth connections start switched off. The connector limits these connections
 
 **Optional limits for the MCP Adapter default server**
 
-If you already use the Adapter’s default server, open ITC MCP → Default server limits. Choose from reviewed actions only. Save your selections for each role first, then apply limits to the site. Existing clients are affected immediately. Unreviewed tools stay blocked while limits are on, even for administrators. A person with multiple roles gets their combined selections. Under Users → MCP access, you can narrow that selection for one person.
+In ITC MCP → Overview, turn off a provider to block its default server tools for everyone. Turning it back on restores the previous restrictions. In Roles or Users → MCP access, uncheck individual tools and save. Checked tools still require the provider’s permission. A site or role block always wins. New tools follow Adapter rules unless their provider is off or strict limits apply. These controls never add tools to ITC sign-in.
+
+For stricter control, use role limits. Choose from reviewed actions only. Save your selections for each role first, then apply limits to the site. Existing clients are affected immediately. Unreviewed tools stay blocked while limits are on, even for administrators. A person with multiple roles gets their combined selections. Under Users → MCP access, you can narrow that selection for one person.
 
 These limits only restrict existing default server tools. They never grant WordPress permissions or add tools to the ITC OAuth connection. A tool can read or change several fields. Check what it does before selecting it. Permission hints appear only when the provider declares minimum capabilities and WordPress makes them available.
 
-Other servers, REST access, resources and prompts have separate permissions. Use a dedicated account with the minimum permissions needed. Turning off limits or deactivating ITC restores the Adapter’s own access rules and may expose additional tools.
+Other servers, REST access, resources and prompts have separate permissions. Use a dedicated account with the minimum permissions needed. Turning off role limits keeps individual tool blocks in place. Deactivating ITC restores the Adapter’s own access rules and may expose additional tools.
 
 == Installation ==
 
@@ -100,6 +102,11 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 
 == Changelog ==
 
+= 1.3.0 =
+* See which tools WordPress and plugins make available on the MCP Adapter default server.
+* Block a provider for the whole site or restrict individual tools by role or user. A block on any assigned role wins.
+* See which connection a restriction affects and any minimum permissions declared by the tool provider.
+
 = 1.2.0 =
 * Optionally restrict MCP Adapter default server tools by role and individual account.
 * Show declared WordPress permission requirements where available.
@@ -129,6 +136,9 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 * Supports site-specific connections, membership removal and role templates on Multisite.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Existing permissions stay in place. Review default server tools under ITC MCP → Overview. Separate plugin endpoints keep their own access rules.
 
 = 1.2.0 =
 Default server limits start off. Existing ITC OAuth connections and grants are unchanged. Review all roles before enabling the new limits.

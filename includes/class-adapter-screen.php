@@ -119,11 +119,15 @@ final class AdapterScreen {
 			<?php if ( '1' === Request::query( 'saved' ) ) : ?>
 				<div class="notice notice-success inline"><p><?php esc_html_e( 'Saved.', 'itc-abilities-mcp' ); ?></p></div>
 			<?php endif; ?>
-			<p><strong><?php echo AdapterLimits::active() ? esc_html__( 'Limits on', 'itc-abilities-mcp' ) : esc_html__( 'Limits off', 'itc-abilities-mcp' ); ?></strong></p><p>
-			<?php esc_html_e( 'Only reviewed tools can be selected. These limits apply to the MCP Adapter default server. ITC sign-in, other endpoints, resources and prompts have separate permissions.', 'itc-abilities-mcp' ); ?></p>
+			<p><strong><?php echo AdapterLimits::active() ? esc_html__( 'Role limits on', 'itc-abilities-mcp' ) : esc_html__( 'Role limits off', 'itc-abilities-mcp' ); ?></strong></p><p>
+			<?php esc_html_e( 'These limits apply to the MCP Adapter default server. ITC sign-in, other endpoints, resources and prompts have separate permissions.', 'itc-abilities-mcp' ); ?></p>
 			<p><?php esc_html_e( 'Checking a box never grants WordPress permissions. Only permissions declared by the tool appear below. Other checks depend on the plugin and the specific request.', 'itc-abilities-mcp' ); ?></p>
 			<?php if ( Readiness::adapter_problem() ) : ?>
-				<div class="notice notice-warning inline"><p><?php esc_html_e( 'The Adapter could not be verified. With limits on, the default endpoint is blocked.', 'itc-abilities-mcp' ); ?></p></div>
+				<div class="notice notice-warning inline"><p><?php esc_html_e( 'The Adapter could not be verified. Role limits block this endpoint when verification fails. Do not rely on site blocks alone with an unsupported Adapter.', 'itc-abilities-mcp' ); ?></p></div>
+			<?php endif; ?>
+			<?php if ( ! $id ) : ?>
+				<p><a href="<?php echo esc_url( Admin::url( Admin::ROLES, array( 'role' => $role ) ) . '#fine-tune' ); ?>"><?php esc_html_e( 'Block individual plugin tools for this role', 'itc-abilities-mcp' ); ?></a></p>
+				<h2 id="itcabmc-role-limits"><?php esc_html_e( 'Optional role limits for reviewed tools', 'itc-abilities-mcp' ); ?></h2>
 			<?php endif; ?>
 			<?php if ( $id ) : ?>
 				<h2><?php echo esc_html( get_userdata( $id )->display_name ); ?></h2>
@@ -132,7 +136,7 @@ final class AdapterScreen {
 				<p><?php esc_html_e( 'Users get the combined selection of their roles. To narrow access for one person, open their MCP access under Users.', 'itc-abilities-mcp' ); ?></p>
 				<ul class="itcabmc-role-links">
 				<?php foreach ( $roles as $key => $label ) : ?>
-					<li><a <?php echo $role === $key ? 'aria-current="page"' : ''; ?> href="<?php echo esc_url( Admin::url( self::PAGE, array( 'adapter_role' => $key ) ) ); ?>"><?php echo esc_html( translate_user_role( $label ) ); ?></a></li>
+					<li><a <?php echo $role === $key ? 'aria-current="page"' : ''; ?> href="<?php echo esc_url( Admin::url( self::PAGE, array( 'adapter_role' => $key ) ) . '#itcabmc-role-limits' ); ?>"><?php echo esc_html( translate_user_role( $label ) ); ?></a></li>
 				<?php endforeach; ?>
 				</ul>
 			<?php endif; ?>
@@ -177,8 +181,8 @@ final class AdapterScreen {
 					<p class="description"><?php esc_html_e( 'Save each role first. Once enabled, unselected tools are blocked for everyone, including administrators. New tools start blocked.', 'itc-abilities-mcp' ); ?></p>
 				<?php elseif ( ! $id ) : ?>
 					<details>
-						<summary><?php esc_html_e( 'Remove site restrictions', 'itc-abilities-mcp' ); ?></summary>
-						<p><label><input type="checkbox" name="disable" value="1"> <?php esc_html_e( 'Turn off limits for all roles and users. The Adapter may expose additional tools immediately. Saved selections will be kept.', 'itc-abilities-mcp' ); ?></label></p>
+						<summary><?php esc_html_e( 'Remove role restrictions', 'itc-abilities-mcp' ); ?></summary>
+						<p><label><input type="checkbox" name="disable" value="1"> <?php esc_html_e( 'Turn off role and user limits. Individual tool blocks still apply. The Adapter may expose additional tools immediately. Saved selections will be kept.', 'itc-abilities-mcp' ); ?></label></p>
 					</details>
 				<?php endif; ?>
 				<input type="hidden" name="complete" value="yes">

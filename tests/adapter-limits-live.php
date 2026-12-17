@@ -1,6 +1,6 @@
 <?php
 /** WP-CLI only, run under a rollback guard on the test site or staging shop. */
-use ItouchCode\AbilitiesMcp\{AdapterLimits, AdapterScreen, ConnectionPolicy, PermissionHint, Readiness};
+use ItouchCode\AbilitiesMcp\{Admin, Settings, AbilityAccess, AdapterLimits, AdapterScreen, ConnectionPolicy, PermissionHint, Readiness};
 use WP\MCP\Core\McpAdapter;
 
 if ( ! defined( 'WP_CLI' ) || ! defined( 'ITCABMC_TRANSACTION_TEST' ) || ! in_array( home_url(), array( 'https://test.apps.itouchcode.be', 'https://shop-staging.apps.itouchcode.be' ), true ) || ! current_user_can( 'manage_options' ) ) {
@@ -23,8 +23,14 @@ $inventory = AdapterLimits::tools();
 $assert( isset( $inventory[ $first ], $inventory[ $second ] ), 'Tools discovered' );
 ob_start();
 AdapterScreen::render();
+$_GET['role']='editor'; Settings::render_role_access();
 $html = ob_get_clean();
 $assert( str_contains( $html, $first ) && str_contains( $html, 'name="_wpnonce"' ), 'Settings inventory and nonce' );
+$assert( str_contains( $html, rest_url( 'mcp/' . AdapterLimits::SERVER ) ), 'Role panel uses the registered site endpoint' );
+$assert( ! str_contains( $html, '<code>' . rest_url( 'mcp' ) . '</code>' ), 'REST namespace is not a connection' );
+if ( $wc && isset( rest_get_server()->get_routes()['/woocommerce/mcp'] ) ) {
+	$assert( str_contains( $html, rest_url( 'woocommerce/mcp' ) ) && str_contains( $html, 'ITC does not control them' ), 'Other routes clearly separated' );
+}
 $subscriber = get_role( 'subscriber' );
 $admin = wp_get_current_user();
 $tool = wp_get_ability( $first );
@@ -94,8 +100,105 @@ $save = static function ( $id, $tools, $options = array() ) use ( $assert ) {
 	}
 };
 $assert( ! AdapterLimits::active(), 'Existing default server unchanged before opt-in' );
+$submit = static function ( $data, $callback ) use ( $assert ) {
+	$_SERVER['REQUEST_METHOD'] = 'POST';
+	$_REQUEST = $_POST = $data;
+	$redirect = static function ( $url ) {
+		throw new RuntimeException( str_contains( $url, 'saved=1' ) ? 'saved' : 'failed' );
+	};
+	add_filter( 'wp_redirect', $redirect, -9999 );
+	try {
+		$callback();
+	} catch ( RuntimeException $e ) {
+		$assert( 'saved' === $e->getMessage(), 'Saved policy' );
+	} finally {
+		remove_filter( 'wp_redirect', $redirect, -9999 );
+	}
+};
+$set_blocks = static function ( $blocks, $role = 'administrator' ) use ( $submit, $uid ) {
+	$_GET = array( 'role' => $role );
+	ob_start();
+	if ( $role ) {
+		Settings::render_role_access();
+	} else {
+		( new ReflectionMethod( Settings::class, 'render_user_policy' ) )->invoke( null, wp_get_current_user() );
+	}
+	$markup = ob_get_clean();
+	preg_match( '/name="baseline" value="([^"]+)"/', $markup, $matches );
+	$data = array( 'adapter_complete' => 'yes', 'baseline' => $matches[1], 'adapter_pass' => array_diff( array_keys( AdapterLimits::inventory( false, true ) ), $blocks ?? array() ) );
+	if ( $role ) {
+		$submit( $data + array( 'role' => $role, 'abilities' => AbilityAccess::defaults( $role ), '_wpnonce' => wp_create_nonce( 'itcabmc_role_policy_' . $role ) ), array( Settings::class, 'save_role_policy' ) );
+	} else {
+		$submit( $data + array( 'user_id' => (string) $uid, 'policy' => null === $blocks ? 'inherit' : 'override', '_wpnonce' => wp_create_nonce( 'itcabmc_user_policy_' . $uid ) ), array( Settings::class, 'save_user_policy' ) );
+	}
+};
+$target = $wc ? 'woocommerce/orders-query' : $first;
+$assert( ! AdapterLimits::blocked(), 'No inherited role blocks on clean install' );
+$before = array_column( $call( $discover, array() )['abilities'], 'name' );
+$sorted = $before;
+sort( $sorted );
+$assert( $sorted === array_keys( AdapterLimits::inventory( false ) ), 'Role inventory matches Adapter discovery' );
+foreach ( array( 'core/get-site-info', 'itc-forms/list-templates' ) as $candidate ) {
+	if ( ! in_array( $candidate, $before, true ) && ! isset( AdapterLimits::inventory( false, true )[ $candidate ] ) ) {
+		continue;
+	}
+	$assert( ! ConnectionPolicy::eligible( wp_get_ability( $candidate ) ), 'Not an ITC OAuth grant: ' . $candidate );
+	$set_blocks( array( $candidate ) );
+	$assert( in_array( $candidate, AdapterLimits::blocked(), true ), 'Saved restriction for ' . $candidate );
+	$assert( ! in_array( $candidate, array_column( $call( $discover, array() )['abilities'], 'name' ), true ), 'Blocked tool absent from discovery' );
+	$assert( is_wp_error( AdapterLimits::check( array( 'ability_name' => $candidate ), $exec, null, $server ) ), 'Blocked before provider execution' );
+	$set_blocks( array() );
+}
+$assert( in_array( $target, $before, true ), 'Target initially discoverable' );
+$set_blocks( array( $target ), 'editor' );
+$assert( ! AdapterLimits::blocked() && $before === array_column( $call( $discover, array() )['abilities'], 'name' ), 'Blocking editor leaves administrator unaffected' );
+$subject = clone wp_get_current_user();
+$subject->roles = array( 'editor', 'administrator' );
+$assert( in_array( $target, AdapterLimits::blocked( $subject ), true ), 'Block wins across roles' );
+$set_blocks( array(), 'editor' );
+$set_blocks( array( $target ) );
+ob_start();
+Settings::render_role_access();
+$reloaded = ob_get_clean();
+$assert( 1 === preg_match( '/name="adapter_pass\[\]" value="' . preg_quote( $target, '/' ) . '"(?![^>]*checked)/', $reloaded ), 'Saved block shown on reload' );
+$set_blocks( array(), '' );
+$assert( in_array( $target, AdapterLimits::blocked(), true ), 'Personal selection cannot override role' );
+$set_blocks( null, '' );
+$request = new WP_REST_Request( 'POST', '/mcp/' . AdapterLimits::SERVER );
+$request->set_body( wp_json_encode( array( 'method' => 'tools/call', 'params' => array( 'name' => $exec, 'arguments' => array( 'ability_name' => $target ) ) ) ) );
+$assert( is_wp_error( AdapterLimits::screen( null, array(), $request ) ), 'Role block stops default REST tool call' );
+$earlier = new WP_Error( 'provider_denied' );
+$assert( $earlier === AdapterLimits::check( $earlier, $exec, null, $server ), 'Existing denials preserved' );
+$after = array_column( $call( $discover, array() )['abilities'], 'name' );
+$assert( array_values( array_diff( $before, array( $target ) ) ) === $after, 'Only the chosen action disappears' );
+$assert( is_wp_error( $call( $info, array( 'ability_name' => $target ) ) ), 'Role block prevents inspection' );
+$assert( is_wp_error( AdapterLimits::check( array( 'ability_name' => $target ), $exec, null, $server ) ), 'Role block stops execution before provider' );
+$set_blocks( array() );
+$assert( $before === array_column( $call( $discover, array() )['abilities'], 'name' ), 'Removing block restores original catalog only' );
+$set_blocks( array( $target ), '' );
+$assert( is_wp_error( $call( $info, array( 'ability_name' => $target ) ) ), 'Personal block prevents inspection' );
+$set_blocks( null, '' );
+$assert( ! AdapterLimits::blocked(), 'Restored role inheritance' );
+if ( $wc ) {
+	ob_start();
+	Admin::render_overview();
+	$overview = ob_get_clean();
+	$assert( str_contains( $overview, 'value="woocommerce"' ), 'WooCommerce on overview' );
+	$assert( str_contains( $overview, 'What can these tools do?' ) && str_contains( $overview, esc_html( wp_get_ability( $target )->get_description() ) ), 'Provider descriptions available on overview' );
+	$assert( ! str_contains( $overview, 'subject to Adapter permissions' ), 'No ambiguous provider status' );
+	$hint = PermissionHint::describe( wp_get_ability( $target ), get_role( 'administrator' ) );
+	$assert( str_contains( $reloaded, $hint['message'] ? esc_html( $hint['message'] ) : 'WordPress does not list the required permissions' ), 'Role explains declared minimums or unavailable metadata' );
+	foreach ( array( 'block', 'restore' ) as $intent ) {
+		$submit( array( 'provider' => 'woocommerce', 'intent' => $intent, 'itcabmc_nonce_woocommerce' => wp_create_nonce( 'itcabmc_provider_' . $intent . '_woocommerce' ) ), array( Admin::class, 'save_provider' ) );
+		$assert( ( 'block' === $intent ) === is_wp_error( $call( $info, array( 'ability_name' => $target ) ) ), 'Provider change enforced: ' . $intent );
+		$assert( ! ConnectionPolicy::eligible( wp_get_ability( $target ) ), 'No OAuth expansion' );
+	}
+}
 $save( 0, array( $first, $second ), array( 'enable' => '1' ) );
 $assert( AdapterLimits::active(), 'Limits activated by explicit save' );
+$set_blocks( array( $first ) );
+$assert( is_wp_error( $call( $info, array( 'ability_name' => $first ) ) ), 'Role block wins over role selection' );
+$set_blocks( array() );
 $assert( count( $call( $discover, array() )['abilities'] ) === 2, 'Filtered real Adapter catalog' );
 $assert( is_wp_error( $call( $info, array( 'ability_name' => $wc ? 'woocommerce/orders-query' : 'itcabmc-content/publish-page' ) ) ), 'Adapter refuses unlisted inspection' );
 $assert( ! is_wp_error( $call( $info, array( 'ability_name' => $first ) ) ), 'Permitted inspection' );
@@ -111,7 +214,7 @@ foreach ( $blocked as $slug ) {
 	$name = ( $wc ? 'woocommerce/' : 'itcabmc-content/' ) . $slug;
 	$assert( wp_has_ability( $name ), 'Provider registered ' . $name );
 	if ( $wc ) {
-		$assert( ! isset( $inventory[ $name ] ) && ! str_contains( $html, $name ) && ! ConnectionPolicy::eligible( wp_get_ability( $name ) ), 'Excluded from settings and OAuth ' . $name );
+		$assert( ! isset( $inventory[ $name ] ) && str_contains( $html, $name ) && ! ConnectionPolicy::eligible( wp_get_ability( $name ) ), 'Visible for blocking only, excluded from OAuth ' . $name );
 	}
 	foreach ( array( $info, $exec ) as $tool ) {
 		$args = array( 'ability_name' => $name );

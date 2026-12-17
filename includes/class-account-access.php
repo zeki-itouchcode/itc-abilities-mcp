@@ -230,6 +230,7 @@ final class AccountAccess {
 			update_user_meta( $user_id, self::state_key(), wp_generate_uuid4() );
 		}
 		delete_user_meta( $user_id, AbilityAccess::override_key() );
+		delete_user_meta( $user_id, AdapterLimits::personal_key() );
 		self::revoke_connections( $user_id );
 		Activity::access_change( 'membership_ended', $user_id );
 	}
