@@ -50,6 +50,9 @@ final class AdapterScreen {
 		if ( ! current_user_can( 'manage_options' ) || 'POST' !== Request::method() ) {
 			wp_die( esc_html__( 'Access denied.', 'itc-abilities-mcp' ), '', array( 'response' => 403 ) );
 		}
+		if ( 'blocks' === Request::field( 'mode' ) ) {
+			self::save_blocks();
+		}
 		$role = Request::field( 'adapter_role' );
 		$id   = absint( Request::field( 'adapter_user' ) );
 		check_admin_referer( self::action( $role, $id ) );
@@ -92,6 +95,73 @@ final class AdapterScreen {
 		exit;
 	}
 
+	/** Tie the block form to this site, inventory and existing restrictions. */
+	private static function block_action(): string {
+		return self::ACTION . '-blocks-' . hash( 'sha256', (string) wp_json_encode( array( get_current_blog_id(), AdapterLimits::active(), AdapterLimits::blocked(), AdapterLimits::inventory( false ) ) ) );
+	}
+
+	/** Only remove a block on an explicit, valid choice for a currently registered tool. */
+	private static function save_blocks(): void {
+		check_admin_referer( self::block_action(), 'itcabmc_block_nonce' );
+		$blocked = AdapterLimits::blocked();
+		$tools   = AdapterLimits::inventory( false );
+		$next    = array_diff( $blocked, array_keys( $tools ) );
+		foreach ( $tools as $name => $label ) {
+			$choice = Request::field( 'block_' . hash( 'sha256', $name ) );
+			if ( ! in_array( $choice, array( 'block', 'inherit' ), true ) || 'yes' !== Request::field( 'complete' ) ) {
+				wp_die( esc_html__( 'Check the selection and try again.', 'itc-abilities-mcp' ) );
+			}
+			if ( 'block' === $choice ) {
+				$next[] = $name;
+			}
+		}
+		$next = array_values( $next );
+		update_option( AdapterLimits::BLOCKS, $next, false );
+		if ( AdapterLimits::blocked() !== $next ) {
+			wp_die( esc_html__( 'Could not save the limits. Reload and check your settings.', 'itc-abilities-mcp' ) );
+		}
+		wp_safe_redirect( Admin::url( self::PAGE, array( 'saved' => '1' ) ) );
+		exit;
+	}
+
+	/** List all public tool registrations separately from reviewed role selections. */
+	private static function blocks(): void {
+		$tools   = AdapterLimits::inventory( false );
+		$blocked = AdapterLimits::blocked();
+		if ( ! $tools ) {
+			return;
+		}
+		?>
+		<form class="itcabmc-card" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="<?php echo esc_attr( self::ACTION ); ?>">
+			<input type="hidden" name="mode" value="blocks">
+			<?php wp_nonce_field( self::block_action(), 'itcabmc_block_nonce' ); ?>
+			<h2><?php esc_html_e( 'Block tools for everyone', 'itc-abilities-mcp' ); ?></h2>
+			<p><?php esc_html_e( 'These public tools come from WordPress and your plugins. A block stops everyone, including administrators, on the default server. Removing it still leaves all other permission checks in place.', 'itc-abilities-mcp' ); ?></p>
+			<?php if ( AdapterLimits::active() ) : ?>
+				<p><strong><?php esc_html_e( 'Role limits are on. Unreviewed tools stay blocked regardless of the choice below.', 'itc-abilities-mcp' ); ?></strong></p>
+			<?php endif; ?>
+			<?php $group = ''; ?>
+			<?php foreach ( $tools as $name => $label ) : ?>
+				<?php if ( explode( '/', $name, 2 )[0] !== $group ) : ?>
+					<?php $group = explode( '/', $name, 2 )[0]; ?>
+					<h3><?php echo esc_html( $group ); ?></h3>
+				<?php endif; ?>
+				<?php $deny = in_array( $name, $blocked, true ); ?>
+				<label class="itcabmc-tool-block">
+					<span><?php echo esc_html( $label ); ?> <code><?php echo esc_html( $name ); ?></code></span>
+					<select name="block_<?php echo esc_attr( hash( 'sha256', $name ) ); ?>">
+						<option value="inherit" <?php selected( ! $deny ); ?>><?php esc_html_e( 'Use Adapter rules', 'itc-abilities-mcp' ); ?></option>
+						<option value="block" <?php selected( $deny ); ?>><?php esc_html_e( 'Block', 'itc-abilities-mcp' ); ?></option>
+					</select>
+				</label>
+			<?php endforeach; ?>
+			<input type="hidden" name="complete" value="yes">
+			<?php submit_button( __( 'Save site blocks', 'itc-abilities-mcp' ) ); ?>
+		</form>
+		<?php
+	}
+
 	/** Display the current limits and the available tool inventory. */
 	public static function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -119,11 +189,16 @@ final class AdapterScreen {
 			<?php if ( '1' === Request::query( 'saved' ) ) : ?>
 				<div class="notice notice-success inline"><p><?php esc_html_e( 'Saved.', 'itc-abilities-mcp' ); ?></p></div>
 			<?php endif; ?>
-			<p><strong><?php echo AdapterLimits::active() ? esc_html__( 'Limits on', 'itc-abilities-mcp' ) : esc_html__( 'Limits off', 'itc-abilities-mcp' ); ?></strong></p><p>
-			<?php esc_html_e( 'Only reviewed tools can be selected. These limits apply to the MCP Adapter default server. ITC sign-in, other endpoints, resources and prompts have separate permissions.', 'itc-abilities-mcp' ); ?></p>
+			<p><strong><?php echo AdapterLimits::active() ? esc_html__( 'Role limits on', 'itc-abilities-mcp' ) : esc_html__( 'Role limits off', 'itc-abilities-mcp' ); ?></strong></p><p>
+			<?php esc_html_e( 'These limits apply to the MCP Adapter default server. ITC sign-in, other endpoints, resources and prompts have separate permissions.', 'itc-abilities-mcp' ); ?></p>
 			<p><?php esc_html_e( 'Checking a box never grants WordPress permissions. Only permissions declared by the tool appear below. Other checks depend on the plugin and the specific request.', 'itc-abilities-mcp' ); ?></p>
 			<?php if ( Readiness::adapter_problem() ) : ?>
-				<div class="notice notice-warning inline"><p><?php esc_html_e( 'The Adapter could not be verified. With limits on, the default endpoint is blocked.', 'itc-abilities-mcp' ); ?></p></div>
+				<div class="notice notice-warning inline"><p><?php esc_html_e( 'The Adapter could not be verified. Role limits block this endpoint when verification fails. Do not rely on site blocks alone with an unsupported Adapter.', 'itc-abilities-mcp' ); ?></p></div>
+			<?php endif; ?>
+			<?php if ( ! $id ) : ?>
+				<p><a href="#itcabmc-role-limits"><?php esc_html_e( 'Jump to role limits', 'itc-abilities-mcp' ); ?></a></p>
+				<?php self::blocks(); ?>
+				<h2 id="itcabmc-role-limits"><?php esc_html_e( 'Optional role limits for reviewed tools', 'itc-abilities-mcp' ); ?></h2>
 			<?php endif; ?>
 			<?php if ( $id ) : ?>
 				<h2><?php echo esc_html( get_userdata( $id )->display_name ); ?></h2>
@@ -132,7 +207,7 @@ final class AdapterScreen {
 				<p><?php esc_html_e( 'Users get the combined selection of their roles. To narrow access for one person, open their MCP access under Users.', 'itc-abilities-mcp' ); ?></p>
 				<ul class="itcabmc-role-links">
 				<?php foreach ( $roles as $key => $label ) : ?>
-					<li><a <?php echo $role === $key ? 'aria-current="page"' : ''; ?> href="<?php echo esc_url( Admin::url( self::PAGE, array( 'adapter_role' => $key ) ) ); ?>"><?php echo esc_html( translate_user_role( $label ) ); ?></a></li>
+					<li><a <?php echo $role === $key ? 'aria-current="page"' : ''; ?> href="<?php echo esc_url( Admin::url( self::PAGE, array( 'adapter_role' => $key ) ) . '#itcabmc-role-limits' ); ?>"><?php echo esc_html( translate_user_role( $label ) ); ?></a></li>
 				<?php endforeach; ?>
 				</ul>
 			<?php endif; ?>
@@ -177,8 +252,8 @@ final class AdapterScreen {
 					<p class="description"><?php esc_html_e( 'Save each role first. Once enabled, unselected tools are blocked for everyone, including administrators. New tools start blocked.', 'itc-abilities-mcp' ); ?></p>
 				<?php elseif ( ! $id ) : ?>
 					<details>
-						<summary><?php esc_html_e( 'Remove site restrictions', 'itc-abilities-mcp' ); ?></summary>
-						<p><label><input type="checkbox" name="disable" value="1"> <?php esc_html_e( 'Turn off limits for all roles and users. The Adapter may expose additional tools immediately. Saved selections will be kept.', 'itc-abilities-mcp' ); ?></label></p>
+						<summary><?php esc_html_e( 'Remove role restrictions', 'itc-abilities-mcp' ); ?></summary>
+						<p><label><input type="checkbox" name="disable" value="1"> <?php esc_html_e( 'Turn off role and user limits. Site blocks still apply. The Adapter may expose additional tools immediately. Saved selections will be kept.', 'itc-abilities-mcp' ); ?></label></p>
 					</details>
 				<?php endif; ?>
 				<input type="hidden" name="complete" value="yes">

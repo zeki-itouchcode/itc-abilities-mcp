@@ -2,9 +2,9 @@
 
 Run tests/adapter-limits-live.php under the isolated transaction harness on the designated single site and staging shop. Test a role that can create and edit draft pages. Check that the selected user can narrow the role selection and that removing the role selection takes effect immediately.
 
-On staging, WooCommerce registers its own tools. Verify they are absent from ITC settings and client discovery. A selection left by the earlier prototype must never allow inspection or execution of those tools. Test rejected requests without retrieving order data. Keep ITC OAuth grants separate.
+On staging, WooCommerce registers its own tools. Verify they appear in the site block controls only. Block one tool, verify discovery and inspection, then remove the block. Under strict role limits they must stay absent from discovery. A selection left by the earlier prototype must never allow inspection or execution of those tools. Test rejected requests without retrieving order data. Keep ITC OAuth grants separate.
 
-With limits disabled or ITC deactivated, the Adapter's independent server returns to its own policy. Check the underlying WordPress account before removing restrictions.
+With both site blocks and role limits disabled or ITC deactivated, the Adapter's independent server returns to its own policy. Check the underlying WordPress account before removing restrictions.
 
 ## Settings warnings
 

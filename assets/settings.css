@@ -583,3 +583,26 @@
 	background: #fff8df;
 	border-inline-start: 3px solid #dba617;
 }
+
+.itcabmc-limits .itcabmc-tool-block {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	padding-block: 9px;
+}
+
+.itcabmc-tool-block span {
+	flex: 1 1 260px;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.itcabmc-tool-block code {
+	display: block;
+	width: fit-content;
+	max-width: 100%;
+	margin: 4px 0 0;
+	box-sizing: border-box;
+}

@@ -35,11 +35,13 @@ ITC OAuth connections start switched off. The connector limits these connections
 
 **Optional limits for the MCP Adapter default server**
 
-If you already use the Adapter’s default server, open ITC MCP → Default server limits. Choose from reviewed actions only. Save your selections for each role first, then apply limits to the site. Existing clients are affected immediately. Unreviewed tools stay blocked while limits are on, even for administrators. A person with multiple roles gets their combined selections. Under Users → MCP access, you can narrow that selection for one person.
+In ITC MCP → Default server limits, choose **Block** to stop a public tool for everyone on this site, including administrators. Save site blocks separately from role limits. **Use Adapter rules** removes only this block. It never gives anyone permission. Newly registered tools follow the Adapter rules unless role limits are on. Other servers and the ITC sign-in connection are separate.
+
+For stricter control, use role limits. Choose from reviewed actions only. Save your selections for each role first, then apply limits to the site. Existing clients are affected immediately. Unreviewed tools stay blocked while limits are on, even for administrators. A person with multiple roles gets their combined selections. Under Users → MCP access, you can narrow that selection for one person.
 
 These limits only restrict existing default server tools. They never grant WordPress permissions or add tools to the ITC OAuth connection. A tool can read or change several fields. Check what it does before selecting it. Permission hints appear only when the provider declares minimum capabilities and WordPress makes them available.
 
-Other servers, REST access, resources and prompts have separate permissions. Use a dedicated account with the minimum permissions needed. Turning off limits or deactivating ITC restores the Adapter’s own access rules and may expose additional tools.
+Other servers, REST access, resources and prompts have separate permissions. Use a dedicated account with the minimum permissions needed. Turning off role limits keeps site blocks in place. Deactivating ITC restores the Adapter’s own access rules and may expose additional tools.
 
 == Installation ==
 

@@ -11,6 +11,7 @@ namespace ItouchCode\AbilitiesMcp;
 
 /** Narrow tool access on the existing default server without creating credentials. */
 final class AdapterLimits {
+	public const BLOCKS    = 'itcabmc_adapter_blocks';
 	public const OPTION    = 'itcabmc_limit_adapter';
 	public const SERVER    = 'mcp-adapter-default-server';
 	private const DISCOVER = 'mcp-adapter-discover-abilities';
@@ -30,12 +31,27 @@ final class AdapterLimits {
 
 	/** Local inventory only. Never invoke a provider or infer consent from general visibility. */
 	public static function tools(): array {
+		return self::inventory( true );
+	}
+
+	/** Read saved site blocks, including tools from inactive plugins. */
+	public static function blocked(): array {
+		$value = get_option( self::BLOCKS, array() );
+		return is_array( $value ) ? array_filter( $value, 'is_string' ) : array();
+	}
+
+	/**
+	 * List registrations for display. Only the reviewed subset is selectable for grants.
+	 *
+	 * @param bool $reviewed Restrict to reviewed actions.
+	 */
+	public static function inventory( bool $reviewed ): array {
 		$tools = array();
 		foreach ( function_exists( 'wp_get_abilities' ) ? wp_get_abilities() : array() as $ability ) {
 			$name = $ability->get_name();
 			$mcp  = $ability->get_meta()['mcp'] ?? null;
 			if ( is_array( $mcp ) && true === ( $mcp['public'] ?? false ) && 'tool' === ( $mcp['type'] ?? 'tool' )
-				&& EditorialScope::allows( $ability ) ) {
+				&& ( ! $reviewed || EditorialScope::allows( $ability ) ) ) {
 				$tools[ $name ] = $ability->get_label();
 			}
 		}
@@ -85,7 +101,7 @@ final class AdapterLimits {
 			$ceiling = get_user_meta( $user->ID, self::user_key(), true );
 			$names   = is_array( $ceiling ) ? array_intersect( $names, array_filter( $ceiling, 'is_string' ) ) : array();
 		}
-		return array_values( $names );
+		return array_values( array_diff( $names, self::blocked() ) );
 	}
 
 	/** Use a generic denial without revealing tool details. */
@@ -100,6 +116,10 @@ final class AdapterLimits {
 	 * @param mixed $args Submitted tool arguments.
 	 */
 	private static function permits( mixed $tool, mixed $args ): bool {
+		if ( ! self::active() ) {
+			// A site block never supplies an alternative permission or executes a provider.
+			return ! in_array( $tool, self::TARGETS, true ) || ( is_array( $args ) && is_string( $args['ability_name'] ?? null ) && ! in_array( $args['ability_name'], self::blocked(), true ) );
+		}
 		if ( NetworkSettings::paused() || ! AccountAccess::can_connect( get_current_user_id() ) ) {
 			return false;
 		}
@@ -124,10 +144,10 @@ final class AdapterLimits {
 	 * @param \WP_REST_Request $request Incoming REST request.
 	 */
 	public static function screen( mixed $result, array $handler, \WP_REST_Request $request ): mixed {
-		if ( 0 !== strcasecmp( '/mcp/' . self::SERVER, untrailingslashit( $request->get_route() ) ) || ! self::active() || is_wp_error( $result ) ) {
+		if ( 0 !== strcasecmp( '/mcp/' . self::SERVER, untrailingslashit( $request->get_route() ) ) || ( ! self::active() && ! self::blocked() ) || is_wp_error( $result ) ) {
 			return $result;
 		}
-		if ( NetworkSettings::paused() || Readiness::adapter_problem() || ! AccountAccess::can_connect( get_current_user_id() ) ) {
+		if ( self::active() && ( NetworkSettings::paused() || Readiness::adapter_problem() || ! AccountAccess::can_connect( get_current_user_id() ) ) ) {
 			return self::denied();
 		}
 		$body = json_decode( $request->get_body(), true );
@@ -148,10 +168,10 @@ final class AdapterLimits {
 	 * @param object $server Server handling the call.
 	 */
 	public static function check( mixed $args, string $tool, mixed $instance, object $server ): mixed {
-		if ( self::SERVER !== $server->get_server_id() || ! self::active() || is_wp_error( $args ) ) {
+		if ( self::SERVER !== $server->get_server_id() || ( ! self::active() && ! self::blocked() ) || is_wp_error( $args ) ) {
 			return $args;
 		}
-		return ! Readiness::adapter_problem() && self::permits( $tool, $args ) ? $args : self::denied();
+		return ( ! self::active() || ! Readiness::adapter_problem() ) && self::permits( $tool, $args ) ? $args : self::denied();
 	}
 
 	/**
@@ -164,10 +184,10 @@ final class AdapterLimits {
 	 * @param object $server Server handling the call.
 	 */
 	public static function filter_result( mixed $result, mixed $args, string $tool, mixed $instance, object $server ): mixed {
-		if ( self::SERVER !== $server->get_server_id() || ! self::active() ) {
+		if ( self::SERVER !== $server->get_server_id() || ( ! self::active() && ! self::blocked() ) ) {
 			return $result;
 		}
-		if ( 'mcp-adapter-execute-ability' === $tool && is_string( $args['ability_name'] ?? null ) ) {
+		if ( self::active() && 'mcp-adapter-execute-ability' === $tool && is_string( $args['ability_name'] ?? null ) ) {
 			$outcome = ConnectionPolicy::failed( $result ) ? 'failed' : ( ConnectionPolicy::preview( $result ) ? 'preview' : 'done' );
 			Activity::record( get_current_user_id(), __( 'MCP Adapter default server', 'itc-abilities-mcp' ), $args['ability_name'], $outcome );
 		}
@@ -176,6 +196,11 @@ final class AdapterLimits {
 		}
 		if ( ! is_array( $result ) || ! is_array( $result['abilities'] ?? null ) ) {
 			return self::denied();
+		}
+		if ( ! self::active() ) {
+			$blocked             = self::blocked();
+			$result['abilities'] = array_values( array_filter( $result['abilities'], static fn( $row ) => is_array( $row ) && isset( $row['name'] ) && ! in_array( $row['name'], $blocked, true ) ) );
+			return $result;
 		}
 		$allowed = self::allowed( wp_get_current_user() );
 		return array( 'abilities' => array_values( array_filter( $result['abilities'], static fn( $row ) => is_array( $row ) && in_array( $row['name'] ?? null, $allowed, true ) ) ) );

@@ -94,8 +94,55 @@ $save = static function ( $id, $tools, $options = array() ) use ( $assert ) {
 	}
 };
 $assert( ! AdapterLimits::active(), 'Existing default server unchanged before opt-in' );
+$set_blocks = static function ( $blocks ) use ( $assert ) {
+	$_GET = array();
+	ob_start();
+	AdapterScreen::render();
+	$markup = ob_get_clean();
+	preg_match( '/name="itcabmc_block_nonce" value="([^"]+)"/', $markup, $matches );
+	$_SERVER['REQUEST_METHOD'] = 'POST';
+	$_POST = array( 'mode' => 'blocks', 'complete' => 'yes', 'itcabmc_block_nonce' => $matches[1] );
+	foreach ( AdapterLimits::inventory( false ) as $name => $label ) {
+		$_POST[ 'block_' . hash( 'sha256', $name ) ] = in_array( $name, $blocks, true ) ? 'block' : 'inherit';
+	}
+	$_REQUEST = $_POST;
+	$redirect = static function ( $url ) {
+		throw new RuntimeException( str_contains( $url, 'saved=1' ) ? 'saved' : 'failed' );
+	};
+	add_filter( 'wp_redirect', $redirect, -9999 );
+	try {
+		AdapterScreen::save();
+	} catch ( RuntimeException $e ) {
+		$assert( 'saved' === $e->getMessage(), 'Saved site blocks' );
+	} finally {
+		remove_filter( 'wp_redirect', $redirect, -9999 );
+	}
+};
+$target = $wc ? 'woocommerce/orders-query' : $first;
+$assert( ! AdapterLimits::blocked(), 'No inherited site blocks on clean install' );
+$before = array_column( $call( $discover, array() )['abilities'], 'name' );
+$assert( in_array( $target, $before, true ), 'Target initially discoverable' );
+$set_blocks( array( $target ) );
+ob_start();
+AdapterScreen::render();
+$reloaded = ob_get_clean();
+$assert( 1 === preg_match( '/name="block_' . hash( 'sha256', $target ) . '"[^<]*<option[^<]*<\/option>\s*<option value="block"\s+selected=/s', $reloaded ), 'Saved block shown on reload' );
+$request = new WP_REST_Request( 'POST', '/mcp/' . AdapterLimits::SERVER );
+$request->set_body( wp_json_encode( array( 'method' => 'tools/call', 'params' => array( 'name' => $exec, 'arguments' => array( 'ability_name' => $target ) ) ) ) );
+$assert( is_wp_error( AdapterLimits::screen( null, array(), $request ) ), 'Site block stops default REST tool call' );
+$earlier = new WP_Error( 'provider_denied' );
+$assert( $earlier === AdapterLimits::check( $earlier, $exec, null, $server ), 'Existing denials preserved' );
+$after = array_column( $call( $discover, array() )['abilities'], 'name' );
+$assert( array_values( array_diff( $before, array( $target ) ) ) === $after, 'Only the chosen action disappears' );
+$assert( is_wp_error( $call( $info, array( 'ability_name' => $target ) ) ), 'Site block prevents inspection' );
+$assert( is_wp_error( AdapterLimits::check( array( 'ability_name' => $target ), $exec, null, $server ) ), 'Site block stops execution before provider' );
+$set_blocks( array() );
+$assert( $before === array_column( $call( $discover, array() )['abilities'], 'name' ), 'Removing block restores original catalog only' );
 $save( 0, array( $first, $second ), array( 'enable' => '1' ) );
 $assert( AdapterLimits::active(), 'Limits activated by explicit save' );
+$set_blocks( array( $first ) );
+$assert( is_wp_error( $call( $info, array( 'ability_name' => $first ) ) ), 'Site block wins over role selection' );
+$set_blocks( array() );
 $assert( count( $call( $discover, array() )['abilities'] ) === 2, 'Filtered real Adapter catalog' );
 $assert( is_wp_error( $call( $info, array( 'ability_name' => $wc ? 'woocommerce/orders-query' : 'itcabmc-content/publish-page' ) ) ), 'Adapter refuses unlisted inspection' );
 $assert( ! is_wp_error( $call( $info, array( 'ability_name' => $first ) ) ), 'Permitted inspection' );
@@ -111,7 +158,7 @@ foreach ( $blocked as $slug ) {
 	$name = ( $wc ? 'woocommerce/' : 'itcabmc-content/' ) . $slug;
 	$assert( wp_has_ability( $name ), 'Provider registered ' . $name );
 	if ( $wc ) {
-		$assert( ! isset( $inventory[ $name ] ) && ! str_contains( $html, $name ) && ! ConnectionPolicy::eligible( wp_get_ability( $name ) ), 'Excluded from settings and OAuth ' . $name );
+		$assert( ! isset( $inventory[ $name ] ) && str_contains( $html, $name ) && ! ConnectionPolicy::eligible( wp_get_ability( $name ) ), 'Visible for blocking only, excluded from OAuth ' . $name );
 	}
 	foreach ( array( $info, $exec ) as $tool ) {
 		$args = array( 'ability_name' => $name );
