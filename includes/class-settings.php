@@ -499,7 +499,7 @@ final class Settings {
 	 * @param bool            $inherit Show the user's role defaults.
 	 */
 	private static function adapter_state( string|\WP_User $subject, bool $inherit = false ): array {
-		$tools   = AdapterLimits::inventory( false );
+		$tools   = AdapterLimits::inventory( false, true );
 		$blocked = is_string( $subject ) ? AdapterLimits::role_blocks( $subject ) : AdapterLimits::personal( $subject->ID );
 		$locked  = array();
 		if ( ! is_string( $subject ) ) {

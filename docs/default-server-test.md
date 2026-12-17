@@ -10,3 +10,9 @@ With both site blocks and role limits disabled or ITC deactivated, the Adapter's
 
 
 The default server limits screen compares declared minimum capabilities with the selected role or user when WordPress provides get_required_capabilities() (7.2+). Role checks describe that role alone. Additional roles, individual capabilities and provider checks can change the outcome. If a tool declares no minimum capabilities, the screen shows no hint. This also applies to the connector’s own tools. A missing hint does not imply access. No provider permission or execution callback is invoked to guess the result. A checkbox saves a policy selection only.
+
+### Registry discovery and staged tools
+
+Compare the default server discovery results with the unfiltered tool inventory before applying blocks. Adapter public metadata can inherit a top-level public flag. Explicit private tools remain private. Exercise a Core read tool in both the role block and discovery tests. Strict mode and the ITC connection continue to use their separate reviewed lists.
+
+A provider can offer restrictions before opting in by declaring a tool with explicit `mcp.public=false`, `itcabmc_preconfigure=true` and an optional `itcabmc_settings` path to a WordPress options page with a fragment. These names are for editing restrictions only. They are excluded from endpoint counts and cannot be enabled by an ITC grant. Check the original provider endpoint separately.

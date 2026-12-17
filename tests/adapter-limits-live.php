@@ -125,7 +125,7 @@ $set_blocks = static function ( $blocks, $role = 'administrator' ) use ( $submit
 	}
 	$markup = ob_get_clean();
 	preg_match( '/name="baseline" value="([^"]+)"/', $markup, $matches );
-	$data = array( 'adapter_complete' => 'yes', 'baseline' => $matches[1], 'adapter_pass' => array_diff( array_keys( AdapterLimits::inventory( false ) ), $blocks ?? array() ) );
+	$data = array( 'adapter_complete' => 'yes', 'baseline' => $matches[1], 'adapter_pass' => array_diff( array_keys( AdapterLimits::inventory( false, true ) ), $blocks ?? array() ) );
 	if ( $role ) {
 		$submit( $data + array( 'role' => $role, 'abilities' => AbilityAccess::defaults( $role ), '_wpnonce' => wp_create_nonce( 'itcabmc_role_policy_' . $role ) ), array( Settings::class, 'save_role_policy' ) );
 	} else {
@@ -135,6 +135,20 @@ $set_blocks = static function ( $blocks, $role = 'administrator' ) use ( $submit
 $target = $wc ? 'woocommerce/orders-query' : $first;
 $assert( ! AdapterLimits::blocked(), 'No inherited role blocks on clean install' );
 $before = array_column( $call( $discover, array() )['abilities'], 'name' );
+$sorted = $before;
+sort( $sorted );
+$assert( $sorted === array_keys( AdapterLimits::inventory( false ) ), 'Role inventory matches Adapter discovery' );
+foreach ( array( 'core/get-site-info', 'itc-forms/list-templates' ) as $candidate ) {
+	if ( ! in_array( $candidate, $before, true ) && ! isset( AdapterLimits::inventory( false, true )[ $candidate ] ) ) {
+		continue;
+	}
+	$assert( ! ConnectionPolicy::eligible( wp_get_ability( $candidate ) ), 'Not an ITC OAuth grant: ' . $candidate );
+	$set_blocks( array( $candidate ) );
+	$assert( in_array( $candidate, AdapterLimits::blocked(), true ), 'Saved restriction for ' . $candidate );
+	$assert( ! in_array( $candidate, array_column( $call( $discover, array() )['abilities'], 'name' ), true ), 'Blocked tool absent from discovery' );
+	$assert( is_wp_error( AdapterLimits::check( array( 'ability_name' => $candidate ), $exec, null, $server ) ), 'Blocked before provider execution' );
+	$set_blocks( array() );
+}
 $assert( in_array( $target, $before, true ), 'Target initially discoverable' );
 $set_blocks( array( $target ), 'editor' );
 $assert( ! AdapterLimits::blocked() && $before === array_column( $call( $discover, array() )['abilities'], 'name' ), 'Blocking editor leaves administrator unaffected' );

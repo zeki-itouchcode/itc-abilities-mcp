@@ -29,7 +29,7 @@ final class AdapterLimits {
 		return (bool) get_option( self::OPTION, false );
 	}
 
-	/** Local inventory only. Never invoke a provider or infer consent from general visibility. */
+	/** Keep strict mode restricted to explicitly reviewed MCP registrations. */
 	public static function tools(): array {
 		return self::inventory( true );
 	}
@@ -96,19 +96,39 @@ final class AdapterLimits {
 	 * List registrations for display. Only the reviewed subset is selectable for grants.
 	 *
 	 * @param bool $reviewed Restrict to reviewed actions.
+	 * @param bool $planning Include explicitly staged tools for editing restrictions only.
 	 */
-	public static function inventory( bool $reviewed ): array {
+	public static function inventory( bool $reviewed, bool $planning = false ): array {
 		$tools = array();
 		foreach ( function_exists( 'wp_get_abilities' ) ? wp_get_abilities() : array() as $ability ) {
 			$name = $ability->get_name();
-			$mcp  = $ability->get_meta()['mcp'] ?? null;
-			if ( is_array( $mcp ) && true === ( $mcp['public'] ?? false ) && 'tool' === ( $mcp['type'] ?? 'tool' )
-				&& ( ! $reviewed || EditorialScope::allows( $ability ) ) ) {
-				$tools[ $name ] = $ability->get_label();
+			$meta = $ability->get_meta();
+			$mcp  = $meta['mcp'] ?? array();
+			if ( ! is_array( $mcp ) || in_array( $mcp['type'] ?? 'tool', array( 'resource', 'prompt' ), true ) ) {
+				continue;
 			}
+			if ( $reviewed ) {
+				if ( true !== ( $mcp['public'] ?? false ) || 'tool' !== ( $mcp['type'] ?? 'tool' ) || ! EditorialScope::allows( $ability ) ) {
+					continue;
+				}
+			} elseif ( ! self::exposed( $ability ) && ! ( $planning && true === ( $meta['itcabmc_preconfigure'] ?? false ) && false === ( $mcp['public'] ?? null ) ) ) {
+				continue;
+			}
+			$tools[ $name ] = $ability->get_label();
 		}
 		ksort( $tools );
 		return $tools;
+	}
+
+	/**
+	 * Use the installed Adapter's own exposure rules for restrictions only.
+	 *
+	 * @param \WP_Ability $ability Registered ability.
+	 */
+	public static function exposed( \WP_Ability $ability ): bool {
+		return is_callable( array( \WP\MCP\Abilities\McpAbilityExposure::class, 'is_public' ) )
+			? \WP\MCP\Abilities\McpAbilityExposure::is_public( $ability )
+			: true === ( $ability->get_meta()['mcp']['public'] ?? false );
 	}
 
 	/**

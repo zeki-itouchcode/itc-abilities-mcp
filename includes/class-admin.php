@@ -296,6 +296,8 @@ final class Admin {
 	 */
 	private static function adapter_row( array $group ): void {
 		$provider = $group['adapter'];
+		$pending  = ! empty( $group['pending'] );
+		$settings = reset( $group['abilities'] )->get_meta()['itcabmc_settings'] ?? '';
 		$off      = in_array( $provider, AdapterLimits::providers(), true );
 		$intent   = $off ? 'restore' : 'block';
 		?>
@@ -303,13 +305,21 @@ final class Admin {
 			<div>
 				<strong><?php echo esc_html( $group['label'] ); ?></strong> <span class="itcabmc-route"><?php esc_html_e( 'MCP Adapter', 'itc-abilities-mcp' ); ?></span>
 				<p class="description">
-					<strong><?php echo $off ? esc_html__( 'Off for everyone', 'itc-abilities-mcp' ) : esc_html__( 'On', 'itc-abilities-mcp' ); ?></strong>
+					<strong><?php echo $pending ? esc_html__( 'Off in plugin settings', 'itc-abilities-mcp' ) : ( $off ? esc_html__( 'Off for everyone', 'itc-abilities-mcp' ) : esc_html__( 'On', 'itc-abilities-mcp' ) ); ?></strong>
 					· <?php echo esc_html( Settings::ability_count( count( $group['abilities'] ) ) ); ?>
-					<?php if ( ! $off ) : ?>
+					<?php if ( ! $off && ! $pending ) : ?>
 						· <?php echo AdapterLimits::active() ? esc_html__( 'Strict limits apply', 'itc-abilities-mcp' ) : esc_html__( 'Plugin permissions still apply', 'itc-abilities-mcp' ); ?>
 					<?php endif; ?>
 				</p>
 			</div>
+			<?php if ( $pending ) : ?>
+				<div class="itcabmc-actions">
+					<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Roles', 'itc-abilities-mcp' ); ?></a>
+					<?php if ( is_string( $settings ) && preg_match( '/^options-[a-z]+\.php#[a-z0-9-]+$/D', $settings ) ) : ?>
+						<a class="button" href="<?php echo esc_url( admin_url( $settings ) ); ?>"><?php esc_html_e( 'Review settings', 'itc-abilities-mcp' ); ?></a>
+					<?php endif; ?>
+				</div>
+			<?php else : ?>
 			<form class="itcabmc-actions" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="itcabmc_provider">
 				<input type="hidden" name="provider" value="<?php echo esc_attr( $provider ); ?>">
@@ -318,9 +328,14 @@ final class Admin {
 				<?php submit_button( $off ? __( 'Turn on', 'itc-abilities-mcp' ) : __( 'Turn off', 'itc-abilities-mcp' ), 'secondary', '', false ); ?>
 				<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Roles', 'itc-abilities-mcp' ); ?></a>
 			</form>
+			<?php endif; ?>
 			<details class="itcabmc-provider-info">
 					<summary><?php esc_html_e( 'What can these tools do?', 'itc-abilities-mcp' ); ?></summary>
+					<?php if ( $pending ) : ?>
+						<p class="description"><?php esc_html_e( 'You can block tools before connecting the plugin. Saving a role does not enable these tools.', 'itc-abilities-mcp' ); ?></p>
+					<?php else : ?>
 					<p class="description"><?php esc_html_e( 'Turning this off blocks all these tools on the default server. Turning it back on keeps role and user restrictions. Descriptions and effects come from the plugin.', 'itc-abilities-mcp' ); ?></p>
+					<?php endif; ?>
 					<ul>
 						<?php foreach ( $group['abilities'] as $ability ) : ?>
 							<li><strong><?php echo esc_html( $ability->get_label() ); ?></strong> <?php AbilityPicker::impact( $ability ); ?>
@@ -343,7 +358,7 @@ final class Admin {
 		$off      = in_array( $provider, $disabled, true );
 		$intent   = $off ? 'restore' : 'block';
 		check_admin_referer( 'itcabmc_provider_' . $intent . '_' . $provider, 'itcabmc_nonce_' . $provider );
-		if ( Request::field( 'intent' ) !== $intent || ! in_array( $provider, array_column( Levels::display_groups(), 'adapter' ), true ) ) {
+		if ( Request::field( 'intent' ) !== $intent || ! in_array( $provider, array_column( array_filter( Levels::display_groups(), static fn( $group ) => empty( $group['pending'] ) ), 'adapter' ), true ) ) {
 			wp_die( esc_html__( 'Reload and review this provider.', 'itc-abilities-mcp' ) );
 		}
 		$next = $off ? array_values( array_diff( $disabled, array( $provider ) ) ) : array_merge( $disabled, array( $provider ) );

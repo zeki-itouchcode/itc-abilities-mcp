@@ -91,13 +91,15 @@ final class Levels {
 	public static function display_groups(): array {
 		$groups = self::groups();
 		$extra  = array();
-		foreach ( AdapterLimits::inventory( false ) as $name => $label ) {
+		foreach ( AdapterLimits::inventory( false, true ) as $name => $label ) {
 			$provider = explode( '/', $name, 2 )[0];
 			if ( isset( $groups[ $provider ]['abilities'][ $name ] ) ) {
 				continue;
 			}
 			$ability                             = wp_get_ability( $name );
-			$key                                 = 'adapter-' . $provider;
+			$pending                             = ! AdapterLimits::exposed( $ability );
+			$key                                 = ( $pending ? 'pending-' : 'adapter-' ) . $provider;
+			$extra[ $key ]['pending']            = $pending;
 			$extra[ $key ]['label']            ??= self::group_label( $provider, $ability );
 			$extra[ $key ]['adapter']            = $provider;
 			$extra[ $key ]['abilities'][ $name ] = $ability;

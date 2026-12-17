@@ -51,7 +51,7 @@ final class AbilityPicker {
 				<summary>
 					<span class="itcabmc-provider-name"><strong><?php echo esc_html( $group['label'] ); ?></strong>
 						<?php if ( null !== $adapter ) : ?>
-							<span class="itcabmc-route"><?php echo $external ? esc_html__( 'MCP Adapter', 'itc-abilities-mcp' ) : esc_html__( 'ITC sign-in', 'itc-abilities-mcp' ); ?></span>
+							<span class="itcabmc-route"><?php echo ! empty( $group['pending'] ) ? esc_html__( 'Off in plugin settings', 'itc-abilities-mcp' ) : ( $external ? esc_html__( 'MCP Adapter', 'itc-abilities-mcp' ) : esc_html__( 'ITC sign-in', 'itc-abilities-mcp' ) ); ?></span>
 						<?php endif; ?>
 					</span>
 					<?php if ( $read_only && ! $external ) : ?>
@@ -61,7 +61,9 @@ final class AbilityPicker {
 					<?php endif; ?>
 					<span class="itcabmc-toggle" aria-hidden="true"></span>
 				</summary>
-				<?php if ( $external ) : ?>
+				<?php if ( ! empty( $group['pending'] ) ) : ?>
+					<p class="description itcabmc-group-help"><?php esc_html_e( 'Uncheck tools to block them before connecting the plugin. Saving here does not turn them on.', 'itc-abilities-mcp' ); ?></p>
+				<?php elseif ( $external ) : ?>
 					<p class="description itcabmc-group-help"><?php esc_html_e( 'Uncheck a tool to block it on the default server. Checked tools still require the plugin’s permission.', 'itc-abilities-mcp' ); ?></p>
 				<?php endif; ?>
 				<?php if ( 'itcabmc-content' === $key ) : ?>
