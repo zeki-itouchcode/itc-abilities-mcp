@@ -95,20 +95,28 @@ final class AdapterScreen {
 		exit;
 	}
 
-	/** Tie the block form to this site, inventory and existing restrictions. */
-	private static function block_action(): string {
-		return self::ACTION . '-blocks-' . hash( 'sha256', (string) wp_json_encode( array( get_current_blog_id(), AdapterLimits::active(), AdapterLimits::blocked(), AdapterLimits::inventory( false ) ) ) );
+	/**
+	 * Bind the form to one site, role, inventory and saved selection.
+	 *
+	 * @param string $role WordPress role key.
+	 */
+	private static function block_action( string $role ): string {
+		return self::ACTION . '-blocks-' . hash( 'sha256', (string) wp_json_encode( array( get_current_blog_id(), $role, AdapterLimits::active(), AdapterLimits::role_blocks( $role ), AdapterLimits::inventory( false ) ) ) );
 	}
 
 	/** Only remove a block on an explicit, valid choice for a currently registered tool. */
 	private static function save_blocks(): void {
-		check_admin_referer( self::block_action(), 'itcabmc_block_nonce' );
-		$blocked = AdapterLimits::blocked();
+		$role = Request::field( 'adapter_role' );
+		if ( ! isset( self::roles()[ $role ] ) || 'yes' !== Request::field( 'complete' ) ) {
+			wp_die( esc_html__( 'Check the selection and try again.', 'itc-abilities-mcp' ) );
+		}
+		check_admin_referer( self::block_action( $role ), 'itcabmc_block_nonce' );
+		$blocked = AdapterLimits::role_blocks( $role );
 		$tools   = AdapterLimits::inventory( false );
 		$next    = array_diff( $blocked, array_keys( $tools ) );
 		foreach ( $tools as $name => $label ) {
 			$choice = Request::field( 'block_' . hash( 'sha256', $name ) );
-			if ( ! in_array( $choice, array( 'block', 'inherit' ), true ) || 'yes' !== Request::field( 'complete' ) ) {
+			if ( ! in_array( $choice, array( 'block', 'inherit' ), true ) ) {
 				wp_die( esc_html__( 'Check the selection and try again.', 'itc-abilities-mcp' ) );
 			}
 			if ( 'block' === $choice ) {
@@ -116,28 +124,48 @@ final class AdapterScreen {
 			}
 		}
 		$next = array_values( $next );
-		update_option( AdapterLimits::BLOCKS, $next, false );
-		if ( AdapterLimits::blocked() !== $next ) {
+		update_option( AdapterLimits::BLOCKS . $role, $next, false );
+		if ( AdapterLimits::role_blocks( $role ) !== $next ) {
 			wp_die( esc_html__( 'Could not save the limits. Reload and check your settings.', 'itc-abilities-mcp' ) );
 		}
-		wp_safe_redirect( Admin::url( self::PAGE, array( 'saved' => '1' ) ) );
+		wp_safe_redirect(
+			Admin::url(
+				Admin::ROLES,
+				array(
+					'role'         => $role,
+					'blocks_saved' => '1',
+				)
+			) . '#itcabmc-blocks'
+		);
 		exit;
 	}
 
-	/** List all public tool registrations separately from reviewed role selections. */
-	private static function blocks(): void {
+	/**
+	 * Keep default server restrictions separate from ITC sign-in permissions.
+	 *
+	 * @param string $role WordPress role key.
+	 */
+	public static function blocks( string $role ): void {
+		if ( ! current_user_can( 'manage_options' ) || ! isset( self::roles()[ $role ] ) ) {
+			return;
+		}
 		$tools   = AdapterLimits::inventory( false );
-		$blocked = AdapterLimits::blocked();
+		$blocked = AdapterLimits::role_blocks( $role );
 		if ( ! $tools ) {
+			echo '<p id="itcabmc-blocks">' . esc_html__( 'No public MCP tools are registered.', 'itc-abilities-mcp' ) . '</p>';
 			return;
 		}
 		?>
-		<form class="itcabmc-card" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+		<form id="itcabmc-blocks" class="itcabmc-card itcabmc-limits" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::ACTION ); ?>">
 			<input type="hidden" name="mode" value="blocks">
-			<?php wp_nonce_field( self::block_action(), 'itcabmc_block_nonce' ); ?>
-			<h2><?php esc_html_e( 'Block tools for everyone', 'itc-abilities-mcp' ); ?></h2>
-			<p><?php esc_html_e( 'These public tools come from WordPress and your plugins. A block stops everyone, including administrators, on the default server. Removing it still leaves all other permission checks in place.', 'itc-abilities-mcp' ); ?></p>
+			<input type="hidden" name="adapter_role" value="<?php echo esc_attr( $role ); ?>">
+			<?php wp_nonce_field( self::block_action( $role ), 'itcabmc_block_nonce' ); ?>
+			<h2><?php echo esc_html( sprintf( /* translators: %s: WordPress role. */ __( 'Default server tools for %s', 'itc-abilities-mcp' ), translate_user_role( self::roles()[ $role ] ) ) ); ?></h2>
+			<?php if ( '1' === Request::query( 'blocks_saved' ) ) : ?>
+				<p role="status"><strong><?php esc_html_e( 'Tool restrictions saved.', 'itc-abilities-mcp' ); ?></strong></p>
+			<?php endif; ?>
+			<p><?php esc_html_e( 'Block a tool for this role on the MCP Adapter default server. A block on any role wins. Choose “Use Adapter rules” to remove this restriction without granting access. ITC sign-in is separate.', 'itc-abilities-mcp' ); ?></p>
 			<?php if ( AdapterLimits::active() ) : ?>
 				<p><strong><?php esc_html_e( 'Role limits are on. Unreviewed tools stay blocked regardless of the choice below.', 'itc-abilities-mcp' ); ?></strong></p>
 			<?php endif; ?>
@@ -157,7 +185,7 @@ final class AdapterScreen {
 				</label>
 			<?php endforeach; ?>
 			<input type="hidden" name="complete" value="yes">
-			<?php submit_button( __( 'Save site blocks', 'itc-abilities-mcp' ) ); ?>
+			<?php submit_button( __( 'Save tool restrictions', 'itc-abilities-mcp' ) ); ?>
 		</form>
 		<?php
 	}
@@ -196,8 +224,7 @@ final class AdapterScreen {
 				<div class="notice notice-warning inline"><p><?php esc_html_e( 'The Adapter could not be verified. Role limits block this endpoint when verification fails. Do not rely on site blocks alone with an unsupported Adapter.', 'itc-abilities-mcp' ); ?></p></div>
 			<?php endif; ?>
 			<?php if ( ! $id ) : ?>
-				<p><a href="#itcabmc-role-limits"><?php esc_html_e( 'Jump to role limits', 'itc-abilities-mcp' ); ?></a></p>
-				<?php self::blocks(); ?>
+				<p><a href="<?php echo esc_url( Admin::url( Admin::ROLES, array( 'role' => $role ) ) . '#itcabmc-blocks' ); ?>"><?php esc_html_e( 'Block individual plugin tools for this role', 'itc-abilities-mcp' ); ?></a></p>
 				<h2 id="itcabmc-role-limits"><?php esc_html_e( 'Optional role limits for reviewed tools', 'itc-abilities-mcp' ); ?></h2>
 			<?php endif; ?>
 			<?php if ( $id ) : ?>
@@ -253,7 +280,7 @@ final class AdapterScreen {
 				<?php elseif ( ! $id ) : ?>
 					<details>
 						<summary><?php esc_html_e( 'Remove role restrictions', 'itc-abilities-mcp' ); ?></summary>
-						<p><label><input type="checkbox" name="disable" value="1"> <?php esc_html_e( 'Turn off role and user limits. Site blocks still apply. The Adapter may expose additional tools immediately. Saved selections will be kept.', 'itc-abilities-mcp' ); ?></label></p>
+						<p><label><input type="checkbox" name="disable" value="1"> <?php esc_html_e( 'Turn off role and user limits. Individual tool blocks still apply. The Adapter may expose additional tools immediately. Saved selections will be kept.', 'itc-abilities-mcp' ); ?></label></p>
 					</details>
 				<?php endif; ?>
 				<input type="hidden" name="complete" value="yes">

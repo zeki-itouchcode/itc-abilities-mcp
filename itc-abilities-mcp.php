@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ITC Abilities MCP
  * Description: Let AI assistants use reviewed WordPress editorial abilities, with browser sign-in, roles and an activity log.
- * Version: 1.2.0
+ * Version: 1.2.1-beta.1
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Requires Plugins: mcp-adapter

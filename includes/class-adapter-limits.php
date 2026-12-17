@@ -11,7 +11,7 @@ namespace ItouchCode\AbilitiesMcp;
 
 /** Narrow tool access on the existing default server without creating credentials. */
 final class AdapterLimits {
-	public const BLOCKS    = 'itcabmc_adapter_blocks';
+	public const BLOCKS    = 'itcabmc_adapter_blocks_';
 	public const OPTION    = 'itcabmc_limit_adapter';
 	public const SERVER    = 'mcp-adapter-default-server';
 	private const DISCOVER = 'mcp-adapter-discover-abilities';
@@ -34,10 +34,28 @@ final class AdapterLimits {
 		return self::inventory( true );
 	}
 
-	/** Read saved site blocks, including tools from inactive plugins. */
-	public static function blocked(): array {
-		$value = get_option( self::BLOCKS, array() );
+	/**
+	 * Keep blocks for absent providers so reactivation cannot clear a restriction.
+	 *
+	 * @param string $role WordPress role key.
+	 */
+	public static function role_blocks( string $role ): array {
+		$value = get_option( self::BLOCKS . $role, array() );
 		return is_array( $value ) ? array_filter( $value, 'is_string' ) : array();
+	}
+
+	/**
+	 * A block on any assigned role wins.
+	 *
+	 * @param \WP_User|null $user Account under review or the current user.
+	 */
+	public static function blocked( ?\WP_User $user = null ): array {
+		$user    = $user ?? wp_get_current_user();
+		$blocked = array();
+		foreach ( $user->roles as $role ) {
+			$blocked = array_merge( $blocked, self::role_blocks( $role ) );
+		}
+		return array_unique( $blocked );
 	}
 
 	/**
@@ -101,7 +119,7 @@ final class AdapterLimits {
 			$ceiling = get_user_meta( $user->ID, self::user_key(), true );
 			$names   = is_array( $ceiling ) ? array_intersect( $names, array_filter( $ceiling, 'is_string' ) ) : array();
 		}
-		return array_values( array_diff( $names, self::blocked() ) );
+		return array_values( array_diff( $names, self::blocked( $user ) ) );
 	}
 
 	/** Use a generic denial without revealing tool details. */

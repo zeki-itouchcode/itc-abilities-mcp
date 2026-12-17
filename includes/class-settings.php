@@ -312,6 +312,7 @@ final class Settings {
 				<?php submit_button( __( 'Show abilities', 'itc-abilities-mcp' ), 'secondary', '', false ); ?>
 			</form>
 			<?php if ( '' !== $role ) : ?>
+				<p><a href="#itcabmc-blocks"><?php esc_html_e( 'Block individual tools on the MCP Adapter default server', 'itc-abilities-mcp' ); ?></a></p>
 				<?php RoleTemplate::network_form( $role ); ?>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itcabmc-policy-form" id="itcabmc-role-abilities" data-access-editor="role" data-role-settings data-conflict="<?php esc_attr_e( 'The saved role changed in another session. Reload the page and review the current policy before saving.', 'itc-abilities-mcp' ); ?>" data-error="<?php esc_attr_e( 'Could not confirm the save. Your selections are still here.', 'itc-abilities-mcp' ); ?>">
 					<input type="hidden" name="action" value="itcabmc_role_policy">
@@ -330,6 +331,9 @@ final class Settings {
 			<?php endif; ?>
 		</section>
 		<?php
+		if ( '' !== $role ) {
+			AdapterScreen::blocks( $role );
+		}
 	}
 
 	/**

@@ -23,6 +23,7 @@ $inventory = AdapterLimits::tools();
 $assert( isset( $inventory[ $first ], $inventory[ $second ] ), 'Tools discovered' );
 ob_start();
 AdapterScreen::render();
+AdapterScreen::blocks( 'editor' );
 $html = ob_get_clean();
 $assert( str_contains( $html, $first ) && str_contains( $html, 'name="_wpnonce"' ), 'Settings inventory and nonce' );
 $subscriber = get_role( 'subscriber' );
@@ -94,14 +95,14 @@ $save = static function ( $id, $tools, $options = array() ) use ( $assert ) {
 	}
 };
 $assert( ! AdapterLimits::active(), 'Existing default server unchanged before opt-in' );
-$set_blocks = static function ( $blocks ) use ( $assert ) {
+$set_blocks = static function ( $blocks, $role = 'administrator' ) use ( $assert ) {
 	$_GET = array();
 	ob_start();
-	AdapterScreen::render();
+	AdapterScreen::blocks( $role );
 	$markup = ob_get_clean();
 	preg_match( '/name="itcabmc_block_nonce" value="([^"]+)"/', $markup, $matches );
 	$_SERVER['REQUEST_METHOD'] = 'POST';
-	$_POST = array( 'mode' => 'blocks', 'complete' => 'yes', 'itcabmc_block_nonce' => $matches[1] );
+	$_POST = array( 'mode' => 'blocks', 'adapter_role' => $role, 'complete' => 'yes', 'itcabmc_block_nonce' => $matches[1] );
 	foreach ( AdapterLimits::inventory( false ) as $name => $label ) {
 		$_POST[ 'block_' . hash( 'sha256', $name ) ] = in_array( $name, $blocks, true ) ? 'block' : 'inherit';
 	}
@@ -113,35 +114,41 @@ $set_blocks = static function ( $blocks ) use ( $assert ) {
 	try {
 		AdapterScreen::save();
 	} catch ( RuntimeException $e ) {
-		$assert( 'saved' === $e->getMessage(), 'Saved site blocks' );
+		$assert( 'saved' === $e->getMessage(), 'Saved role blocks' );
 	} finally {
 		remove_filter( 'wp_redirect', $redirect, -9999 );
 	}
 };
 $target = $wc ? 'woocommerce/orders-query' : $first;
-$assert( ! AdapterLimits::blocked(), 'No inherited site blocks on clean install' );
+$assert( ! AdapterLimits::blocked(), 'No inherited role blocks on clean install' );
 $before = array_column( $call( $discover, array() )['abilities'], 'name' );
 $assert( in_array( $target, $before, true ), 'Target initially discoverable' );
+$set_blocks( array( $target ), 'editor' );
+$assert( ! AdapterLimits::blocked() && $before === array_column( $call( $discover, array() )['abilities'], 'name' ), 'Blocking editor leaves administrator unaffected' );
+$subject = clone wp_get_current_user();
+$subject->roles = array( 'editor', 'administrator' );
+$assert( in_array( $target, AdapterLimits::blocked( $subject ), true ), 'Block wins across roles' );
+$set_blocks( array(), 'editor' );
 $set_blocks( array( $target ) );
 ob_start();
-AdapterScreen::render();
+AdapterScreen::blocks( 'administrator' );
 $reloaded = ob_get_clean();
 $assert( 1 === preg_match( '/name="block_' . hash( 'sha256', $target ) . '"[^<]*<option[^<]*<\/option>\s*<option value="block"\s+selected=/s', $reloaded ), 'Saved block shown on reload' );
 $request = new WP_REST_Request( 'POST', '/mcp/' . AdapterLimits::SERVER );
 $request->set_body( wp_json_encode( array( 'method' => 'tools/call', 'params' => array( 'name' => $exec, 'arguments' => array( 'ability_name' => $target ) ) ) ) );
-$assert( is_wp_error( AdapterLimits::screen( null, array(), $request ) ), 'Site block stops default REST tool call' );
+$assert( is_wp_error( AdapterLimits::screen( null, array(), $request ) ), 'Role block stops default REST tool call' );
 $earlier = new WP_Error( 'provider_denied' );
 $assert( $earlier === AdapterLimits::check( $earlier, $exec, null, $server ), 'Existing denials preserved' );
 $after = array_column( $call( $discover, array() )['abilities'], 'name' );
 $assert( array_values( array_diff( $before, array( $target ) ) ) === $after, 'Only the chosen action disappears' );
-$assert( is_wp_error( $call( $info, array( 'ability_name' => $target ) ) ), 'Site block prevents inspection' );
-$assert( is_wp_error( AdapterLimits::check( array( 'ability_name' => $target ), $exec, null, $server ) ), 'Site block stops execution before provider' );
+$assert( is_wp_error( $call( $info, array( 'ability_name' => $target ) ) ), 'Role block prevents inspection' );
+$assert( is_wp_error( AdapterLimits::check( array( 'ability_name' => $target ), $exec, null, $server ) ), 'Role block stops execution before provider' );
 $set_blocks( array() );
 $assert( $before === array_column( $call( $discover, array() )['abilities'], 'name' ), 'Removing block restores original catalog only' );
 $save( 0, array( $first, $second ), array( 'enable' => '1' ) );
 $assert( AdapterLimits::active(), 'Limits activated by explicit save' );
 $set_blocks( array( $first ) );
-$assert( is_wp_error( $call( $info, array( 'ability_name' => $first ) ) ), 'Site block wins over role selection' );
+$assert( is_wp_error( $call( $info, array( 'ability_name' => $first ) ) ), 'Role block wins over role selection' );
 $set_blocks( array() );
 $assert( count( $call( $discover, array() )['abilities'] ) === 2, 'Filtered real Adapter catalog' );
 $assert( is_wp_error( $call( $info, array( 'ability_name' => $wc ? 'woocommerce/orders-query' : 'itcabmc-content/publish-page' ) ) ), 'Adapter refuses unlisted inspection' );
