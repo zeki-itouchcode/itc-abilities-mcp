@@ -120,7 +120,7 @@ function accessChangesPending( form ) {
 	const source = form.querySelector( 'input[type=radio]:checked' );
 	if ( source && ! source.defaultChecked ) return true;
 	if ( source && [ 'inherit', 'user-policy' ].includes( source.value ) ) return false;
-	return Array.from( form.querySelectorAll( '[name="abilities[]"]' ) ).some( input => input.checked !== input.defaultChecked );
+	return Array.from( form.querySelectorAll( '[name="abilities[]"], [name="adapter_pass[]"]' ) ).some( input => input.checked !== input.defaultChecked );
 }
 
 function showAccessChanges( form ) {
@@ -144,15 +144,15 @@ function updateGroupCounts( root ) {
 	const lang = document.documentElement.lang || undefined;
 	for ( const counter of root.querySelectorAll( '[data-count-format]' ) ) {
 		const group = counter.closest( '[data-group]' );
-		const selected = group.querySelectorAll( 'input:checked' ).length;
-		const total = group.querySelectorAll( 'input' ).length;
+		const selected = group.querySelectorAll( '.itcabmc-ability-row > label > input:checked' ).length;
+		const total = group.querySelectorAll( '.itcabmc-ability-row > label > input' ).length;
 		counter.textContent = counter.dataset.countFormat.replace( '%1$s', selected.toLocaleString( lang ) ).replace( '%2$s', total.toLocaleString( lang ) );
 	}
 }
 updateGroupCounts( document );
 
 document.addEventListener( 'change', event => {
-	if ( event.target.matches( '[data-access-editor] input[type=radio], [data-access-editor] [name="abilities[]"]' ) ) showAccessChanges( event.target.form );
+	if ( event.target.matches( '[data-access-editor] [name="adapter_pass[]"], [data-access-editor] input[type=radio], [data-access-editor] [name="abilities[]"]' ) ) showAccessChanges( event.target.form );
 } );
 
 document.addEventListener( 'click', event => {

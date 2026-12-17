@@ -44,14 +44,48 @@ final class AdapterLimits {
 		return is_array( $value ) ? array_filter( $value, 'is_string' ) : array();
 	}
 
+	/** Site-scoped restrictions, never account grants. */
+	public static function personal_key(): string {
+		return 'itcabmc_tool_blocks_' . get_current_blog_id();
+	}
+
+	/**
+	 * Read a personal selection independently of grants.
+	 *
+	 * @param int $id User ID.
+	 */
+	public static function personal( int $id ): array {
+		$names = get_user_meta( $id, self::personal_key(), true );
+		return is_array( $names ) ? array_filter( $names, 'is_string' ) : array();
+	}
+
+	/** Read provider switches for this site. */
+	public static function providers(): array {
+		$disabled = get_option( 'itcabmc_disabled_providers', array() );
+		return is_array( $disabled ) ? array_filter( $disabled, 'is_string' ) : array();
+	}
+
+	/** Get all currently disabled tools, including future registrations in those namespaces. */
+	public static function disabled_tools(): array {
+		$providers = self::providers();
+		if ( ! $providers ) {
+			return array();
+		}
+		return array_filter( array_keys( self::inventory( false ) ), static fn( $name ) => in_array( explode( '/', $name, 2 )[0], $providers, true ) );
+	}
+
 	/**
 	 * A block on any assigned role wins.
 	 *
 	 * @param \WP_User|null $user Account under review or the current user.
+	 * @param bool          $inherited Return only site and role limits.
 	 */
-	public static function blocked( ?\WP_User $user = null ): array {
+	public static function blocked( ?\WP_User $user = null, bool $inherited = false ): array {
 		$user    = $user ?? wp_get_current_user();
-		$blocked = array();
+		$blocked = self::disabled_tools();
+		if ( ! $inherited && $user->ID ) {
+			$blocked = array_merge( $blocked, self::personal( $user->ID ) );
+		}
 		foreach ( $user->roles as $role ) {
 			$blocked = array_merge( $blocked, self::role_blocks( $role ) );
 		}

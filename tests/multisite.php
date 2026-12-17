@@ -22,6 +22,7 @@ require dirname( __DIR__ ) . '/includes/class-editorial-scope.php';
 require dirname( __DIR__ ) . '/includes/class-draft-abilities.php';
 require dirname( __DIR__ ) . '/includes/class-content-change.php';
 require dirname( __DIR__ ) . '/includes/class-request.php';
+require dirname( __DIR__ ) . '/includes/class-adapter-limits.php';
 foreach ( [ 'site-context', 'network-settings', 'account-access', 'client-registry', 'connection-policy', 'ability-access', 'settings', 'editorial-activity', 'activity', 'oauth-access-guard', 'role-template', 'admin' ] as $class ) {
 	require dirname( __DIR__ ) . '/includes/class-' . $class . '.php';
 }

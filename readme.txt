@@ -4,7 +4,7 @@ Tags: mcp, ai assistant, abilities api, permissions, multisite
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.2.1-beta.1
+Stable tag: 1.2.1-beta.2
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -35,7 +35,7 @@ ITC OAuth connections start switched off. The connector limits these connections
 
 **Optional limits for the MCP Adapter default server**
 
-In ITC MCP → Roles, choose a role and select Show abilities. Under Default server tools, choose **Block** and save tool restrictions. A block on any assigned role wins. **Use Adapter rules** removes only this block. It never gives anyone permission. Newly registered tools follow the Adapter rules unless role limits are on. Other servers and the ITC sign-in connection are separate.
+In ITC MCP → Overview, turn off a provider to block its default server tools for everyone. Turning it back on restores the previous restrictions. In Roles or Users → MCP access, uncheck individual tools and save. Checked tools still require the provider’s permission. A site or role block always wins. New tools follow Adapter rules unless their provider is off or strict limits apply. These controls never add tools to ITC sign-in.
 
 For stricter control, use role limits. Choose from reviewed actions only. Save your selections for each role first, then apply limits to the site. Existing clients are affected immediately. Unreviewed tools stay blocked while limits are on, even for administrators. A person with multiple roles gets their combined selections. Under Users → MCP access, you can narrow that selection for one person.
 
