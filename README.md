@@ -177,3 +177,16 @@ Source is available under GPL-3.0-or-later. Dependencies retain their own licens
 ## WordPress.org releases
 
 See the [publishing and recovery guide](docs/wordpress-org.md) for the automated GitHub release handoff.
+
+### Default server limits
+
+The MCP Adapter already exposes its own default server at `/wp-json/mcp/mcp-adapter-default-server`. ITC MCP → Default server limits lets administrators narrow its tool calls. This feature never creates a connection or grants extra WordPress permissions. The reviewed ITC OAuth endpoint has its own policy.
+
+1. With limits off, save the desired selection for each role first. Only reviewed actions with verified implementations and explicit MCP public access can be selected.
+2. Select **Apply limits to all roles on this site** and save. This affects existing clients too. Unselected tools and new names start blocked, including for administrators. Users with several roles get their combined selections.
+3. Under Users → MCP access, review personal limits. Saving a selection restricts that person to the intersection with their roles. An empty selection denies all tools. Remove the personal selection to follow roles again.
+4. To roll back, first review what the Adapter would expose. Expand **Remove site restrictions**, confirm and save. Deactivating ITC also ends this protection.
+
+For example, select draft page creation and editing. Leave publishing unchecked. WooCommerce product and order actions are outside the reviewed list. A saved name cannot grant access to an unreviewed implementation.
+
+Limits apply to the stock Adapter default tool server only. They do not govern prompts, resources, other servers, REST access using the same credentials, or personal data already present in allowed content. A native WordPress application password can be used outside MCP. Never give an assistant administrator credentials on the assumption that these limits protect every route.

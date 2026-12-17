@@ -70,7 +70,7 @@ final class Readiness {
 	}
 
 	/** Check the active adapter before starting OAuth or the connector. */
-	private static function adapter_problem(): string {
+	public static function adapter_problem(): string {
 		$file = WP_PLUGIN_DIR . '/mcp-adapter/mcp-adapter.php';
 		if ( ! is_readable( $file ) || ! class_exists( McpAdapter::class ) ) {
 			return 'missing';

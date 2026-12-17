@@ -214,6 +214,9 @@ final class Settings {
 			<?php endif; ?>
 			<div class="itcabmc-stack">
 				<?php self::render_user_policy( $user ); ?>
+				<?php if ( current_user_can( 'edit_user', $user->ID ) ) : ?>
+					<p><a href="<?php echo esc_url( Admin::url( AdapterScreen::PAGE, array( 'adapter_user' => $user->ID ) ) ); ?>"><?php esc_html_e( 'Review default server limits for this user', 'itc-abilities-mcp' ); ?></a></p>
+				<?php endif; ?>
 				<section class="itcabmc-card" id="itcabmc-connections">
 					<h2><?php esc_html_e( 'Connections', 'itc-abilities-mcp' ); ?></h2>
 					<?php if ( AccountAccess::is_blocked( $user->ID ) ) : ?>

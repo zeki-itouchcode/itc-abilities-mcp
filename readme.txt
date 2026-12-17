@@ -4,7 +4,7 @@ Tags: mcp, ai assistant, abilities api, permissions, multisite
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -31,7 +31,15 @@ ITC Abilities MCP connects compatible AI assistants to WordPress through the Mod
 * Check the activity log to see which account used an action and whether it succeeded.
 * On Multisite, share role templates for each site to review and adopt.
 
-Connections start switched off. The connector limits access to reviewed editorial actions. It gives assistants no tools for installing plugins, managing users or changing site settings.
+ITC OAuth connections start switched off. The connector limits these connections to reviewed editorial actions. It gives assistants no tools for installing plugins, managing users or changing site settings.
+
+**Optional limits for the MCP Adapter default server**
+
+If you already use the Adapter’s default server, open ITC MCP → Default server limits. Choose from reviewed actions only. Save your selections for each role first, then apply limits to the site. Existing clients are affected immediately. Unreviewed tools stay blocked while limits are on, even for administrators. A person with multiple roles gets their combined selections. Under Users → MCP access, you can narrow that selection for one person.
+
+These limits only restrict existing default server tools. They never grant WordPress permissions or add tools to the ITC OAuth connection. A tool can read or change several fields. Check what it does before selecting it. Permission hints appear only when the provider declares minimum capabilities and WordPress makes them available.
+
+Other servers, REST access, resources and prompts have separate permissions. Use a dedicated account with the minimum permissions needed. Turning off limits or deactivating ITC restores the Adapter’s own access rules and may expose additional tools.
 
 == Installation ==
 
@@ -92,6 +100,10 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 
 == Changelog ==
 
+= 1.2.0 =
+* Optionally restrict MCP Adapter default server tools by role and individual account.
+* Show declared WordPress permission requirements where available.
+
 = 1.1.0 =
 * Add Dutch interface translations and selected controls in 15 other languages, including Norwegian Bokmål. Untranslated text appears in English.
 * Show setup options for web, desktop and command-line assistants in the plugin guide.
@@ -117,6 +129,9 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 * Supports site-specific connections, membership removal and role templates on Multisite.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Default server limits start off. Existing ITC OAuth connections and grants are unchanged. Review all roles before enabling the new limits.
 
 = 1.1.0 =
 Existing connections from 1.0.2 or later keep their permissions. If access is paused, check ITC MCP → Overview. For older installations, review permissions and reconnect.
