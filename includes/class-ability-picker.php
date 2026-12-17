@@ -16,13 +16,14 @@ final class AbilityPicker {
 	/**
 	 * Render grouped ability selections for administrators.
 	 *
-	 * @param string     $scope Form field and control identifier prefix.
-	 * @param array      $selected Selected ability names.
-	 * @param array|null $available Eligible abilities, when supplied.
-	 * @param bool       $read_only Whether the picker is for inspection only.
-	 * @param array|null $adapter Default server restrictions for role and user editors only.
+	 * @param string                 $scope Form field and control identifier prefix.
+	 * @param array                  $selected Selected ability names.
+	 * @param array|null             $available Eligible abilities, when supplied.
+	 * @param bool                   $read_only Whether the picker is for inspection only.
+	 * @param array|null             $adapter Default server restrictions for role and user editors only.
+	 * @param \WP_Role|\WP_User|null $subject Role or person whose minimum permissions are shown.
 	 */
-	public static function render( string $scope, array $selected, ?array $available = null, bool $read_only = false, ?array $adapter = null ): void {
+	public static function render( string $scope, array $selected, ?array $available = null, bool $read_only = false, ?array $adapter = null, \WP_Role|\WP_User|null $subject = null ): void {
 		$filter = null === $available ? null : array_fill_keys( $available, true );
 		$shown  = false;
 		$groups = null === $adapter ? Levels::groups() : Levels::display_groups();
@@ -50,7 +51,7 @@ final class AbilityPicker {
 					<span class="itcabmc-toggle" aria-hidden="true"></span>
 				</summary>
 				<?php if ( $external ) : ?>
-					<p class="description"><?php esc_html_e( 'MCP Adapter · Checked tools follow the plugin’s permissions. Uncheck a tool to block it. This does not add it to ITC sign-in.', 'itc-abilities-mcp' ); ?></p>
+					<p class="description"><?php esc_html_e( 'On the MCP Adapter default server, a checked tool still needs permission from the plugin. An unchecked tool is blocked. These choices do not add tools to ITC sign-in.', 'itc-abilities-mcp' ); ?></p>
 				<?php endif; ?>
 				<?php if ( 'itcabmc-content' === $key ) : ?>
 					<p class="description"><?php esc_html_e( 'Choose which actions to allow. Saving access does not edit or publish content.', 'itc-abilities-mcp' ); ?></p>
@@ -87,6 +88,14 @@ final class AbilityPicker {
 								<p class="description"><?php echo esc_html( $ability->get_description() ); ?></p>
 							<?php endif; ?>
 							<p class="description"><?php echo esc_html( self::effect( $ability ) ); ?> · <code><?php echo esc_html( $name ); ?></code></p>
+							<?php if ( $subject ) : ?>
+								<?php $hint = PermissionHint::describe( $ability, $subject ); ?>
+								<?php if ( $hint['message'] ) : ?>
+									<p class="description <?php echo $hint['missing'] ? 'itcabmc-hint-missing' : ''; ?>"><?php echo esc_html( $hint['message'] ); ?> <?php esc_html_e( 'The plugin may check more when the tool runs.', 'itc-abilities-mcp' ); ?></p>
+								<?php elseif ( $external ) : ?>
+									<p class="description"><?php esc_html_e( 'WordPress does not list the required permissions for this tool. Selecting it does not guarantee access.', 'itc-abilities-mcp' ); ?></p>
+								<?php endif; ?>
+							<?php endif; ?>
 							<?php if ( ! $external && ! $read_only && isset( $adapter['tools'][ $name ] ) ) : ?>
 								<label><input type="checkbox" name="adapter_pass[]" value="<?php echo esc_attr( $name ); ?>" <?php checked( ! isset( $adapter['blocked'][ $name ] ) && ! isset( $adapter['locked'][ $name ] ) ); ?> <?php disabled( isset( $adapter['locked'][ $name ] ) ); ?>> <?php esc_html_e( 'Use plugin permissions on the separate MCP Adapter server', 'itc-abilities-mcp' ); ?></label>
 							<?php endif; ?>
@@ -112,7 +121,7 @@ final class AbilityPicker {
 	 *
 	 * @param WP_Ability $ability Ability being evaluated.
 	 */
-	private static function effect( WP_Ability $ability ): string {
+	public static function effect( WP_Ability $ability ): string {
 		$annotations = $ability->get_meta()['annotations'] ?? array();
 		if ( true === ( $annotations['destructive'] ?? null ) ) {
 			return __( 'Destructive', 'itc-abilities-mcp' );
@@ -120,7 +129,7 @@ final class AbilityPicker {
 		if ( true === ( $annotations['readonly'] ?? null ) ) {
 			return __( 'Read-only', 'itc-abilities-mcp' );
 		}
-		return false === ( $annotations['destructive'] ?? null )
+		return false === ( $annotations['readonly'] ?? null )
 			? __( 'Writes data', 'itc-abilities-mcp' )
 			: __( 'Review behavior', 'itc-abilities-mcp' );
 	}

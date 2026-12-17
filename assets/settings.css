@@ -583,3 +583,17 @@
 	background: #fff8df;
 	border-inline-start: 3px solid #dba617;
 }
+
+.itcabmc-provider-info {
+	margin-top: 6px;
+	max-width: 64ch;
+	overflow-wrap: anywhere;
+}
+.itcabmc-provider-info > summary {
+	cursor: pointer;
+	color: var(--wp-admin-theme-color, #2271b1);
+}
+.itcabmc-provider-info > p.description { margin-block: 8px; }
+.itcabmc-provider-info > ul { margin-block: 12px 0; }
+.itcabmc-provider-info li { margin-bottom: 10px; }
+.itcabmc-group:has(.itcabmc-provider-info[open]) { align-items: flex-start; }

@@ -277,11 +277,11 @@ final class Settings {
 					<?php else : ?>
 						<p class="description"><?php esc_html_e( 'This user’s roles currently grant no ITC sign-in abilities.', 'itc-abilities-mcp' ); ?></p>
 					<?php endif; ?>
-					<?php AbilityPicker::render( 'user-roles', array(), $inherited, true, self::adapter_state( $user, true ) ); ?>
+					<?php AbilityPicker::render( 'user-roles', array(), $inherited, true, self::adapter_state( $user, true ), $user ); ?>
 				</div>
 				<div class="itcabmc-custom-picks">
 					<p class="description"><?php esc_html_e( 'These selections replace role defaults for this person. Leave all abilities unchecked to grant none.', 'itc-abilities-mcp' ); ?></p>
-					<?php AbilityPicker::render( 'user-override', $legacy ?? $override ?? $inherited, null, false, self::adapter_state( $user ) ); ?>
+					<?php AbilityPicker::render( 'user-override', $legacy ?? $override ?? $inherited, null, false, self::adapter_state( $user ), $user ); ?>
 				</div>
 				<?php self::access_actions( __( 'Save user access', 'itc-abilities-mcp' ), __( 'User access saved.', 'itc-abilities-mcp' ) ); ?>
 				<p hidden data-connection-review><a href="#itcabmc-connections"><?php esc_html_e( 'Review connection changes', 'itc-abilities-mcp' ); ?></a></p>
@@ -321,7 +321,7 @@ final class Settings {
 					<h3><?php echo esc_html( translate_user_role( $roles[ $role ] ) ); ?></h3>
 					<p><?php esc_html_e( 'Choose the abilities this role can use on this site. WordPress also checks each person’s permissions.', 'itc-abilities-mcp' ); ?></p>
 					<?php RoleTemplate::render( $role ); ?>
-					<?php AbilityPicker::render( 'role-abilities', $allowed, null, false, self::adapter_state( $role ) ); ?>
+					<?php AbilityPicker::render( 'role-abilities', $allowed, null, false, self::adapter_state( $role ), get_role( $role ) ); ?>
 					<?php if ( self::large_role( $role ) ) : ?>
 						<p><label><input type="checkbox" name="confirm_large" value="1"> <?php esc_html_e( 'Confirm new access for this large role.', 'itc-abilities-mcp' ); ?></label></p>
 					<?php endif; ?>

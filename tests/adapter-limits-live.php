@@ -165,6 +165,10 @@ if ( $wc ) {
 	Admin::render_overview();
 	$overview = ob_get_clean();
 	$assert( str_contains( $overview, 'value="woocommerce"' ), 'WooCommerce on overview' );
+	$assert( str_contains( $overview, 'What can these tools do?' ) && str_contains( $overview, esc_html( wp_get_ability( $target )->get_description() ) ), 'Provider descriptions available on overview' );
+	$assert( ! str_contains( $overview, 'subject to Adapter permissions' ), 'No ambiguous provider status' );
+	$hint = PermissionHint::describe( wp_get_ability( $target ), get_role( 'administrator' ) );
+	$assert( str_contains( $reloaded, $hint['message'] ? esc_html( $hint['message'] ) : 'WordPress does not list the required permissions' ), 'Role explains declared minimums or unavailable metadata' );
 	foreach ( array( 'block', 'restore' ) as $intent ) {
 		$submit( array( 'provider' => 'woocommerce', 'intent' => $intent, 'itcabmc_nonce_woocommerce' => wp_create_nonce( 'itcabmc_provider_' . $intent . '_woocommerce' ) ), array( Admin::class, 'save_provider' ) );
 		$assert( ( 'block' === $intent ) === is_wp_error( $call( $info, array( 'ability_name' => $target ) ) ), 'Provider change enforced: ' . $intent );
