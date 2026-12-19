@@ -6,7 +6,7 @@ Compatible stable 0.7 patches starting with 0.7.2 use the existing grants and se
 
 ## How eligibility works
 
-The connector compares the permission, tool and transport implementation against the reviewed files from the official 0.7.2 and 0.7.3 packages. It checks which files supplied the classes. This covers the hook order, signatures and permission handling in those files. Even harmless edits to those files can pause access until reviewed. A matching fingerprint cannot prove that all other code is safe. The check runs locally without telemetry or a remote control service.
+The connector compares the permission, tool and transport implementation against the reviewed files from the official 0.7.2, 0.7.3 and 0.7.4 packages. It checks which files supplied the classes. This covers the hook order, signatures and permission handling in those files. Even harmless edits to those files can pause access until reviewed. A matching fingerprint cannot prove that all other code is safe. The check runs locally without telemetry or a remote control service.
 
 ## Security response
 

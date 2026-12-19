@@ -16,6 +16,6 @@ if ( ! preg_match( '/^\s*\*\s*Version:\s*(\S+)/mi', $header, $match ) || $match[
 }
 $result = AdapterPolicy::version_problem( $match[1] );
 if ( $result || ! AdapterPolicy::reviewed( $root ) ) {
-	throw new RuntimeException( $result ?: 'Changed authorization path. Review required.' );
+	throw new RuntimeException( $result ?: "MCP Adapter {$match[1]} has unreviewed files. Follow docs/adapter-policy.md before approving this package." );
 }
 echo "Adapter $match[1] static contract matches.\n";
