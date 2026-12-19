@@ -40,6 +40,7 @@ final class AdapterPolicy {
 	);
 
 	private const REVIEWED = array(
+		'c888bb55a707635616aa7652fbebd812bc15a5cdf63c34bbca684a098912af57',
 		'2a1ead8c7f8e7e707ca9c86cac2fa0f2e00321f8485f039becbf2afe2360c167',
 		'6193693e75ccfa3aec996d9dcde48c1789ce08c90ea17aa48beb7bf6feb94db6',
 	);
