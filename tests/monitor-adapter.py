@@ -1,11 +1,12 @@
 """Public metadata only. Never load the external package as PHP."""
 import io
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import tempfile
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 import zipfile
 
 
@@ -38,7 +39,12 @@ def inspect(version, data):
 
 
 def advisories_check():
-    advisories=json.loads(fetch('https://api.github.com/repos/WordPress/mcp-adapter/security-advisories?per_page=100'))
+    request = Request('https://api.github.com/repos/WordPress/mcp-adapter/security-advisories?per_page=100')
+    # Hosted runners share the anonymous quota. Never forward credentials on redirects.
+    token = os.environ.get('GH_TOKEN')
+    if token:
+        request.add_unredirected_header('Authorization', 'Bearer ' + token)
+    advisories = json.loads(fetch(request))
     if not isinstance(advisories,list) or len(advisories)>=100:
         raise ValueError('Incomplete advisory data')
     for item in advisories:
