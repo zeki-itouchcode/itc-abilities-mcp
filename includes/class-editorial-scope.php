@@ -76,7 +76,7 @@ final class EditorialScope {
 	 */
 	public static function allows( WP_Ability $ability ): bool {
 		$name = $ability->get_name();
-		if ( WP_Ability::class !== get_class( $ability ) || ! in_array( $name, self::OPERATIONS, true ) ) {
+		if ( WP_Ability::class !== get_class( $ability ) || ( ! in_array( $name, self::OPERATIONS, true ) && ! str_starts_with( $name, 'itc-work/' ) ) ) {
 			return false;
 		}
 		// Core exposes no public callback accessor. Unknown registry layouts fail closed.
@@ -89,6 +89,10 @@ final class EditorialScope {
 		}
 		$run    = $callbacks['execute_callback'];
 		$permit = $callbacks['permission_callback'];
+		if ( str_starts_with( $name, 'itc-work/' ) ) {
+			return is_array( $run ) && ( $run[0] ?? null ) instanceof WorkTools && $run[0]->name === $name
+				&& array( $run[0], 'execute' ) === $run && array( $run[0], 'permitted' ) === $permit && in_array( $name, WorkTools::names(), true );
+		}
 		if ( str_starts_with( $name, 'itcabmc-content/' ) ) {
 			if ( is_array( $run ) && ( $run[0] ?? null ) instanceof ContentChange ) {
 				return array( $run[0], 'execute' ) === $run && array( $run[0], 'permitted' ) === $permit && $run[0]->ability_name() === $name;

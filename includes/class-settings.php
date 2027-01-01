@@ -657,7 +657,7 @@ final class Settings {
 		$policy = AbilityAccess::user_policy( $user_id );
 		foreach ( $connections as $item ) {
 			$uuid    = $item['uuid'];
-			$allowed = AbilityAccess::connection_abilities( $user_id, $uuid );
+			$allowed = AbilityAccess::unscoped_abilities( $user_id, $uuid );
 			$mode    = AbilityAccess::connection_mode( $user_id, $uuid );
 			?>
 			<details class="itcabmc-connection" id="<?php echo esc_attr( 'itcabmc-session-' . $uuid ); ?>">
@@ -667,6 +667,7 @@ final class Settings {
 				</span>
 				<span class="itcabmc-connection-count"><?php echo 'custom' === $mode ? esc_html__( 'Restricted', 'itc-abilities-mcp' ) : esc_html__( 'Follows user access', 'itc-abilities-mcp' ); ?> · <?php echo esc_html( self::ability_count( count( $allowed ) ) ); ?></span>
 			</summary>
+			<p class="description"><?php esc_html_e( 'The list is the connection’s permission ceiling. An assignment can limit it further. Use the Overview simulator to check what works now.', 'itc-abilities-mcp' ); ?></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="<?php echo esc_attr( 'itcabmc-grant-' . $uuid ); ?>" data-access-editor="connection"
 				data-error="<?php esc_attr_e( 'Could not confirm the save. Your selections are still here.', 'itc-abilities-mcp' ); ?>"
 				data-conflict="<?php esc_attr_e( 'Access changed since you opened this page. Reload and review the current settings before saving.', 'itc-abilities-mcp' ); ?>">
@@ -758,7 +759,7 @@ final class Settings {
 				}
 			} else {
 				$user_policy = AbilityAccess::user_policy( $user_id );
-				self::check_access_baseline( self::access_baseline( $user_id, $user_policy, AbilityAccess::connection_mode( $user_id, $uuid ), AbilityAccess::connection_abilities( $user_id, $uuid ) ) );
+				self::check_access_baseline( self::access_baseline( $user_id, $user_policy, AbilityAccess::connection_mode( $user_id, $uuid ), AbilityAccess::unscoped_abilities( $user_id, $uuid ) ) );
 				$policy = Request::field( 'connection_policy', 'custom' );
 				if ( ! in_array( $policy, array( 'custom', AbilityAccess::FOLLOW_POLICY ), true ) ) {
 					wp_die( esc_html__( 'Choose a valid permission source.', 'itc-abilities-mcp' ), '', array( 'response' => 400 ) );

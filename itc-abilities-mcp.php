@@ -46,6 +46,15 @@ require_once __DIR__ . '/includes/class-role-template.php';
 require_once __DIR__ . '/includes/class-assistant-guide.php';
 require_once __DIR__ . '/includes/class-personal-access.php';
 require_once __DIR__ . '/includes/class-settings.php';
+require_once __DIR__ . '/includes/class-block-review.php';
+require_once __DIR__ . '/includes/class-work-queue.php';
+require_once __DIR__ . '/includes/class-provider-checks.php';
+require_once __DIR__ . '/includes/class-work-tools.php';
+require_once __DIR__ . '/includes/class-work-admin.php';
+require_once __DIR__ . '/includes/class-guided-setup.php';
+\ItouchCode\AbilitiesMcp\WorkTools::register();
+\ItouchCode\AbilitiesMcp\WorkAdmin::register();
+\ItouchCode\AbilitiesMcp\GuidedSetup::register();
 
 add_action( 'admin_init', array( \ItouchCode\AbilitiesMcp\NetworkSettings::class, 'register_admin' ) );
 add_action( 'plugins_loaded', array( \ItouchCode\AbilitiesMcp\NetworkSettings::class, 'register' ) );

@@ -1,0 +1,44 @@
+# A private editing session
+
+This is a development branch. Leave the public install on its existing version. Use a disposable site or the packaged Playground to evaluate changes.
+
+## Try it on this Mac
+
+Open [Launch.command](../playground/Launch.command) in Finder. The prepared lab uses the current source, an in-memory WordPress site and synthetic content. The demo opens on a random loopback URL and stops after 20 minutes. Closing the terminal ends it sooner. Each launch starts fresh.
+
+1. The test Editor can publish in WordPress. The connected app creates two drafts and gets a denial on a publication preview. No draft is published.
+2. An administrator assigns the app just the second draft. The demo checks the list of visible tools and content. Further direct draft creation is denied.
+3. Review the proposed wording and approve or reject it. On approval, restore the original or start a fresh review after restoration. Each decision checks the stored page. A different or repeated decision on the old form is refused.
+
+This demonstration uses the MCP Adapter and a local test client with a preconfigured WordPress session. The demo’s buttons act as the test administrator. They do not model an assistant signing in for you.
+
+On a fresh Apple silicon Mac, install the development dependencies with Composer as described in [Contributing](../CONTRIBUTING.md). Use Node and npm to run `bash playground/prepare.sh` once. The helper fetches the pinned public inputs, verifies their digests and installs the pinned Playground runtime with install scripts disabled. The alternatives and integration checks use additional packages selected with `--comparison`. The plugin itself includes none of this tooling.
+
+## Use the plugin on a test site
+
+1. Open **ITC MCP → Overview**. Resolve the checks for the adapter, site and sign-in route. Select a dedicated user with the normal WordPress rights to read and edit the chosen pages.
+2. Choose **Writer** for suggestions, **SEO** for checks, or **Agency** for checks and suggestions including integrations. Review additions and removals. **Draft-only writer** is different. It creates new draft posts directly. Applying a preset saves an individual override. Existing connections or a policy outside the guided selection require the normal access editor.
+3. Sign in with the intended client and select its exact connection in the simulator. The simulator explains the saved restrictions. WordPress still checks each requested item when used.
+4. Open **Assignments** and select that session, a task description, one or more posts or pages and a duration. Add exact phrases to protect, one per line. Only include integration diagnostics if required. Granting the tools alone never selects any content.
+5. Ask the assistant to find the assigned page, read the outline, improve one paragraph without changing the facts, and submit it for review. Review the visible wording and the exact source. Approval of an edit to a published page updates the live text immediately. For evaluation, use disposable drafts.
+6. If the page changed, start a fresh assignment. Undo only applies to the exact approved result. Reject an obsolete suggestion to remove it from the review list. Replacing, ending or expiring an assignment prevents further use of the former scope.
+
+## What the tools do
+
+| MCP ability | Inputs and behavior |
+| --- | --- |
+| `itc-work/find` | Search the assigned titles, slugs and text. An empty query lists the visible assignment. |
+| `itc-work/inspect` | Read a version and a zero-based block outline. A nested paragraph might have path `0.1`. |
+| `itc-work/analyze` | Check headings, image descriptions, link labels and selected local destinations. No external URL requests. |
+| `itc-work/integrations` | Return supported facts about the assigned page. Requires both the permission and the assignment checkbox. |
+| `itc-work/propose` | Supply the ID, version, path and a unique text replacement. The site stores one proposal per page per assignment. Only a WordPress administrator with page access can apply it. |
+
+An assignment narrows one ITC OAuth session to the selected actions. The underlying personal, role and connection restrictions remain in effect. An expired or revoked session stays closed until reassigned. Separate authorizations, other MCP endpoints and the normal editor remain independent. Check the other access paths before assuming a user has no direct write access.
+
+Only eligible posts and pages up to 256 KiB are included, up to 20 per assignment. Inspection is limited to 400 blocks. Supported edits include ordinary paragraph, heading and list-item text inside supported containers and plain classic text. Keep links, prices, numbers, protected phrases and markup intact. Checkout, cart and Elementor-managed pages require manual editing. The checks are aids to review. Verify factual claims, the final layout, links and accessibility yourself. Undo restores the stored content. It cannot reverse actions a third-party plugin already performed on save.
+
+## Comparing separate sites
+
+Use **Assignments → Agency overview** to download a summary on each site. A local operator can also run `wp itc-work summary` inside the intended site. Select the JSON files together on any one of the dashboards. The browser keeps the newest summary per site for that view. It prioritizes pending reviews, flags paused sites, and marks snapshots after 24 hours or the next active expiry. No background refresh, cross-site permissions, shared credentials or remote writes. Summary files are unverified, private and separate from optional product research.
+
+The proposal store contains original and proposed text plus local review history. A receipt expires 30 days after submission. WordPress housekeeping clears expired receipts and minimizes expired assignment records when it runs. A disabled or delayed cron delays physical removal. Plan backups, access and content retention accordingly. An administrator can remove the plugin’s local data by uninstalling it.

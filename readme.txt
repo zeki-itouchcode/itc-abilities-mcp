@@ -24,6 +24,12 @@ ITC Abilities MCP connects compatible AI assistants to WordPress through the Mod
 
 [Try the permission example and watch the Codex walkthrough](https://itouchcode.com/ai-assistants/).
 
+**Give an assistant one assignment**
+
+Choose a person and preview a preset under ITC MCP → Overview. After they connect, choose their session under Assignments. Select up to 20 posts or pages and a duration between five minutes and seven days. The assistant can search the selected items, check page structure and suggest text changes within its saved permissions.
+
+Review each suggestion in WordPress. Approval changes the page immediately, including a published page. Undo checks the saved version first. Expiry and revocation block this connection until reassignment. Other connections, clients and endpoints have their own permissions.
+
 **What you control**
 
 * Choose separate actions for posts and pages. Preview edits and publishing changes before applying them.
@@ -84,6 +90,12 @@ The connector uses your MCP client's existing account or local model. Client sub
 
 When enabled, it records the account, client, action, time and outcome. Editorial saves may also record the post and revision IDs. The default retention is 90 days with a cap of 1,000 events per site. Administrators can adjust retention, disable logging or clear the log.
 
+= Where are assignments and changes stored? =
+
+Assignment details, the connected account and the reviewer stay on this site. The assistant receives the task and requested content through your chosen client. Use a brief without secrets. The review inbox keeps local copies of the original and suggested text separately from the activity log. They expire after 30 days and are removed by WordPress housekeeping when it runs. A closed assignment retains a local restriction so access cannot silently expand. Existing WordPress revisions and backups have separate retention.
+
+Agency overview compares site summaries in your browser. The downloaded files include site addresses, timestamps and counts. Keep them private. This feature does not connect one site to another.
+
 = What happens when someone leaves a client site? =
 
 Remove their membership or block their MCP access on that site. On a subdirectory Multisite network, removing membership ends that site's sessions. The person's memberships and connections on other sites remain available.
@@ -92,7 +104,7 @@ Remove their membership or block their MCP access on that site. On a subdirector
 
 **Optional draft study (off by default)**
 
-On single-site installations an authorized administrator can join under ITC MCP → Product research. The study covers all accounts on that site. It uses no earlier activity. For the first seven days it measures successful connections, authenticated discovery errors, failed draft creations and the first successfully created post or page draft. It measures another draft between 24 and 168 hours after that first draft. The 15-minute flag is measured from opting in and does not establish unaided use.
+Review the sample report before deciding. Sharing is optional and declining has no effect on access. On single-site installations an authorized administrator can join under ITC MCP → Product research. The study covers all accounts on that site. It uses no earlier activity. For the first seven days it measures successful connections, authenticated discovery errors, failed draft creations and the first successfully created post or page draft. It measures another draft between 24 and 168 hours after that first draft. The 15-minute flag is measured from opting in and does not establish unaided use.
 
 For up to 15 days the site sends changed snapshots to https://itouchcode.com/wp-json/itc-observe/v1/draft over HTTPS. They contain a temporary random study code, UTC start and first-draft dates and yes/no indicators for connection, discovery and draft errors, first draft within 15 minutes, repeat and follow-up completion. No URL, post IDs, account details, prompts or draft contents are included. Network requests expose the sender IP to the server. The study retains a digest of the code with the flags for up to 35 days. Aggregate results help iTouchCode improve onboarding. Turn sharing off at any time on the same screen to stop further reporting and delete local study state. All plugin features work without joining.
 

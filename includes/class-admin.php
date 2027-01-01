@@ -48,7 +48,7 @@ final class Admin {
 	 */
 	public static function current_page(): string {
 		$page = is_admin() ? sanitize_key( Request::query( 'page' ) ) : '';
-		return in_array( $page, array( self::OVERVIEW, self::CONNECTIONS, self::ROLES, AdapterScreen::PAGE, self::ACTIVITY ), true ) ? $page : '';
+		return in_array( $page, array( self::OVERVIEW, self::CONNECTIONS, self::ROLES, AdapterScreen::PAGE, self::ACTIVITY, RepeatStudy::PAGE, WorkAdmin::PAGE ), true ) ? $page : '';
 	}
 
 	/**
@@ -188,7 +188,8 @@ final class Admin {
 			<?php self::header( __( 'ITC MCP: AI assistants', 'itc-abilities-mcp' ) ); ?>
 			<p><?php esc_html_e( 'Choose what each person or role can do through an assistant.', 'itc-abilities-mcp' ); ?></p>
 			<div class="itcabmc-stack">
-				<section class="itcabmc-card">
+				<?php GuidedSetup::render(); ?>
+				<section id="itcabmc-connection-setup" class="itcabmc-card">
 					<h2><?php esc_html_e( 'Connection', 'itc-abilities-mcp' ); ?></h2>
 					<?php if ( ! $ready ) : ?>
 						<div class="notice notice-error inline">
@@ -226,6 +227,7 @@ final class Admin {
 						<p class="description"><?php esc_html_e( 'Turning this site off pauses its assistants. Its connections and permissions are kept.', 'itc-abilities-mcp' ); ?></p>
 					<?php endif; ?>
 				</section>
+				<?php RepeatStudy::invitation(); ?>
 
 				<section class="itcabmc-card">
 					<header class="itcabmc-card-header">
@@ -264,7 +266,7 @@ final class Admin {
 										?>
 									</span>
 								</div>
-								<?php if ( 'itcabmc-content' === $key ) : ?>
+								<?php if ( in_array( $key, array( 'itcabmc-content', 'itc-work' ), true ) ) : ?>
 									<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Roles', 'itc-abilities-mcp' ); ?></a>
 								<?php elseif ( $fresh || ! $roles ) : ?>
 									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itcabmc-actions">
@@ -419,7 +421,7 @@ final class Admin {
 	 *
 	 * @return list<array{user:\WP_User, item:array}> Assistant connections on this site, newest first.
 	 */
-	private static function all_connections(): array {
+	public static function all_connections(): array {
 		$rows  = array();
 		$users = get_users(
 			array(
@@ -526,10 +528,11 @@ final class Admin {
 		$entries  = array_reverse( Activity::entries() );
 		$format   = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
 		$outcomes = array(
-			'done'    => __( 'Done', 'itc-abilities-mcp' ),
-			'failed'  => __( 'Failed', 'itc-abilities-mcp' ),
-			'denied'  => __( 'Not allowed', 'itc-abilities-mcp' ),
-			'preview' => __( 'Preview, nothing changed', 'itc-abilities-mcp' ),
+			'done'     => __( 'Done', 'itc-abilities-mcp' ),
+			'failed'   => __( 'Failed', 'itc-abilities-mcp' ),
+			'denied'   => __( 'Not allowed', 'itc-abilities-mcp' ),
+			'proposed' => __( 'Sent for review, page unchanged', 'itc-abilities-mcp' ),
+			'preview'  => __( 'Preview, nothing changed', 'itc-abilities-mcp' ),
 		);
 		Activity::mark_seen();
 		?>

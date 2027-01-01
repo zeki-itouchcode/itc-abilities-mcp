@@ -81,9 +81,12 @@ final class Activity {
 	 * @param int    $user_id WordPress user ID.
 	 * @param string $app Connected client label.
 	 * @param string $ability Ability being evaluated.
-	 * @param string $outcome done, failed, or denied.
+	 * @param string $outcome done, failed, preview or denied.
 	 */
 	public static function record( int $user_id, string $app, string $ability, string $outcome ): void {
+		if ( 'itc-work/propose' === $ability && 'done' === $outcome ) {
+			$outcome = 'proposed';
+		}
 		$settings  = self::settings();
 		$reference = EditorialActivity::finish( $ability, $outcome );
 		if ( in_array( $ability, array( 'itcabmc-content/create-draft-post', 'itcabmc-content/create-draft-page' ), true ) ) {

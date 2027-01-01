@@ -116,6 +116,14 @@ require dirname( __DIR__ ) . '/includes/class-request.php';
 	require dirname( __DIR__ ) . '/includes/class-site-context.php';
 	require dirname( __DIR__ ) . '/includes/class-account-access.php';
 	require dirname( __DIR__ ) . '/includes/class-ability-access.php';
+    require dirname( __DIR__ ) . '/includes/class-work-queue.php';
+    require dirname( __DIR__ ) . '/includes/class-work-tools.php';
+    $GLOBALS['wpdb'] = new class {
+        public string $options = 'wp_options';
+        public string $last_error = '';
+        public function prepare(string $sql,string $key):string{return $key;}
+        public function get_var(string $key):?string{return null;}
+    };
 	require dirname( __DIR__ ) . '/includes/class-levels.php';
 	require dirname( __DIR__ ) . '/includes/class-editorial-activity.php';
 	require dirname( __DIR__ ) . '/includes/class-repeat-study.php';

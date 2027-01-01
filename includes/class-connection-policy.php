@@ -158,7 +158,7 @@ final class ConnectionPolicy {
 	/**
 	 * Resolve the currently authenticated active credential.
 	 */
-	private static function authenticated_connection_id(): string {
+	public static function authenticated_connection_id(): string {
 		$claims  = self::$claims;
 		$user_id = get_current_user_id();
 		$uuid    = $claims['app_pass_id'] ?? '';

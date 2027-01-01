@@ -187,6 +187,17 @@ final class AbilityAccess {
 	 * @param string $uuid Application Password UUID.
 	 */
 	public static function connection_abilities( int $user_id, string $uuid ): array {
+		$names = self::unscoped_abilities( $user_id, $uuid );
+		return WorkQueue::restrict( $user_id, $uuid, $names );
+	}
+
+	/**
+	 * Resolve policy before the last, assignment-specific restriction. Never use to dispatch.
+	 *
+	 * @param int    $user_id Subject.
+	 * @param string $uuid Connection.
+	 */
+	public static function unscoped_abilities( int $user_id, string $uuid ): array {
 		$grant  = get_user_meta( $user_id, ConnectionPolicy::grant_key( $uuid ), true );
 		$policy = self::user_policy( $user_id );
 		if ( self::follows_policy( $grant ) ) {

@@ -17,3 +17,8 @@ jobs:
       - run: python3 -B tests/monitor-adapter.py
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Check client and provider release metadata
+        if: always()
+        run: |
+          python3 -B tests/test-compatibility.py
+          python3 -B tests/compatibility.py

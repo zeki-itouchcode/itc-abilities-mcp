@@ -1,0 +1,50 @@
+/* Server-rendered forms remain usable without JavaScript. */
+( () => {
+	const setup = document.getElementById( 'itcabmc-setup' );
+	if ( ! setup ) return;
+
+	const person = setup.querySelector( '#itcabmc-person' );
+	const pending = setup.querySelector( '[data-setup-pending]' );
+	const panels = setup.querySelectorAll( '.itcabmc-person, #itcabmc-presets, #itcabmc-simulator' );
+	const choices = setup.querySelector( '[data-setup-choices]' );
+	const custom = setup.querySelector( '[data-setup-custom]' );
+	const review = setup.querySelector( '[data-setup-review]' );
+	const session = setup.querySelector( '[data-setup-session] select' );
+	const results = setup.querySelector( '[data-setup-results]' );
+
+	// Hide a previous review whenever it no longer describes the selected options.
+	const update = () => {
+		const switching = person.value.trim() !== person.defaultValue;
+		pending.hidden = ! switching;
+		for ( const panel of panels ) panel.hidden = switching;
+
+		if ( choices && custom ) {
+			const changed = Array.from( choices.querySelectorAll( 'input' ) )
+				.some( input => input.checked !== input.defaultChecked );
+			custom.hidden = choices.elements.itcabmc_preset.value !== 'custom';
+			custom.disabled = custom.hidden;
+			if ( review ) {
+				review.hidden = changed;
+				const confirm = review.querySelector( '[name=itcabmc_confirm]' );
+				if ( ( changed || switching ) && confirm ) confirm.checked = false;
+			}
+		}
+		if ( session && results ) {
+			results.hidden = ! session.selectedOptions[0]?.defaultSelected;
+		}
+	};
+
+	const openStep = () => {
+		const target = document.getElementById( window.location.hash.slice( 1 ) );
+		const step = target?.closest( '.itcabmc-setup > .itcabmc-step' );
+		if ( step ) step.open = true;
+	};
+
+	person.addEventListener( 'input', update );
+	choices?.addEventListener( 'change', update );
+	session?.addEventListener( 'change', update );
+	window.addEventListener( 'pageshow', update );
+	window.addEventListener( 'hashchange', openStep );
+	openStep();
+	update();
+} )();
