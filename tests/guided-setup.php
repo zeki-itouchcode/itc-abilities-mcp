@@ -19,6 +19,7 @@ namespace {
 	use ItouchCode\AbilitiesMcp\GuidedSetup;
 	use ItouchCode\AbilitiesMcp\ProtectionPolicy;
 	use ItouchCode\AbilitiesMcp\Settings;
+	use ItouchCode\AbilitiesMcp\WorkAdmin;
 	use ItouchCode\AbilitiesMcp\WorkQueue;
 	use ItouchCode\AbilitiesMcp\WorkTools;
 
@@ -117,6 +118,7 @@ namespace {
 	function selected( $a, $b ) { if ( $a === $b ) echo ' selected'; }
 	function wp_nonce_field( $key, $field = '_wpnonce', $referer = true ) { echo '<input type="hidden" name="' . $field . '" value="' . wp_hash( $key ) . '">'; }
 	function wp_verify_nonce( $nonce, $key ) { return wp_hash( $key ) === $nonce; }
+	function wp_create_nonce( $key ) { return wp_hash( $key ); }
 	function check_admin_referer( $key ) { if ( ! wp_verify_nonce( $_POST['_wpnonce'] ?? '', $key ) ) throw new RuntimeException( 'Invalid nonce', 403 ); }
 	function wp_die( $message, $title, $args ) { throw new RuntimeException( $message, $args['response'] ); }
 	function wp_safe_redirect( $url ) { throw new RuntimeException( $url, 302 ); }
@@ -162,7 +164,22 @@ namespace {
 	Admin::render_connections();
 	$empty = ob_get_clean();
 	verify( str_contains( $empty, 'Open guided setup' ) && ! str_contains( $empty, 'End all connections' ), 'Start from an empty Connections page.' );
+	function end_notice( string $url, array $items ): string {
+		parse_str( parse_url( $url, PHP_URL_QUERY ), $_GET );
+		ob_start();
+		Settings::ended_notice( $items );
+		$_GET = [];
+		return strip_tags( ob_get_clean() );
+	}
+	$ended = Settings::ended_url( 'https://test.example/', 'retired' );
+	$bulk = Settings::ended_url( 'https://test.example/', '' );
+	$active = [ [ 'uuid' => 'current' ] ];
+	verify( ! str_contains( $ended, 'retired' ) && str_contains( end_notice( $ended, $active ), 'Refresh the tool list' ), 'Confirm just the ended connection and explain the client check.' );
+	verify( '' === end_notice( $ended, [ [ 'uuid' => 'retired' ] ] ) && '' === end_notice( $bulk, $active ), 'Do not confirm while the connection remains.' );
+	verify( str_contains( end_notice( $bulk, [] ), 'All connections' ), 'Confirm all only on an empty list.' );
+	verify( '' === end_notice( '?ended=1', [] ) && '' === end_notice( str_replace( wp_hash( 'retired' ), 'all', $ended ), [] ), 'A flag or changed receipt cannot claim success.' );
 	$off = render();
+	verify( str_contains( $off, 'standard Contributor' ) && str_contains( $off, 'Your signed-in account' ) && ! str_contains( $off, 'user-new.php' ), 'Explain the separate account without offering privileged controls.' );
 	verify( str_contains( $off, 'Allow assistants to connect' ) && ! str_contains( $off, 'id="itcabmc-app-guide"' ), 'Disabled site offers site sign-in first.' );
 	$toggle = [ Settings::class, 'save' ];
 	$fields = [ 'edit_site_preference' => '1', '_wpnonce' => wp_hash( 'itcabmc_toggle' ), 'user_id' => '7' ];
@@ -258,10 +275,19 @@ namespace {
 	$events = Activity::entries();
 	verify( 1 === count( $events ) && 'guided_access' === $events[0]['event'] && 7 === $events[0]['user'] && ! str_contains( wp_json_encode( $events ), $draft ), 'Record the successful grant without the selected tools.' );
 	$draft_guide = render();
+	if ( '--draft-markup' === ( $argv[1] ?? '' ) ) {
+		echo $draft_guide;
+		exit;
+	}
+	verify( str_contains( $draft_guide, 'My first MCP draft' ) && str_contains( $draft_guide, 'Copy prompt' ) && str_contains( $draft_guide, 'Posts → All Posts' ) && str_contains( $draft_guide, 'End connection' ), 'Test prompt, readback and disconnect follow a saved draft selection.' );
+	verify( ! str_contains( $start, 'My first MCP draft' ), 'No draft test for an empty selection.' );
 	verify( str_contains( $draft_guide, 'Have editor sign in to WordPress' ) && str_contains( $draft_guide, 'select Test AI access' ) && ! str_contains( $draft_guide, 'assign posts or pages to this app' ), 'Draft setup skips the assignment.' );
 	$apps[7][ $uuid ] = $app;
 	$session = [ 'itcabmc_session' => wp_hash( $uuid ) ];
+	$rows = [ [ 'user' => new WP_User(), 'item' => $app ] ];
+	verify( [] === WorkAdmin::assignment_options( $rows ), 'Draft-only apps do not show an assignment shortcut.' );
 	verify( str_contains( render( $session ), 'Individual selection replaces' ), 'Personal grant source.' );
+	verify( str_contains( render( $session ), '#itcabmc-end-' . $uuid ), 'Target the exact chosen connection for disconnect.' );
 	verify( str_contains( render( [ 'itcabmc_session' => 'stale' ] ), 'connection is unavailable' ), 'A stale connection never falls back to user policy.' );
 	$another = '91be8f9a-3bd7-4064-92cc-020d3590584e';
 	$apps[7][ $another ] = [ 'uuid' => $another ] + $app;
@@ -270,22 +296,27 @@ namespace {
 	verify( str_contains( render( $session ), 'Test app · 1a43d3' ), 'Connection suffix matches assignment picker.' );
 	unset( $apps[7][ $another ] );
 	$meta[7][ AccountAccess::state_key() ] = 'blocked';
+	verify( ! str_contains( render(), 'My first MCP draft' ), 'No draft test for a blocked account.' );
 	verify( str_contains( tool_row( render(), $draft ), 'MCP access is blocked' ), 'Account-wide block overrides a grant.' );
 	unset( $meta[7][ AccountAccess::state_key() ] );
 	$problems = [ 'Local route unavailable.' ];
+	verify( ! str_contains( render( $session ), 'My first MCP draft' ), 'No draft test while offline.' );
 	verify( str_contains( tool_row( render( $session ), $draft ), 'ITC sign-in is unavailable' ), 'Site readiness takes precedence over grants.' );
 	unset( $problems );
 	verify( str_contains( tool_row( render( $session ), $draft ), 'outcome unknown' ), 'No capability inference from a tool ID.' );
 	$caps[ $draft ] = [ 'unavailable_cap' ];
+	verify( ! str_contains( render( $session ), 'My first MCP draft' ), 'Do not ask someone to use a tool whose declared minimum they lack.' );
 	verify( str_contains( tool_row( render( $session ), $draft ), 'This user lacks unavailable_cap' ), 'Missing declared minimum.' );
 	$caps[ $draft ] = [ 'example_cap' ];
 	verify( str_contains( tool_row( render( $session ), $draft ), 'Requires example_cap' ) && str_contains( tool_row( render( $session ), $draft ), 'Meets declared minimum' ), 'Satisfied declared minimum.' );
 	unset( $meta[7][ AbilityAccess::override_key() ] );
 	$options[ $role ] = AbilityAccess::selection( [ $find, $inspect ] );
 	unset( $apps[7][ $uuid ] );
+	verify( ! str_contains( render(), 'My first MCP draft' ), 'Never offer a write for a reading task.' );
 	verify( str_contains( render(), 'assign posts or pages to this app' ), 'Reading requires an assignment after sign-in.' );
 	$apps[7][ $uuid ] = $app;
 	$meta[7][ ConnectionPolicy::grant_key( $uuid ) ] = AbilityAccess::selection( [ $find ] );
+	verify( false === WorkAdmin::assignment_options( $rows )[0]['propose'], 'Reading apps retain the assignment shortcut without suggestion access.' );
 	$html = render( $session );
 	verify( str_contains( tool_row( $html, $find ), 'Requires an assignment' ) && str_contains( tool_row( $html, $inspect ), 'connection restriction' ), 'Separate connection and assignment limits.' );
 	$scope = [ 'id' => 'assignment', 'site' => home_url(), 'user' => 7, 'uuid' => $uuid, 'revoked' => false, 'expires' => time() + 600, 'ids' => [ 1802, 2056 ], 'mode' => 'inspect', 'names' => [ $find ] ];

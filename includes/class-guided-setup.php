@@ -294,18 +294,25 @@ final class GuidedSetup {
 			</header>
 			<p><?php esc_html_e( 'Set up one WordPress account at a time. Use a dedicated account with only the permissions needed for the task.', 'itc-abilities-mcp' ); ?></p>
 			<?php $available = self::site_step( $user ); ?>
+			<div class="itcabmc-account-tip" id="itcabmc-account-tip">
+				<strong><?php esc_html_e( 'For a first post draft', 'itc-abilities-mcp' ); ?></strong>
+				<?php esc_html_e( 'Load a separate account with the standard Contributor role. It can write drafts without publishing. Custom roles may differ. Keep your own role unchanged.', 'itc-abilities-mcp' ); ?>
+				<?php if ( current_user_can( 'create_users' ) ) : ?>
+					<a href="<?php echo esc_url( admin_url( 'user-new.php' ) ); ?>"><?php esc_html_e( 'Add a WordPress user', 'itc-abilities-mcp' ); ?></a>
+				<?php endif; ?>
+			</div>
 			<form class="itcabmc-actions itcabmc-lookup" action="<?php echo esc_url( admin_url( 'admin.php' ) . '#itcabmc-setup' ); ?>" method="get">
 				<input type="hidden" name="page" value="<?php echo esc_attr( Admin::OVERVIEW ); ?>">
 				<?php if ( $members && count( $members ) <= 50 && in_array( $user->ID, array_map( 'intval', array_column( $members, 'ID' ) ), true ) ) : ?>
 					<label for="itcabmc-person"><?php esc_html_e( 'WordPress account', 'itc-abilities-mcp' ); ?></label>
-					<select id="itcabmc-person" name="itcabmc_person" required>
+					<select id="itcabmc-person" name="itcabmc_person" aria-describedby="itcabmc-account-tip" required>
 						<?php foreach ( $members as $member ) : ?>
 							<option value="#<?php echo esc_attr( (string) $member->ID ); ?>" <?php selected( $user->ID, $member->ID ); ?>><?php echo esc_html( $member->display_name === $member->user_login ? $member->user_login : $member->display_name . ' (' . $member->user_login . ')' ); ?></option>
 						<?php endforeach; ?>
 					</select>
 				<?php else : ?>
 					<label for="itcabmc-person"><?php esc_html_e( 'Username or #ID', 'itc-abilities-mcp' ); ?></label>
-					<input type="text" id="itcabmc-person" name="itcabmc_person" value="<?php echo esc_attr( $identifier ); ?>" required>
+					<input type="text" id="itcabmc-person" name="itcabmc_person" aria-describedby="itcabmc-account-tip" value="<?php echo esc_attr( $identifier ); ?>" required>
 				<?php endif; ?>
 				<button class="button" type="submit"><?php esc_html_e( 'Load user', 'itc-abilities-mcp' ); ?></button>
 			</form>
@@ -316,6 +323,13 @@ final class GuidedSetup {
 				<div class="itcabmc-actions itcabmc-person">
 					<?php $label = $user->display_name && $user->display_name !== $user->user_login ? $user->display_name . ' · ' : ''; ?>
 					<strong><?php echo esc_html( $label . $user->user_login . ' (#' . $user->ID . ')' ); ?></strong>
+					<?php if ( get_current_user_id() === $user->ID ) : ?>
+						<span class="itcabmc-state needs-review"><?php esc_html_e( 'Your signed-in account', 'itc-abilities-mcp' ); ?></span>
+					<?php endif; ?>
+					<?php $roles = array_intersect_key( wp_roles()->get_names(), array_flip( $user->roles ) ); ?>
+					<?php if ( $roles ) : ?>
+						<span><?php echo esc_html( implode( ', ', array_map( 'translate_user_role', $roles ) ) ); ?></span>
+					<?php endif; ?>
 					<a href="<?php echo esc_url( Settings::user_url( $user->ID ) ); ?>"><?php esc_html_e( 'Manage user access', 'itc-abilities-mcp' ); ?></a>
 				</div>
 				<details class="itcabmc-step" id="itcabmc-presets" <?php echo $reviewing || ! $simulating ? 'open' : ''; ?>>
@@ -701,16 +715,12 @@ final class GuidedSetup {
 		$check     = self::results( $user, $policy, $tools, $uuid, $paused );
 		$scope     = $check['scope'];
 		$work      = array_intersect( $check['granted'], WorkTools::names() );
-		$roles     = array_intersect_key( wp_roles()->get_names(), array_flip( $user->roles ) );
 		$blocked   = AccountAccess::is_blocked( $user->ID );
 		$available = array_keys( array_filter( $check['rows'], static fn( $row ) => ! $row['blocked'] ) );
 		?>
 		<div data-setup-results>
 			<p>
 				<strong><?php echo null === AbilityAccess::user_override( $user->ID ) ? esc_html__( 'Role defaults', 'itc-abilities-mcp' ) : esc_html__( 'Individual selection replaces role defaults', 'itc-abilities-mcp' ); ?></strong>
-				<?php if ( $roles ) : ?>
-					· <?php echo esc_html( implode( ', ', array_map( 'translate_user_role', $roles ) ) ); ?>
-				<?php endif; ?>
 			</p>
 			<?php if ( $uuid ) : ?>
 				<p>
@@ -739,6 +749,9 @@ final class GuidedSetup {
 					<?php endif; ?>
 					<li><a href="<?php echo esc_url( Admin::url( Admin::CONNECTIONS ) ); ?>"><?php esc_html_e( 'In Connections, select Test AI access for this app.', 'itc-abilities-mcp' ); ?></a></li>
 				</ol>
+			<?php endif; ?>
+			<?php if ( ! $scope && array( DraftAbilities::name( 'create-draft', 'post' ) ) === $available && $check['granted'] === $available ) : ?>
+				<?php AssistantGuide::first_draft( $user->user_login, $uuid ); ?>
 			<?php endif; ?>
 			<?php if ( $check['issue'] ) : ?>
 				<p class="itcabmc-setup-warning"><?php echo esc_html( $check['issue'] ); ?></p>

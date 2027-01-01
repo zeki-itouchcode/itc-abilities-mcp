@@ -1,10 +1,20 @@
-# Private evaluation · 1 January 2027
+# Private evaluation · 2 January 2027
 
 Local development from upstream 1.4.0 at `6f00e4a`. No new version, release or change to a public site. The test data is synthetic. The test site, database, plugin code, MCP Adapter and HTTP responses are real local executions.
 
-## Follow-up after the release review
+## First post draft and disconnect · 2 January
 
-The private ZIP has SHA-256 `cce438f16d1187792fdc8d33b22d0fcb65048a775b38a5ead11e93601ac5174d`. Its header and stable tag still read 1.4.0. Use the digest to distinguish it from the public installation. No upload or tag was made.
+The local development ZIP has SHA-256 `dacafbcd3140fa036552916699e008b00487c340502a25207569f33f7d0fa653`. Its version and stable tag remain 1.4.0. No release was made.
+
+On three disposable WordPress 7.2 sites with Adapter 0.7.4, PHP 8.5.6 and SQLite, Chrome drove an administrator and a separate Contributor through setup. The contributor username appeared on the consent screen. A scripted local OAuth client used PKCE and the site's MCP Remote metadata, resolved internally through WordPress REST. Connections verified one tool. Each run saved one draft under the right author and refused publishing with HTTP 403. The draft remained intact after disconnecting through Connections, My assistant access and the individual access screen respectively. Each time, the old session and a new initialization with the old token returned HTTP 401.
+
+The package passed the local payload comparison, private Playground tests and UI exercise. The disposable lab passed 153 direct-action and 105 assignment checks. Chrome checked the two walkthroughs and admin fragments at 320, 390, 768 and 1280 CSS pixels. Clipboard tests simulated success and denial. A missing WordPress bootstrap constant had let the offline connection-policy test exit early. It now reaches its final assertion and treats premature exit as failure.
+
+The previous build also completed separate MCP Remote 0.17.2 and Codex CLI 0.180.0 browser sign-ins. The new build used the scripted client. No unaided first-time human trial or native ChatGPT or Claude desktop app trial was performed.
+
+## Follow-up after the release review · 1 January
+
+The earlier private ZIP had SHA-256 `cce438f16d1187792fdc8d33b22d0fcb65048a775b38a5ead11e93601ac5174d`. Its header and stable tag still read 1.4.0. Use the digest to distinguish it from the public installation. No upload or tag was made.
 
 - WordPress 7.2 passed 153 direct-action checks and 104 assignment checks on disposable SQLite. Authors and Contributors saved titles with ampersands. Simple HTML drafts stayed editable. Separate cases covered protected prices, missing phrases, title search, invalid nonces and editor denial. The timed grant and Playground checks also passed.
 - A subdirectory Multisite conversion of the local test installation verified approval and undo by a site administrator without network rights. The same account was stopped before saving or undoing an edit that would remove an iframe. Both single-site and network uninstall checks removed seeded ITC data and kept an unrelated option.

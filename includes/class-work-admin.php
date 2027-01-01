@@ -575,16 +575,26 @@ final class WorkAdmin {
 		return $choices;
 	}
 
-	/** New assignments never grant a tool. */
-	private static function form(): void {
+	/**
+	 * Keep the Connections shortcut and assignment picker in sync.
+	 *
+	 * @param array $rows Active connections on this site.
+	 */
+	public static function assignment_options( array $rows ): array {
 		$connections = array();
-		foreach ( Admin::all_connections() as $session ) {
+		foreach ( $rows as $session ) {
 			$tools = AbilityAccess::unscoped_abilities( $session['user']->ID, $session['item']['uuid'] );
 			if ( array_intersect( WorkTools::names(), $tools ) ) {
 				$session['propose'] = in_array( 'itc-work/propose', $tools, true );
 				$connections[]      = $session;
 			}
 		}
+		return $connections;
+	}
+
+	/** New assignments never grant a tool. */
+	private static function form(): void {
+		$connections = self::assignment_options( Admin::all_connections() );
 		?>
 		<section class="itc-sheet" id="itc-assign">
 		<h2><?php esc_html_e( 'New assignment', 'itc-abilities-mcp' ); ?></h2>

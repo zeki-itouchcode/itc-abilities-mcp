@@ -99,12 +99,29 @@ js = """
    session.dispatchEvent(new Event('change'));
    ensure(form.elements.mode.options[1].disabled && !form.querySelector('[data-itc-readonly]').hidden,'explain unavailable suggestions');
  }
+ const draft=$('#itcabmc-first-draft');
+ if(draft){
+   let copied='';
+   Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{copied=text}}});
+   const button=draft.querySelector('button');
+   const status=draft.querySelector('[role=status]');
+   const prompt=draft.querySelector('code').textContent;
+   ensure(!button.hidden && prompt.includes('My first MCP draft'),'visible prompt');
+   button.click();
+   await Promise.resolve();
+   ensure(copied===prompt && status.textContent===status.dataset.copied,'copy only the prompt');
+   navigator.clipboard.writeText=async()=>{throw Error('disabled')};
+   button.click();
+   await Promise.resolve();
+   ensure(window.getSelection().toString()===prompt && status.textContent===status.dataset.failed,'select prompt for manual copy');
+ }
  if($('#itcabmc-setup')){
    const person=$('#itcabmc-person');
    const initial=person.value;
    person.value='Different';
    person.dispatchEvent(new Event('input'));
    ensure($('#itcabmc-presets').hidden && $('#itcabmc-simulator').hidden,'previous user');
+   if(draft)ensure(!draft.getClientRects().length,'do not show the previous account prompt');
    person.value=initial;
    person.dispatchEvent(new Event('input'));
    ensure(!$('#itcabmc-presets').hidden,'reset user');
@@ -126,7 +143,7 @@ window.fetch=async (url,{body})=>{
   if(url!=='offline'||body.get('title')!=='Test'||body.get('action')!=='itcabmc_find_items'||!body.get('_ajax_nonce'))throw Error('search contract');
   return {ok:true,json:async()=>({success:true,data:[{id:88888888,label:'<em>Test</em>'}]})};
 };
-""" + "\n".join((assets / name).read_text() for name in ("js/guided-setup.js","js/agency.js","js/assign.js"))
+""" + "\n".join((assets / name).read_text() for name in ("settings.js","js/guided-setup.js","js/agency.js","js/assign.js"))
 
 
 def browser(html, markup, width, script, height=850, png=None):
@@ -205,7 +222,10 @@ with tempfile.TemporaryDirectory() as temp:
     assert 'Sharing is off' in body and 'data-itc-agency' in body and 'itcabmc-setup' in body
     review=subprocess.check_output(["php",ROOT / "tests/guided-setup.php","--review-markup"],text=True)
     assert "data-setup-review" in review
-    for label,markup in (("lab",body),("setup",'<div class="wrap itcabmc-admin">'+review+'</div>')):
+    draft=subprocess.check_output(["php",ROOT / "tests/guided-setup.php","--draft-markup"],text=True)
+    assert 'id="itcabmc-first-draft"' in draft
+    for label,markup in (("lab",body),("setup",'<div class="wrap itcabmc-admin">'+review+'</div>'),
+                         ("draft",'<div class="wrap itcabmc-admin">'+draft+'</div>')):
         for width in (320,390,768,1280):
             status=browser(html,markup,width,js)
             print(label,width,status)

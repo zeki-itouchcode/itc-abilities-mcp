@@ -74,7 +74,7 @@ final class Settings {
 		$directory = dirname( __DIR__ );
 		$root      = $directory . '/itc-abilities-mcp.php';
 		wp_enqueue_style( 'itcabmc-admin', plugins_url( 'assets/settings.css', $root ), array(), (string) filemtime( $directory . '/assets/settings.css' ) );
-		if ( $personal || 'users_page_' . self::USER_PAGE === $hook || in_array( Admin::current_page(), array( Admin::OVERVIEW, Admin::ROLES, Admin::ACTIVITY, Admin::SETTINGS ), true ) ) {
+		if ( $personal || 'users_page_' . self::USER_PAGE === $hook || in_array( Admin::current_page(), array( Admin::OVERVIEW, Admin::CONNECTIONS, Admin::ROLES, Admin::ACTIVITY, Admin::SETTINGS ), true ) ) {
 			wp_enqueue_script( 'itcabmc-admin', plugins_url( 'assets/settings.js', $root ), array(), (string) filemtime( $directory . '/assets/settings.js' ), true );
 		}
 	}
@@ -108,8 +108,49 @@ final class Settings {
 			wp_die( esc_html__( 'The connections could not be revoked.', 'itc-abilities-mcp' ), '', array( 'response' => 500 ) );
 		}
 		Activity::access_change( 'ended_all' );
-		wp_safe_redirect( Admin::url( Admin::CONNECTIONS, array( 'revoked' => '1' ) ) );
+		wp_safe_redirect( self::ended_url( Admin::url( Admin::CONNECTIONS ), '' ) );
 		exit;
+	}
+
+	/**
+	 * Bind the return notice to the current session and site without exposing a credential ID.
+	 *
+	 * @param string $url  Local destination after successful removal.
+	 * @param string $uuid Removed connection, or empty for a site-wide disconnect.
+	 */
+	public static function ended_url( string $url, string $uuid ): string {
+		$key = '' === $uuid ? 'all' : wp_hash( $uuid );
+		return add_query_arg(
+			array(
+				'ended'     => $key,
+				'end_check' => wp_create_nonce( 'itcabmc_ended_' . get_current_blog_id() . '_' . $key ),
+			),
+			$url
+		);
+	}
+
+	/**
+	 * Confirm against the refreshed connection list. A query flag alone proves nothing.
+	 *
+	 * @param array $items Current connections on the screen.
+	 */
+	public static function ended_notice( array $items ): void {
+		$key = Request::query( 'ended' );
+		if ( ! $key || ! wp_verify_nonce( Request::query( 'end_check' ), 'itcabmc_ended_' . get_current_blog_id() . '_' . $key ) ) {
+			return;
+		}
+		foreach ( $items as $item ) {
+			if ( 'all' === $key || wp_hash( $item['uuid'] ) === $key ) {
+				return;
+			}
+		}
+		?>
+		<div class="notice notice-success inline" role="status">
+			<p><strong><?php echo 'all' === $key ? esc_html__( 'All connections on this site were ended.', 'itc-abilities-mcp' ) : esc_html__( 'Connection ended on this site.', 'itc-abilities-mcp' ); ?></strong>
+				<?php esc_html_e( 'Refresh the tool list in the disconnected app. The old session should ask you to sign in again. Cancel to stay disconnected.', 'itc-abilities-mcp' ); ?>
+			</p>
+		</div>
+		<?php
 	}
 
 	/**
@@ -661,6 +702,7 @@ final class Settings {
 	 */
 	private static function render_connections( int $user_id ): void {
 		$connections = self::connections( $user_id );
+		self::ended_notice( $connections );
 		if ( ! $connections ) {
 			echo '<p>' . esc_html__( 'This user has no connected assistants yet.', 'itc-abilities-mcp' ) . '</p>';
 			return;
@@ -779,10 +821,9 @@ final class Settings {
 					wp_die( esc_html__( 'The connection could not be revoked.', 'itc-abilities-mcp' ), '', array( 'response' => 500 ) );
 				}
 				Activity::access_change( 'disconnected', $user_id );
-				if ( isset( $_POST['from_connections'] ) ) {
-					wp_safe_redirect( Admin::url( Admin::CONNECTIONS, array( 'ended' => '1' ) ) );
-					exit;
-				}
+				$destination = isset( $_POST['from_connections'] ) ? Admin::url( Admin::CONNECTIONS ) : self::user_url( $user_id ) . '#itcabmc-connections';
+				wp_safe_redirect( self::ended_url( $destination, $uuid ) );
+				exit;
 			} else {
 				$user_policy = AbilityAccess::user_policy( $user_id );
 				self::check_access_baseline( self::access_baseline( $user_id, $user_policy, AbilityAccess::connection_mode( $user_id, $uuid ), AbilityAccess::unscoped_abilities( $user_id, $uuid ) ) );
@@ -804,7 +845,7 @@ final class Settings {
 				Activity::access_change( 'connection_access', $user_id );
 			}
 		}
-		self::redirect_to_account( $user_id, isset( $_POST['revoke'] ) ? 'itcabmc-connections' : 'itcabmc-connection-' . $uuid );
+		self::redirect_to_account( $user_id, 'itcabmc-connection-' . $uuid );
 	}
 
 	/**

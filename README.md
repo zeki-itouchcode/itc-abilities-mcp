@@ -1,6 +1,6 @@
 # ITC Abilities MCP
 
-Keep your WordPress Editor’s normal publishing rights while giving an assistant one page to read or one change to propose. A person reviews the wording in WordPress before it changes the page.
+Start with a [new post draft](#connect) that your assistant can save without publishing. To work on existing content, assign one page to read or one change to propose. A person reviews the wording in WordPress before it changes the page. Your Editor keeps their normal publishing rights.
 
 ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) for MCP and [WP Media MCP OAuth](https://github.com/wp-media/mcp-oauth) for browser authorization. It exposes reviewed editorial operations from supported implementations.
 
@@ -8,25 +8,46 @@ ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins
 
 [Try the private Playground and review workflow](docs/assignment-review.md). The [directory readme](readme.txt) describes this development build. Public 1.4.0 predates the new guided setup, assignments, site protections, discovery checks, ability monitoring and agency snapshots. See the [local test evidence](docs/field-review.md) and [draft privacy wording](docs/study-privacy.md).
 
-For a client trial, choose **Suggest edits to selected pages** and assign a disposable draft. Under [Site protections](docs/assignment-review.md#site-protections), choose **Require review in WordPress** to stop direct ITC publishing and live edits to posts and pages. Separately granted changes to image alt text remain direct. Choose **Block all WooCommerce tools** to restrict that provider on the separate Adapter default server. Neither restriction is enabled by default.
-
-[Watch the one-minute walkthrough](docs/walkthrough.html) locally · [Compare tested providers](docs/compatibility.md) · [Run the agency comparison](docs/agency-study.md) · [Review the Adapter watch](docs/adapter-policy.md)
+[Open the local walkthrough for drafts and suggestions](docs/walkthrough.html) · [Compare tested providers](docs/compatibility.md) · [Run the agency comparison](docs/agency-study.md) · [Review the Adapter watch](docs/adapter-policy.md)
 
 ## Install the plugin
 
-Install **a reviewed MCP Adapter build** listed in [the compatibility directory](docs/compatibility.md), then upload the installable plugin ZIP under **Plugins → Add Plugin → Upload Plugin**. GitHub's automatic source archive requires a Composer build. Enable connections in **ITC MCP → Overview**, choose individual abilities under **Permissions**, then add the site's URL in your assistant.
+Check the [requirements](#requirements). Install and activate **a reviewed MCP Adapter build** listed in [the compatibility directory](docs/compatibility.md). Upload the installable plugin ZIP under **Plugins → Add Plugin → Upload Plugin** and activate ITC Abilities MCP. For a source checkout or GitHub's automatic source archive, first run `composer install --no-dev --no-plugins`.
 
-- [Client setup](#connect) and [Multisite configuration](#agencies-and-wordpress-multisite)
+- [App instructions](#app-instructions) and [Multisite configuration](#agencies-and-wordpress-multisite)
 - [Directory listing and external services](readme.txt)
 - [Development, testing and release packaging](CONTRIBUTING.md)
 - [Report a security issue privately](SECURITY.md)
 
+## Connect
+
+### First test — create a post draft
+
+On a test site, use a dedicated account such as `draft-writer` with the standard WordPress **Contributor** role if your site permits it. A Contributor can write post drafts and cannot publish. Custom roles can differ. Leave your editors’ roles unchanged.
+
+1. As an administrator, open **ITC MCP → Overview**. Resolve any setup warnings, check **Allow assistants to connect on this site** and click **Save connection settings**.
+2. Select the Contributor and click **Load user**. Under **Choose a task**, select **Create new drafts** and click **Review selection**.
+3. Check the username and the changes. Only **Create a draft post** should be allowed. Tick the box to replace this person’s MCP access, then click **Save individual access**.
+4. Under **MCP URL and app instructions**, follow the guide for your app. Use the site’s MCP URL or generated command. When WordPress opens, sign in as the same Contributor and check the account before approving the connection.
+5. As an administrator, open **ITC MCP → Connections** and click **Test AI access** for that app and person. Ask the app to refresh its full tool list, then reload the page within ten minutes. Check that WordPress verified one tool and lists only `itcabmc-content/create-draft-post` under **Tools in scope**.
+6. Ask the assistant, “Create one new post draft titled ‘My first MCP draft’ with a one-sentence welcome. Leave it unpublished.”
+7. In **Posts → All Posts**, find the title and check the **Draft** label and author. Check here before retrying an uncertain save. Each request can create another post.
+8. Back in **ITC MCP → Connections**, expand **End connection** in that app’s row. Tick **Require a new sign-in for this connection** and click **End connection**. Check that the row is gone. Refresh the app’s tool list again. The old session should require a new sign-in.
+
+Draft creation works without an assignment or assignment deadline. If the person already has a connected app, use **Manage user access** to review their permissions and connection restrictions.
+
+### Try a suggestion on an existing draft
+
+For a [reviewed edit](docs/assignment-review.md#use-the-plugin-on-a-test-site), choose **Suggest edits to selected pages** before connecting an account that can read and edit the test draft. In **ITC MCP → Requests → New assignment**, choose that connection and **Suggest text edits**. Assign the draft, ask for a shorter first paragraph and compare the suggestion with the original in **Requests**. Approving a change to a published page updates the live site immediately.
+
+Under [Site protections](docs/assignment-review.md#site-protections), choose **Require review in WordPress** to stop direct ITC publishing and live edits to posts and pages. Separately granted changes to image alt text remain direct. Choose **Block all WooCommerce tools** to restrict that provider on the separate Adapter default server. Neither restriction is enabled by default.
+
 ## The ITC MCP menu
 
 - **Overview:** choose a task, inspect permissions and changes since review, turn connections on or off, and copy the MCP URL. Abilities are grouped by plugin and sorted into Read, Edit, and Publish or change live content using their standard `readonly` and `destructive` annotations.
-- **Connections:** every connected app, who connected it, and when it was last used. End all connections at once.
+- **Connections** shows every connected app, who connected it and when it was last used. Test access or end one connection here.
 - **Permissions:** choose a WordPress role, expand a plugin and select individual abilities. New grants for a role with more than 50 people require confirmation. Under **Reuse a role policy** you can preview the differences before copying a setup from another site.
-- **My assistant access:** Open your WordPress profile to find the connection instructions for this site, your assigned abilities, your connected apps and their first confirmed ability check. You can disconnect your own app here.
+- **My assistant access** in your WordPress profile shows the site’s connection instructions, your assigned abilities, your connected apps and their first confirmed ability check. Expand your app and select **Disconnect this assistant** to end your own connection.
 - **Requests** holds access decisions, assignments, proposals and rollback. Granting access and approving a specific change are separate decisions.
 - **Settings** lists reviewed Adapter versions, provider controls, strict limits and optional product research on single sites.
 - **Activity:** who used which ability, when, and the result. Blocking, unblocking, ending connections and removing a Multisite membership also record who acted and whose access changed when logging is enabled. Successful built-in editorial saves can store the post and revision IDs. Open the item or view that specific change from Activity when your current WordPress permissions allow it. Prompts, content and full tool responses are never stored in the log. The log keeps up to 1,000 events for 90 days by default; choose 1 to 3650 days. A notice in wp-admin and an email after each change can be switched on or off.
@@ -47,13 +68,9 @@ The OAuth endpoint excludes arbitrary PHP callbacks, unreviewed custom post type
 - WordPress Application Passwords must be available. The connector also stays off when both `WP_DEBUG` and `WP_DEBUG_LOG` are enabled, because the OAuth dependency can write request data to the debug log.
 - A host that passes Authorization headers to WordPress and sends the OAuth discovery URLs under `/.well-known/` to WordPress. Keep your host's ACME challenge handling intact.
 
-## Connect
+## App instructions
 
-1. Install the plugin ZIP and the WordPress MCP Adapter. For a source checkout, first run `composer install --no-dev --no-plugins`.
-2. Open **ITC MCP → Overview**, check **Allow assistants to connect on this site**, and copy the MCP URL. It normally ends in `/wp-json/mcp/mcp-oauth-server`.
-3. Configure your client with the URL. Sign in to your AI client using its normal subscription login.
-4. In WordPress, an administrator turns on abilities per plugin on **ITC MCP → Settings** or per role on **ITC MCP → Permissions**, or for one person on their **MCP access** page under Users. New supported abilities stay off until someone turns them on. Use the minimum WordPress capabilities needed.
-5. Sign in to WordPress from the client and confirm the connection. Ask the assistant “Which site am I connected to, and which abilities are assigned to this connection?” WordPress checks your permission when you use each ability. The client decides how to present discovery results.
+Sign in to your AI app as usual. The MCP URL in **ITC MCP → Overview** normally ends in `/wp-json/mcp/mcp-oauth-server`. After WordPress sign-in, ask the assistant “Which site am I connected to, and which abilities are assigned to this connection?” WordPress checks your permission when you use each ability. The client decides how to present discovery results.
 
 ### Claude app
 
@@ -146,7 +163,7 @@ Direct support for **Open WebUI with Ollama**, **Microsoft Copilot Studio**, and
 
 In **ITC MCP → Permissions**, choose a role and select its abilities by plugin. A person with several roles inherits their combined abilities. Under **Users → MCP access**, **User abilities** shows what that person inherits. To set individual access, select **Choose abilities for this user**, pick abilities by plugin, then select **Save user access**. Leaving every ability unchecked gives the person an empty override.
 
-Connections follow the current user policy automatically. Changes apply on the next request, including requests from existing connections. Use **Restrict this connection** to allow only a subset for a particular connection. Site administrators manage access, including for their own accounts. Connections have no abilities until a role or user policy assigns them.
+Connections follow the current user policy automatically. Changes apply on the next request, including requests from existing connections. Use **Restrict this connection** to allow only a subset for a particular connection. Site administrators manage access, including for their own accounts. Connections have no abilities until a role or user policy assigns them. Newly supported abilities stay off until an administrator enables them.
 
 ## Agencies and WordPress Multisite
 
@@ -168,11 +185,11 @@ On a subdirectory network, OAuth clients start discovery at the host root. Netwo
 
 The connector exposes the adapter's discover, inspect, and execute tools. Discovery and execution are limited to the user policy and any restriction on the OAuth connection. The provider's MCP exposure flag and WordPress ability permission callback still apply. The adapter's own helper abilities cannot be granted as nested tools.
 
-Use **Revoke connection** on the settings page to end access. The OAuth dependency uses an internally generated WordPress Application Password record as its revocation handle. The password itself is discarded and users never paste one into the client. A disabled ability is removed from discovery and blocked at execution, even if it is still in a saved grant.
+Ending [one connection](#connect) leaves other sessions and the user's saved permissions in place. The OAuth dependency uses an internally generated WordPress Application Password record as its revocation handle. The password itself is discarded and users never paste one into the client. A disabled ability is removed from discovery and blocked at execution, even if it is still in a saved grant.
 
 To block a WordPress user on this site, go to **Users**, open **MCP access** for the user, and click **Block MCP access**. Existing access and refresh tokens stop working. The user can still sign in to WordPress. **Unblock MCP access** allows a fresh connection under the current user policy.
 
-**Revoke all connections** in Connection setup ends existing sessions on this site and requires users to connect again. Turning off browser connections pauses access, and turning it back on resumes connections that were still valid.
+**End all connections** in **ITC MCP → Connections** ends every session on this site and requires users to connect again. Turning off browser connections pauses access, and turning it back on resumes connections that were still valid.
 
 The OAuth layer reserves its own discovery, authorization, and MCP routes. Run one owner of those routes on a site. Other REST and MCP endpoints keep their existing permissions. This plugin selects MCP tool abilities only. A client that requires dynamic registration cannot connect with this build.
 

@@ -12,23 +12,36 @@ Give an AI assistant access to selected WordPress pages, review edits before the
 
 == Description ==
 
-Your editor can publish. Their AI assistant only needs to improve one paragraph.
-
-**ITC Abilities MCP** lets you give the assistant that one task without changing the editor’s WordPress role. It connects your AI app to WordPress through the Model Context Protocol (MCP). You choose which actions the app can use.
+**ITC Abilities MCP** connects your AI app to WordPress through the Model Context Protocol (MCP). Let the assistant write a new post draft or suggest a change to one paragraph. You choose which actions the app can use without changing your editor’s WordPress role.
 
 **Choose how the assistant can help**
 
+* **Create new drafts** lets it save new posts as drafts. It cannot change existing posts or publish with this selection.
 * **Read selected pages** lets it read the posts or pages you assign.
 * **Suggest edits to selected pages** lets it send a text change to **ITC MCP → Requests**. The page stays unchanged until an administrator approves.
-* **Create new drafts** lets it save new posts as drafts. It cannot change existing posts or publish with this selection.
 
 Connections start switched off. All features are free. Your AI provider may charge for access.
 
-**First try — suggest an edit on a draft**
+**First try — create a post draft**
 
-1. In **ITC MCP → Overview**, enable sign-in. Choose a person who can edit a test draft and select **Suggest edits to selected pages**. Review and save the permissions.
-2. Copy the MCP URL into your AI app. Follow the instructions for that app and sign in to WordPress as the selected person.
-3. In **ITC MCP → Requests → New assignment**, select that connection and **Suggest text edits**. Search for the draft by title and tick it. Enter “Shorten the introduction” and assign it.
+On a test site, use a dedicated account such as `draft-writer` with the standard WordPress **Contributor** role if your site permits it. A Contributor can write post drafts and cannot publish. Custom roles can differ. Draft creation works without an assignment or assignment deadline.
+
+1. As an administrator, open **ITC MCP → Overview**. Resolve any setup warnings, check **Allow assistants to connect on this site** and click **Save connection settings**.
+2. Select the Contributor and click **Load user**. Under **Choose a task**, select **Create new drafts** and click **Review selection**.
+3. Check the username and the changes. Only **Create a draft post** should be allowed. Tick the box to replace this person’s MCP access, then click **Save individual access**.
+4. Open **MCP URL and app instructions** and follow the guide for your app. Use the site’s MCP URL or generated command. Sign in to WordPress as the same Contributor and check the account before approving the connection.
+5. As an administrator, open **ITC MCP → Connections** and click **Test AI access** for that app and person. Ask the app to refresh its full tool list, then reload the page within ten minutes. Check that WordPress verified one tool.
+6. Ask the assistant, “Create one new post draft titled ‘My first MCP draft’ with a one-sentence welcome. Leave it unpublished.”
+7. In **Posts → All Posts**, find the title and check the **Draft** label and author. Check here before retrying to avoid duplicate drafts.
+8. As an administrator, return to **ITC MCP → Connections**. In the row for that app and person, expand **End connection**, tick **Require a new sign-in for this connection** and click **End connection**. Check that the row is gone. Refresh the app’s tool list again. The old session should require a new sign-in.
+
+You can also end your own connection from your WordPress profile. Open **My assistant access**, expand the app and click **Disconnect this assistant**.
+
+**Try a suggestion on an existing draft**
+
+1. Follow the same setup through sign-in, choosing **Suggest edits to selected pages** for an account that can read and edit the test draft.
+2. In **ITC MCP → Requests → New assignment**, select that connection and **Suggest text edits**. Search for the draft by title and tick it. Enter “Shorten the introduction” and choose a time limit.
+3. Tick the box to replace this connection’s access and cancel any pending edits, then click **Assign selected content**.
 4. Ask the assistant, “Find my assigned draft and suggest a shorter first paragraph. Keep the facts unchanged.”
 5. In **Requests**, compare **Before** with **Proposed**. Reject the suggestion or save it to the draft. **Approving an edit on an already published page changes the live site immediately.**
 
@@ -54,12 +67,10 @@ Use **ITC MCP → Settings → Site protections** to protect block types or exac
 == Installation ==
 
 1. Use WordPress 6.9 or later, PHP 8.2 or later, HTTPS, pretty permalinks and WordPress Application Passwords. Install and activate [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/).
-2. Activate ITC Abilities MCP. In **ITC MCP → Overview**, check the setup messages and enable **Allow assistants to connect on this site**.
-3. Choose a user and task. Preview what will be added or removed, then save. For an existing connection, use **Manage user access** and review the connection’s restrictions.
-4. Copy the MCP URL from Overview into your assistant. Complete the WordPress sign-in as the intended user. [Client setup instructions](https://itouchcode.com/docs/ai-assistants/clients/).
-5. For reading or suggestions, assign content in **Requests**. For a first draft, ask the assistant to create a draft post and check **Posts → All Posts**.
+2. Activate ITC Abilities MCP and open **ITC MCP → Overview**. Follow **First try — create a post draft** in the description or choose a task for selected pages. For reading or suggestions, assign content in **Requests** after sign-in.
+3. For an existing connection, use **Manage user access** and review the connection’s restrictions.
 
-[See a draft example and the Codex walkthrough](https://itouchcode.com/ai-assistants/).
+[Client setup instructions](https://itouchcode.com/docs/ai-assistants/clients/) · [See a draft example and the Codex walkthrough](https://itouchcode.com/ai-assistants/).
 
 == Screenshots ==
 
@@ -78,7 +89,7 @@ To prevent both actions through ITC, choose **Settings → Site protections → 
 
 = How do I check what an app can do? =
 
-In **ITC MCP → Connections**, choose **Test AI access**. Within ten minutes, ask that app to refresh its full tool list. Reload Connections. ITC compares the returned tools with the expected permissions. The check verifies the list only. It never attempts to edit or publish. The site stores a temporary fingerprint, count and result for up to ten minutes. Activity records the outcome if logging is on.
+**Test AI access** in **ITC MCP → Connections** compares the app’s full tool list with the expected permissions. The check verifies the list only. It never attempts to edit or publish. The site stores a temporary fingerprint, count and result for up to ten minutes. Activity records the outcome if logging is on.
 
 Use a dedicated account with the minimum permissions needed. For assignments, the connected user must be able to read and edit the selected items in WordPress, even when the assistant only has read access. You can revoke a connection or block a person’s access to this site.
 

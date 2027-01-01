@@ -443,21 +443,18 @@ final class Admin {
 		<div class="wrap itcabmc-admin is-wide">
 			<?php self::header( __( 'Connections', 'itc-abilities-mcp' ) ); ?>
 			<?php AccessCheck::report( $rows ); ?>
-			<?php if ( '' !== Request::query( 'ended' ) ) : ?>
-				<div class="notice notice-success inline"><p><?php esc_html_e( 'Connection ended on this site.', 'itc-abilities-mcp' ); ?></p></div>
-			<?php endif; ?>
-			<?php if ( '1' === Request::query( 'revoked' ) ) : ?>
-				<div class="notice notice-success inline"><p><?php esc_html_e( 'All connections on this site were ended.', 'itc-abilities-mcp' ); ?></p></div>
-			<?php endif; ?>
+			<?php Settings::ended_notice( array_column( $rows, 'item' ) ); ?>
 			<?php if ( ! $rows ) : ?>
-				<p><?php esc_html_e( 'No assistant is connected yet. Choose a WordPress account and a task, then follow the sign-in instructions.', 'itc-abilities-mcp' ); ?></p>
+				<p><?php esc_html_e( 'No ITC assistants are connected on this site.', 'itc-abilities-mcp' ); ?></p>
 				<p><a class="button button-primary" href="<?php echo esc_url( self::url( self::OVERVIEW ) . '#itcabmc-setup' ); ?>"><?php esc_html_e( 'Open guided setup', 'itc-abilities-mcp' ); ?></a></p>
 			<?php else : ?>
 				<p><?php esc_html_e( 'Choose a person to limit an app or block access. Use Explain permissions to see why a tool is available or blocked.', 'itc-abilities-mcp' ); ?></p>
 				<p><?php esc_html_e( 'To check one app, select Test AI access. Ask the assistant to refresh its full tool list, then reload this page within 10 minutes. This checks the list without running a tool.', 'itc-abilities-mcp' ); ?></p>
 				<p class="description"><?php esc_html_e( 'These checks cover ITC sign-in only. Other connections and the default Adapter server have separate permissions.', 'itc-abilities-mcp' ); ?></p>
-				<p><a class="button" href="<?php echo esc_url( self::url( WorkAdmin::PAGE ) . '#itc-assign' ); ?>"><?php esc_html_e( 'Assign selected content', 'itc-abilities-mcp' ); ?></a></p>
-				<div class="itcabmc-table-wrap">
+				<?php if ( WorkAdmin::assignment_options( $rows ) ) : ?>
+					<p><a class="button" href="<?php echo esc_url( self::url( WorkAdmin::PAGE ) . '#itc-assign' ); ?>"><?php esc_html_e( 'Assign selected content', 'itc-abilities-mcp' ); ?></a></p>
+				<?php endif; ?>
+				<div class="itcabmc-table-wrap itcabmc-app-list">
 					<table class="widefat striped">
 						<thead>
 							<tr>
@@ -472,21 +469,26 @@ final class Admin {
 							<?php foreach ( $rows as $row ) : ?>
 								<?php $item = $row['item']; ?>
 								<tr>
-									<td><strong><?php echo esc_html( $item['name'] ); ?></strong><br><?php echo esc_html( ConnectionPolicy::discovery_status( $row['user']->ID, $item['uuid'] ) ); ?>
-									<details class="itcabmc-connection"><summary><?php esc_html_e( 'End connection', 'itc-abilities-mcp' ); ?></summary>
+									<td><strong><?php echo esc_html( $item['name'] . ' · ' . substr( $item['uuid'], -6 ) ); ?></strong><br><?php echo esc_html( ConnectionPolicy::discovery_status( $row['user']->ID, $item['uuid'] ) ); ?>
+									<details class="itcabmc-connection" id="<?php echo esc_attr( 'itcabmc-end-' . $item['uuid'] ); ?>"><summary><?php esc_html_e( 'End connection', 'itc-abilities-mcp' ); ?></summary>
 										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 											<input type="hidden" name="action" value="itcabmc_save">
 											<input type="hidden" name="connection" value="<?php echo esc_attr( $item['uuid'] ); ?>">
 											<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $row['user']->ID ); ?>">
 											<input type="hidden" name="from_connections" value="1">
 											<?php wp_nonce_field( 'itcabmc_' . $item['uuid'] ); ?>
+											<p><?php esc_html_e( 'This ends only this connection. The app will need a new sign-in. Pending edits for this connection can no longer be approved.', 'itc-abilities-mcp' ); ?></p>
 											<label><input required type="checkbox" name="confirm_revoke" value="1"> <?php esc_html_e( 'Require a new sign-in for this connection.', 'itc-abilities-mcp' ); ?></label>
 											<?php submit_button( __( 'End connection', 'itc-abilities-mcp' ), 'delete', 'revoke', false, array( 'id' => '' ) ); ?>
 										</form>
 									</details></td>
-							<td><a href="<?php echo esc_url( Settings::user_url( $row['user']->ID ) . '#itcabmc-connection-' . $item['uuid'] ); ?>"><?php echo esc_html( $row['user']->display_name ); ?></a></td>
-									<td><?php echo esc_html( wp_date( $format, (int) $item['created'] ) ); ?></td>
-									<td><?php echo $item['last_used'] ? esc_html( wp_date( $format, (int) $item['last_used'] ) ) : esc_html__( 'No recorded use', 'itc-abilities-mcp' ); ?></td>
+									<td><a href="<?php echo esc_url( Settings::user_url( $row['user']->ID ) . '#itcabmc-connection-' . $item['uuid'] ); ?>"><?php echo esc_html( $row['user']->display_name ); ?></a>
+										<?php if ( $row['user']->user_login !== $row['user']->display_name ) : ?>
+											<code><?php echo esc_html( $row['user']->user_login ); ?></code>
+										<?php endif; ?>
+									</td>
+									<td data-label="<?php esc_attr_e( 'Connected', 'itc-abilities-mcp' ); ?>"><?php echo esc_html( wp_date( $format, (int) $item['created'] ) ); ?></td>
+									<td data-label="<?php esc_attr_e( 'Last used', 'itc-abilities-mcp' ); ?>"><?php echo $item['last_used'] ? esc_html( wp_date( $format, (int) $item['last_used'] ) ) : esc_html__( 'No recorded use', 'itc-abilities-mcp' ); ?></td>
 									<td><?php echo esc_html( Settings::ability_count( count( AbilityAccess::connection_abilities( $row['user']->ID, $item['uuid'] ) ) ) ); ?>
 									<?php AccessCheck::button( $row['user']->ID, $item['uuid'] ); ?></td>
 								</tr>
@@ -494,8 +496,8 @@ final class Admin {
 						</tbody>
 					</table>
 				</div>
-				<section class="itcabmc-card itcabmc-danger">
-					<h2><?php esc_html_e( 'End all connections', 'itc-abilities-mcp' ); ?></h2>
+				<details class="itcabmc-card itcabmc-danger">
+					<summary><strong><?php esc_html_e( 'End all connections', 'itc-abilities-mcp' ); ?></strong></summary>
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 						<input type="hidden" name="action" value="itcabmc_revoke_all">
 						<?php wp_nonce_field( 'itcabmc_revoke_all' ); ?>
@@ -504,7 +506,7 @@ final class Admin {
 						</label></p>
 						<?php submit_button( __( 'End all connections', 'itc-abilities-mcp' ), 'delete', 'submit', false ); ?>
 					</form>
-				</section>
+				</details>
 			<?php endif; ?>
 		</div>
 		<?php

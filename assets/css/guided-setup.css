@@ -115,6 +115,18 @@
 	margin-block-end: 0;
 }
 
+.itcabmc-account-tip {
+	padding: 12px 14px 0;
+	border-block-start: 1px solid var(--itcabmc-border);
+	background: #f6f7f7;
+	line-height: 1.55;
+}
+
+.itcabmc-account-tip strong {
+	display: block;
+	margin-block-end: 2px;
+}
+
 .itcabmc-setup .itcabmc-lookup,
 .itcabmc-setup .itcabmc-person {
 	gap: 8px 12px;

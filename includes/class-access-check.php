@@ -144,7 +144,8 @@ final class AccessCheck {
 				continue;
 			}
 			$check = get_transient( $key );
-			if ( ! $check || $check['expires'] <= time() || ! self::enabled() || WorkQueue::revision( $user, $uuid ) !== $check['revision'] || self::signature( AbilityAccess::connection_abilities( $user, $uuid ) ) !== $check['expected'] ) {
+			$names = AbilityAccess::connection_abilities( $user, $uuid );
+			if ( ! $check || $check['expires'] <= time() || ! self::enabled() || WorkQueue::revision( $user, $uuid ) !== $check['revision'] || self::signature( $names ) !== $check['expected'] ) {
 				break;
 			}
 			if ( ! isset( $check['observed'] ) ) {
@@ -156,6 +157,12 @@ final class AccessCheck {
 				$message = __( 'The returned list differs from the policy. Check filters, provider availability and grants before relying on this connection.', 'itc-abilities-mcp' );
 			}
 			echo '<div class="notice notice-info inline"><p><strong>' . esc_html( $row['item']['name'] ) . '</strong> — ' . esc_html( $message ) . '</p></div>';
+			if ( ! empty( $check['observed'] ) && ! empty( $check['matched'] ) && array( DraftAbilities::name( 'create-draft', 'post' ) ) === $names && AccountAccess::can_connect( $user ) ) {
+				$tool = wp_get_ability( $names[0] );
+				if ( $tool && ! PermissionHint::describe( $tool, $row['user'] )['missing'] ) {
+					AssistantGuide::first_draft( $row['user']->user_login, $uuid );
+				}
+			}
 			self::scope_details( $user, $uuid );
 			return;
 		}

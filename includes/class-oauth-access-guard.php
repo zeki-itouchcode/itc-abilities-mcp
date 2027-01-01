@@ -87,8 +87,12 @@ final class OAuthAccessGuard {
 			return __( 'Client profile: %s', 'itc-abilities-mcp' );
 		}
 		if ( str_starts_with( $source, '%1$s is requesting access to the MCP tools of %2$s on your behalf.' ) ) {
+			// The consent template escapes this text and then uses it as a printf format.
+			/* translators: %s: current WordPress username on the authorization screen. */
+			$account = sprintf( __( 'Signed in as %s. If this is the wrong account, choose Deny and switch accounts.', 'itc-abilities-mcp' ), wp_get_current_user()->user_login );
 			/* translators: 1: app name, 2: WordPress site name. */
-			return __( 'Connect %1$s to %2$s. This app can use the abilities your WordPress administrator assigned to your account.', 'itc-abilities-mcp' );
+			$access = __( 'Connect %1$s to %2$s. This app can use the abilities your WordPress administrator assigned to your account.', 'itc-abilities-mcp' );
+			return str_replace( '%', '%%', $account ) . ' ' . $access;
 		}
 		return $translated;
 	}
