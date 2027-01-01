@@ -43,6 +43,18 @@ js = """
    $('[value=custom]').click();
  }
  for(const d of document.querySelectorAll('details'))d.open=true;
+ const headings=[...document.querySelectorAll('details > summary')].filter(s=>s.getClientRects().length);
+ ensure(headings.length>0,'missing expandable rows');
+ for(const heading of headings){
+   const toggle=heading.querySelector(':scope > .itcabmc-toggle');
+   const icon=()=>toggle?getComputedStyle(toggle):getComputedStyle(heading,'::after');
+   ensure(heading.tabIndex===0 && getComputedStyle(heading).listStyleType==='none','native keyboard control and hidden marker');
+   ensure(icon().backgroundSize==='12px 2px, 0px 0px','open minus '+heading.textContent.trim().slice(0,40));
+   heading.click();
+   ensure(!heading.parentElement.open && icon().backgroundSize==='12px 2px, 2px 12px','closed plus');
+   heading.click();
+   ensure(heading.parentElement.open,'restore expanded row');
+ }
  const compare=$('[data-itc-agency]');
  if(compare){
    const base={site:'https://demo.invalid',pending:3,paused:false,roles:1,active:0,connections:2,approved:1,rejected:0,restored:1,nextExpiry:0,observed:Math.floor(Date.now()/1000)};

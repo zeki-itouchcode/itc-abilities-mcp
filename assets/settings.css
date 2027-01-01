@@ -29,6 +29,67 @@
 	margin-block: 0 8px;
 }
 
+/* Keep the native summary control and its keyboard and expanded-state semantics. */
+:where(.itcabmc-admin, .itc-work) details > summary {
+	--itcabmc-stem: 2px 12px;
+	--itcabmc-disc: #edf3f4;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-block-size: 44px;
+	cursor: pointer;
+	list-style: none;
+	overflow-wrap: anywhere;
+}
+
+:where(.itcabmc-admin, .itc-work) summary::-webkit-details-marker {
+	display: none;
+}
+
+:where(.itcabmc-admin, .itc-work) details[open] > summary {
+	--itcabmc-stem: 0 0;
+	--itcabmc-disc: #dce9eb;
+}
+
+:where(.itcabmc-admin, .itc-work) summary:is(:hover, :focus-visible) {
+	--itcabmc-disc: #cde2e6;
+}
+
+:where(.itcabmc-admin, .itc-work) summary:focus-visible {
+	outline: 2px solid var(--wp-admin-theme-color, #2271b1);
+	outline-offset: 2px;
+}
+
+/* The permission picker already has a decorative span in its grid. */
+:where(.itcabmc-admin, .itc-work) details:not(.itcabmc-ability-group) > summary::after {
+	content: "";
+}
+
+:where(.itcabmc-admin, .itc-work) details:not(.itcabmc-ability-group) > summary::after,
+.itcabmc-toggle {
+	flex: none;
+	inline-size: 24px;
+	block-size: 24px;
+	margin-inline-start: auto;
+	border-radius: 50%;
+	color: var(--itcabmc-accent, #244b57);
+	background:
+		linear-gradient(currentColor 0 0) center / 12px 2px no-repeat,
+		linear-gradient(currentColor 0 0) center / var(--itcabmc-stem) no-repeat
+		var(--itcabmc-disc);
+}
+
+@media (forced-colors: active) {
+	:where(.itcabmc-admin, .itc-work) details:not(.itcabmc-ability-group) > summary::after,
+	.itcabmc-toggle {
+		forced-color-adjust: none;
+		background-color: ButtonFace;
+		color: ButtonText;
+		outline: 1px solid;
+	}
+}
+
 .itcabmc-card-header,
 .itcabmc-actions,
 .itcabmc-connection > summary {
@@ -59,28 +120,7 @@
 }
 
 .itcabmc-connection > summary {
-	list-style: none;
-	cursor: pointer;
-	min-block-size: 44px;
-	box-sizing: border-box;
-}
-
-.itcabmc-connection > summary::-webkit-details-marker {
-	display: none;
-}
-
-.itcabmc-connection > summary::after {
-	content: "";
-	inline-size: 7px;
-	block-size: 7px;
-	border-inline-end: 2px solid currentColor;
-	border-block-end: 2px solid currentColor;
-	transform: rotate(45deg);
-	margin-inline: 4px;
-}
-
-.itcabmc-connection[open] > summary::after {
-	transform: rotate(225deg);
+	flex-wrap: nowrap;
 }
 
 .itcabmc-connection[open] > summary {
@@ -207,7 +247,7 @@
 
 #itcabmc-connections > details > summary {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto 16px;
+	grid-template-columns: minmax(0, 1fr) auto 24px;
 	gap: 4px 16px;
 }
 
@@ -336,7 +376,6 @@
 
 .itcabmc-add > summary,
 .itcabmc-empty-roles > summary {
-	min-block-size: 40px;
 	display: flex;
 	align-items: center;
 	color: var(--itcabmc-accent);
@@ -399,7 +438,7 @@
 
 .itcabmc-ability-group > summary {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto 26px;
+	grid-template-columns: minmax(0, 1fr) auto 24px;
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
@@ -407,32 +446,6 @@
 	cursor: pointer;
 	list-style: none;
 }
-.itcabmc-ability-group > summary::-webkit-details-marker { display: none; }
-.itcabmc-ability-group > summary:focus-visible {
-	outline: 2px solid var(--wp-admin-theme-color, #2271b1);
-	outline-offset: 2px;
-}
-.itcabmc-toggle {
-	position: relative;
-	flex: 0 0 24px;
-	height: 24px;
-	border: 1px solid currentColor;
-	border-radius: 50%;
-	color: #50575e;
-}
-.itcabmc-toggle::before,
-.itcabmc-toggle::after {
-	content: "";
-	position: absolute;
-	inset: 0;
-	margin: auto;
-	width: 10px;
-	height: 2px;
-	background: currentColor;
-}
-.itcabmc-toggle::after { transform: rotate(90deg); }
-.itcabmc-ability-group[open] > summary .itcabmc-toggle::after { display: none; }
-
 .itcabmc-ability-row {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
@@ -461,7 +474,6 @@
 	text-decoration: underline;
 	text-underline-offset: 3px;
 }
-.itcabmc-ability-help > summary::-webkit-details-marker { display: none; }
 .itcabmc-ability-help > summary:focus-visible { outline: 2px solid var(--wp-admin-theme-color, #2271b1); }
 .itcabmc-ability-help::details-content { grid-column: 1 / -1; }
 .itcabmc-ability-help .description { max-width: 72ch; margin: 0 0 12px; overflow-wrap: anywhere; }
@@ -517,7 +529,7 @@
 		align-items: center;
 	}
 	#itcabmc-connections > details > summary {
-		grid-template-columns: minmax(0, 1fr) 16px;
+		grid-template-columns: minmax(0, 1fr) 24px;
 	}
 	#itcabmc-connections .itcabmc-connection-count {
 		grid-column: 1;
@@ -531,7 +543,7 @@
 
 @media (max-width: 600px) {
 	.itcabmc-ability-group > summary {
-		grid-template-columns: minmax(0, 1fr) 26px;
+		grid-template-columns: minmax(0, 1fr) 24px;
 		row-gap: 2px;
 	}
 	.itcabmc-ability-group > summary .itcabmc-group-count {

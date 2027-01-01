@@ -246,6 +246,12 @@ const server=createServer(async(req,res)=>{
   article{background:white;border:1px solid #d5ded6;border-radius:16px;padding:1.4em;margin:1.4em 0}
   small{color:#48635e}strong{color:#086345}button{background:#155744;color:white;border:0;border-radius:9px;padding:.85em 1.2em;font:inherit;cursor:pointer}
   code{overflow-wrap:anywhere}h2{font-size:1.2em}form{margin:1em 0}
+  summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;list-style:none;cursor:pointer}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"";width:24px;height:24px;border-radius:50%;color:#155744;
+    background:linear-gradient(currentColor 0 0) center/12px 2px no-repeat,linear-gradient(currentColor 0 0) center/2px 12px no-repeat #e1ece6}
+  details[open]>summary::after{background-size:12px 2px,0 0}
+  @media(forced-colors:active){summary::after{forced-color-adjust:none;background-color:ButtonFace;color:ButtonText;outline:1px solid}}
   </style><main><small>ITC ABILITIES MCP &nbsp; / &nbsp; PRIVATE PLAYGROUND</small>
   <h1>Drafts stay in human hands.</h1>
   <p>WordPress lets this Editor publish. The connection created two drafts. After assignment it can suggest changes to one draft only.</p>
