@@ -3,7 +3,10 @@
 use ItouchCode\AbilitiesMcp\{Admin, Settings, AbilityAccess, AdapterLimits, AdapterScreen, ConnectionPolicy, PermissionHint, Readiness};
 use WP\MCP\Core\McpAdapter;
 
-if ( ! defined( 'WP_CLI' ) || ! defined( 'ITCABMC_TRANSACTION_TEST' ) || ! in_array( home_url(), array( 'https://test.apps.itouchcode.be', 'https://shop-staging.apps.itouchcode.be' ), true ) || ! current_user_can( 'manage_options' ) ) {
+$disposable = defined( 'WP_CLI' ) && WP_CLI && defined( 'WP_HTTP_BLOCK_EXTERNAL' ) && WP_HTTP_BLOCK_EXTERNAL &&
+	defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON && 'local' === wp_get_environment_type() &&
+	'https://pilot.invalid' === home_url() && is_file( ABSPATH . '.itc-lab' ) && is_file( ABSPATH . '.itc-limits-test' );
+if ( ! defined( 'WP_CLI' ) || ! current_user_can( 'manage_options' ) || ( ! $disposable && ( ! defined( 'ITCABMC_TRANSACTION_TEST' ) || ! in_array( home_url(), array( 'https://test.apps.itouchcode.be', 'https://shop-staging.apps.itouchcode.be' ), true ) ) ) ) {
 	throw new RuntimeException( 'Isolated test administrator required.' );
 }
 $assert = static function ( $ok, $label ) {
@@ -177,15 +180,18 @@ $set_blocks( array() );
 $assert( $before === array_column( $call( $discover, array() )['abilities'], 'name' ), 'Removing block restores original catalog only' );
 $set_blocks( array( $target ), '' );
 $assert( is_wp_error( $call( $info, array( 'ability_name' => $target ) ) ), 'Personal block prevents inspection' );
+ob_start();
+( new ReflectionMethod( Settings::class, 'render_user_policy' ) )->invoke( null, wp_get_current_user() );
+$assert( str_contains( ob_get_clean(), 'clears this person’s tool blocks' ), 'Restoring role defaults explains the removal of personal Adapter blocks' );
 $set_blocks( null, '' );
 $assert( ! AdapterLimits::blocked(), 'Restored role inheritance' );
 if ( $wc ) {
 	ob_start();
-	Admin::render_overview();
-	$overview = ob_get_clean();
-	$assert( str_contains( $overview, 'value="woocommerce"' ), 'WooCommerce on overview' );
-	$assert( str_contains( $overview, 'What can these tools do?' ) && str_contains( $overview, esc_html( wp_get_ability( $target )->get_description() ) ), 'Provider descriptions available on overview' );
-	$assert( ! str_contains( $overview, 'subject to Adapter permissions' ), 'No ambiguous provider status' );
+	Admin::render_settings();
+	$settings = ob_get_clean();
+	$assert( str_contains( $settings, 'value="woocommerce"' ), 'WooCommerce provider control in Settings' );
+	$assert( str_contains( $settings, 'What can these tools do?' ) && str_contains( $settings, esc_html( wp_get_ability( $target )->get_description() ) ), 'Provider descriptions available in Settings' );
+	$assert( ! str_contains( $settings, 'subject to Adapter permissions' ), 'No ambiguous provider status' );
 	$hint = PermissionHint::describe( wp_get_ability( $target ), get_role( 'administrator' ) );
 	$assert( str_contains( $reloaded, $hint['message'] ? esc_html( $hint['message'] ) : 'WordPress does not list the required permissions' ), 'Role explains declared minimums or unavailable metadata' );
 	foreach ( array( 'block', 'restore' ) as $intent ) {

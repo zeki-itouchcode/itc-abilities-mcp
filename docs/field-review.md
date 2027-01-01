@@ -2,7 +2,18 @@
 
 Local development from upstream 1.4.0 at `6f00e4a`. No new version, release or change to a public site. The test data is synthetic. The test site, database, plugin code, MCP Adapter and HTTP responses are real local executions.
 
-## Latest development run
+## Follow-up after the release review
+
+The private ZIP has SHA-256 `cce438f16d1187792fdc8d33b22d0fcb65048a775b38a5ead11e93601ac5174d`. Its header and stable tag still read 1.4.0. Use the digest to distinguish it from the public installation. No upload or tag was made.
+
+- WordPress 7.2 passed 153 direct-action checks and 104 assignment checks on disposable SQLite. Authors and Contributors saved titles with ampersands. Simple HTML drafts stayed editable. Separate cases covered protected prices, missing phrases, title search, invalid nonces and editor denial. The timed grant and Playground checks also passed.
+- A subdirectory Multisite conversion of the local test installation verified approval and undo by a site administrator without network rights. The same account was stopped before saving or undoing an edit that would remove an iframe. Both single-site and network uninstall checks removed seeded ITC data and kept an unrelated option.
+- The new review deadline applies only to new suggestions under newly granted assignments. Tests moved stored timestamps to exercise expiry and cleanup. Revocation and disconnect stopped approval during the extra day. This was a clock simulation.
+- The packaged admin fragments passed Chrome checks at 320, 390, 768 and 1280 pixels. Search responses in Chrome were simulated. The WordPress AJAX handler was exercised separately. Plugin Check reported no errors offline. WordPress could not contact its update service in the isolated lab.
+
+The trials used seeded sessions. A fresh desktop OAuth sign-in, an unaided first-time user trial and a release-numbered archive with an SVN rehearsal remain unverified. Earlier database concurrency results below describe their original builds.
+
+## Previous development run
 
 - In the private package an attempted price insertion returned an MCP error with a correction marker. The stored page was unchanged and a corrected suggestion used the one available submission. A separate WordPress test preserved the booking button and form shortcode byte for byte, withheld approval under a new restriction, respected another editor’s lock and refused undo when the wording became protected. No form was submitted.
 - The disposable SQLite site passed 93 direct-action checks including both Adapter handlers, protected passages, publishing limits, changes made by save hooks, and readback after an uncertain commit. The tests used synthetic authentication. Desktop OAuth sign-in remains unverified here.

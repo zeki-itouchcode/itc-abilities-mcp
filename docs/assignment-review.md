@@ -19,9 +19,11 @@ On a fresh Apple silicon Mac, install the development dependencies with Composer
 1. Open **ITC MCP → Overview**. Resolve the checks for the adapter, site and sign-in route. Select a dedicated user with the normal WordPress rights to read and edit the chosen pages.
 2. Choose **Suggest edits to selected pages** for suggestions, **SEO** for checks, or **Agency** for checks and suggestions including integrations. Review additions and removals. **Create new drafts** is different. It creates new draft posts directly. Applying a preset saves an individual override. Existing connections or a policy outside the guided selection require the normal access editor.
 3. Sign in with the intended client and select its exact connection in the simulator. The simulator explains the saved restrictions. WordPress still checks each requested item when used.
-4. Open **Requests** and select that session, a task description, one or more posts or pages and a duration. Add exact phrases to protect, one per line. Only include integration diagnostics if required. Granting the tools alone never selects any content.
+4. Open **Requests → New assignment**. Choose the assistant and **Suggest text edits**. Search by title, select a draft, describe the task and choose how long access lasts. Optional protected phrases must match the selected content exactly. Keep integration checks off unless needed.
 5. Ask the assistant to find the assigned page, read the outline, improve one paragraph without changing the facts, and submit it for review. Review the visible wording and the exact source. Approval of an edit to a published page updates the live text immediately. For evaluation, use disposable drafts.
-6. If the page changed, start a fresh assignment. Undo only applies to the exact approved result. Superseded, changed and closed proposals move to history. Replacing, ending or expiring an assignment prevents further use of the former scope.
+6. Expect one suggestion per item, even if you reject it. For another suggestion, assign the item again. Undo applies only to the exact approved result. Superseded, changed and closed proposals move to **History and undo**.
+
+The assistant loses access when the timer ends. New assignments give administrators another 24 hours to review suggestions already submitted. The site shows the deadline in its local time zone. Every approval rechecks the connection, permissions, saved version and content rules. Ending or replacing the assignment or revoking the connection prevents approval immediately. Older assignments keep their original deadline. Before downgrading, revoke direct publishing and published-edit grants that would otherwise become effective again.
 
 ## Ask before assigning
 

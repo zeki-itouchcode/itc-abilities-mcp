@@ -15,7 +15,9 @@
 
 	// Hide a previous review whenever it no longer describes the selected options.
 	const update = () => {
-		const switching = person.value.trim() !== person.defaultValue;
+		const switching = person.tagName === 'SELECT'
+			? ! person.selectedOptions[0]?.defaultSelected
+			: person.value.trim() !== person.defaultValue;
 		pending.hidden = ! switching;
 		for ( const panel of panels ) panel.hidden = switching;
 

@@ -246,12 +246,56 @@ final class ContentChange {
 	}
 
 	/**
+	 * Predict only core KSES entity normalization. Never trust a save hook's output
+	 * as the expected title, even when updating just the body or status.
+	 *
+	 * @param string $title Unslashed title before WordPress saves the post.
+	 */
+	public static function stored_title( string $title ): string {
+		if ( false === has_filter( 'title_save_pre', 'wp_filter_kses' ) || ! str_contains( $title, '&' ) ) {
+			return $title;
+		}
+		$normalized = wp_kses_normalize_entities( $title );
+		return html_entity_decode( $normalized, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) === html_entity_decode( $title, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ? $normalized : $title;
+	}
+
+	/**
+	 * WordPress resubmits all existing fields on update. Refuse a lossy core filter
+	 * before any save hooks run. The actual row still requires exact verification.
+	 *
+	 * @param WP_Post     $post Original post.
+	 * @param string      $content Proposed body, including all untouched markup.
+	 * @param string|null $title Requested title, or null to retain the original.
+	 */
+	public static function preflight( WP_Post $post, string $content, ?string $title = null ): true|WP_Error {
+		$title ??= $post->post_title;
+		$unsafe = ( false !== has_filter( 'title_save_pre', 'trim' ) && trim( $title ) !== $title ) ||
+			( false !== has_filter( 'title_save_pre', 'wp_filter_kses' ) && wp_kses( $title, 'title_save_pre' ) !== self::stored_title( $title ) );
+		$fields = array(
+			'content_save_pre'          => $content,
+			'excerpt_save_pre'          => $post->post_excerpt,
+			'content_filtered_save_pre' => $post->post_content_filtered,
+		);
+		foreach ( $fields as $hook => $value ) {
+			if ( '' !== $value && false !== has_filter( $hook, 'wp_filter_post_kses' ) && wp_kses_post( $value ) !== $value ) {
+				$unsafe = true;
+				break;
+			}
+		}
+		if ( $unsafe ) {
+			return new WP_Error( 'filtered_content', __( 'WordPress would change other text or markup when this account saves the item. Nothing was saved. Ask an editor to review it in WordPress.', 'itc-abilities-mcp' ) );
+		}
+		return true;
+	}
+
+	/**
 	 * Match the original row plus exactly the approved changes.
 	 *
 	 * @param object|null $row Original post, or null for a new draft.
 	 * @param array       $fields Sanitized fields being written.
 	 */
 	private function expected( ?object $row, array $fields ): array {
+		$fields['post_title'] = self::stored_title( $fields['post_title'] ?? $row->post_title );
 		if ( ! $row ) {
 			return $fields + array(
 				'post_password' => '',
@@ -270,7 +314,7 @@ final class ContentChange {
 			}
 		}
 		if ( 'publish' === $this->action ) {
-			$slug                  = $row->post_name ? $row->post_name : sanitize_title( $row->post_title, (string) $row->ID );
+			$slug                  = $row->post_name ? $row->post_name : sanitize_title( $fields['post_title'], (string) $row->ID );
 			$expected['post_name'] = wp_unique_post_slug( $slug, (int) $row->ID, 'publish', $this->type, (int) $row->post_parent );
 		}
 		return $expected;
@@ -318,21 +362,32 @@ final class ContentChange {
 		if ( is_wp_error( $protection ) ) {
 			return $protection;
 		}
+		$preflight = self::preflight( $post, $content, $changes['post_title'] ?? null );
+		if ( is_wp_error( $preflight ) ) {
+			return $preflight;
+		}
+		$requested = $changes['post_title'] ?? $row->post_title;
+		$title     = self::stored_title( $requested );
 		if ( isset( $changes['post_title'] ) ) {
-			$title = ContentProtection::title( $row->post_title, $changes['post_title'] );
-			if ( is_wp_error( $title ) ) {
-				return $title;
+			$allowed = ContentProtection::title( $row->post_title, $title );
+			if ( is_wp_error( $allowed ) ) {
+				return $allowed;
 			}
 		}
+		// Bind the exact preview to the active title filter as well as the requested fields.
+		$preview = array( get_current_blog_id(), $this->action, $row, $changes );
+		if ( $title !== $requested ) {
+			$preview[] = $title;
+		}
 		$id      = (int) $row->ID;
-		$version = hash( 'sha256', serialize( array( get_current_blog_id(), $this->action, $row, $changes ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Hash only; existing preview tokens rely on this encoding and nothing is deserialized.
+		$version = hash( 'sha256', serialize( $preview ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Hash only; existing preview tokens rely on this encoding and nothing is deserialized.
 		if ( ! isset( $input['apply_version'] ) ) {
 			return array(
 				'preview'    => true,
 				'id'         => $id,
 				'version'    => $version,
 				'edit_url'   => (string) get_edit_post_link( $id, 'raw' ),
-				'title'      => $changes['post_title'] ?? $row->post_title,
+				'title'      => $title,
 				'content'    => $content,
 				'status'     => $changes['post_status'] ?? $row->post_status,
 				'protection' => $protection,
@@ -340,6 +395,9 @@ final class ContentChange {
 		}
 		if ( ! hash_equals( $version, $input['apply_version'] ) ) {
 			return new WP_Error( 'preview_changed', __( 'The item or requested change has changed. Preview it again.', 'itc-abilities-mcp' ) );
+		}
+		if ( $title === $row->post_title ) {
+			unset( $changes['post_title'] );
 		}
 		if ( ! array_diff_assoc( $changes, (array) $row ) ) {
 			return new WP_Error( 'no_changes', __( 'Choose a title or a passage to update.', 'itc-abilities-mcp' ) );

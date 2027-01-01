@@ -165,6 +165,11 @@ final class ProtectionPolicy {
 		if ( get_option( self::OPTION ) !== $next ) {
 			wp_die( esc_html__( 'Could not save the site protections.', 'itc-abilities-mcp' ), '', array( 'response' => 500 ) );
 		}
+		foreach ( array( 'review', 'store', 'blocks', 'terms' ) as $key ) {
+			if ( $saved[ $key ] !== $next[ $key ] ) {
+				Activity::access_change( 'protection_' . $key );
+			}
+		}
 		wp_safe_redirect( Admin::url( Admin::SETTINGS, array( 'saved' => '1' ) ) . '#itcabmc-protections' );
 		exit;
 	}
@@ -320,7 +325,7 @@ final class ProtectionPolicy {
 								<?php endforeach; ?>
 							</select>
 							<?php if ( 'review' === $key ) : ?>
-								<p class="description" id="itcabmc-review-help"><?php esc_html_e( 'Require review to stop assistants from publishing or directly changing published posts and pages. They can still work on drafts where permitted.', 'itc-abilities-mcp' ); ?></p>
+								<p class="description" id="itcabmc-review-help"><?php esc_html_e( 'Require review to block direct publishing and live edits to posts and pages. Drafts and Media Workspace image alt text can still change directly if granted. Turning review off restores existing permissions.', 'itc-abilities-mcp' ); ?></p>
 							<?php else : ?>
 								<p class="description" id="itcabmc-store-help"><?php esc_html_e( 'Product lookup can include private data when permitted. Only a verified lookup can run in that mode. Separate WooCommerce routes are unaffected.', 'itc-abilities-mcp' ); ?></p>
 							<?php endif; ?>

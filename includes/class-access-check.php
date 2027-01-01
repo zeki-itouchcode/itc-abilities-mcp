@@ -189,11 +189,11 @@ final class AccessCheck {
 			<p><strong>
 				<?php
 				if ( $policy['review'] ) {
-					esc_html_e( 'Site protections prevent direct publishing and live edits through ITC.', 'itc-abilities-mcp' );
+					esc_html_e( 'Review is required for publishing and live edits to posts and pages. Separately granted image alt text changes can still go live directly.', 'itc-abilities-mcp' );
 				} elseif ( array_intersect( $names, $live ) ) {
-					esc_html_e( 'This connection includes a direct publishing or live editing tool. Check its scope below.', 'itc-abilities-mcp' );
+					esc_html_e( 'This connection can publish or edit published posts or pages. Check its permissions below.', 'itc-abilities-mcp' );
 				} else {
-					esc_html_e( 'No direct ITC publishing or live editing tools are in scope.', 'itc-abilities-mcp' );
+					esc_html_e( 'This connection cannot publish or directly edit published posts or pages through ITC.', 'itc-abilities-mcp' );
 				}
 				?>
 			</strong></p>

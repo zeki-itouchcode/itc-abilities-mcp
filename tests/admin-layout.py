@@ -75,13 +75,37 @@ js = """
    ensure(!compare.querySelector('[role=alert]').hidden,'invalid');
    ensure([...document.querySelectorAll('.itc-sites [data-count=pending]')].map(e=>e.textContent).join()==='5,3','duplicate');
    ensure($('input[name="pick[]"]')&&$('[value=approve]')&&$('[value=reject]'),'review actions');
+   const form=$('[data-itc-assignment]');
+   const search=form.querySelector('input[type=search]');
+   ensure(search.getClientRects().length && $('.itc-deadline'),'visible search and review deadline');
+   const original=form.querySelector('input[name="pick[]"]');
+   original.click();
+   ensure(original.closest('[data-itc-selected]'),'pin selected item');
+   const query=async term=>{
+     search.value=term;
+     search.dispatchEvent(new Event('input'));
+     await new Promise(resolve=>setTimeout(resolve,300));
+   };
+   await query('Test');
+   const match=form.querySelector('.itc-choose label');
+   ensure(match && match.textContent.includes('<em>Test</em>') && !match.querySelector('em'),'title treated as text');
+   match.querySelector('input').click();
+   await query('');
+   const picked=new FormData(form).getAll('pick[]');
+   ensure(picked.length===2 && picked.includes(original.value) && picked.includes('88888888'),'preserve selections when resetting search');
+   const session=form.elements.connection;
+   session.options[1].dataset.propose='0';
+   session.selectedIndex=1;
+   session.dispatchEvent(new Event('change'));
+   ensure(form.elements.mode.options[1].disabled && !form.querySelector('[data-itc-readonly]').hidden,'explain unavailable suggestions');
  }
  if($('#itcabmc-setup')){
    const person=$('#itcabmc-person');
+   const initial=person.value;
    person.value='Different';
    person.dispatchEvent(new Event('input'));
    ensure($('#itcabmc-presets').hidden && $('#itcabmc-simulator').hidden,'previous user');
-   person.value=person.defaultValue;
+   person.value=initial;
    person.dispatchEvent(new Event('input'));
    ensure(!$('#itcabmc-presets').hidden,'reset user');
  }
@@ -96,7 +120,13 @@ assets = ROOT / "assets"
 styles = [WP / "wp-includes/css/buttons.min.css"] + [WP / "wp-admin/css" / f"{n}.min.css" for n in ("common","forms")] + [
     assets / name for name in ("settings.css","work.css","css/guided-setup.css")]
 css = "\n".join(path.read_text() for path in styles)
-scripts = "\n".join((assets / name).read_text() for name in ("js/guided-setup.js","js/agency.js"))
+scripts = """
+window.ajaxurl='offline';
+window.fetch=async (url,{body})=>{
+  if(url!=='offline'||body.get('title')!=='Test'||body.get('action')!=='itcabmc_find_items'||!body.get('_ajax_nonce'))throw Error('search contract');
+  return {ok:true,json:async()=>({success:true,data:[{id:88888888,label:'<em>Test</em>'}]})};
+};
+""" + "\n".join((assets / name).read_text() for name in ("js/guided-setup.js","js/agency.js","js/assign.js"))
 
 
 def browser(html, markup, width, script, height=850, png=None):

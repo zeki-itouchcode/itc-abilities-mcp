@@ -16,8 +16,11 @@ if ( $ok !== $ready || $active !== $ok || ( ! $ok && apply_filters( 'wpmedia_mcp
 ob_start();
 Admin::render_overview();
 $html = ob_get_clean();
-if ( $ok !== str_contains( $html, 'name="edit_site_preference"' ) ||
-	$ok !== str_contains( $html, 'name="submit"' ) ||
+$enabled = (bool) get_option( ConnectionPolicy::ENABLED );
+if ( ( $ok || $enabled ) !== str_contains( $html, 'name="edit_site_preference"' ) ||
+	( $ok || $enabled ) !== str_contains( $html, 'name="submit"' ) ||
+	$ok !== str_contains( $html, 'name="enabled"' ) ||
+	( ! $ok && $enabled ) !== str_contains( $html, 'Turn off connections' ) ||
 	( ! $ok && ! str_contains( $html, $expected ) ) ) {
 	throw new RuntimeException( 'Incorrect availability or controls.' );
 }

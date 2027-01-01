@@ -37,6 +37,20 @@ $check( BlockReview::replace( $entities, '0', 'Tea &', 'Tea or' ) === str_replac
 $check( BlockReview::replace( 'Classic words', '0', 'words', 'text' ) === 'Classic text', 'Classic text failed.' );
 $check( BlockReview::replace( 'One &amp; two', '0', 'One & two', 'Both' ) === 'Both', 'Classic entities failed.' );
 
+// Plain HTML from draft creation remains editable on later requests.
+$classic = '<p>First entry</p>';
+$check( BlockReview::replace( $classic, '0', 'First entry', 'New entry' ) === '<p>New entry</p>', 'Bare paragraph failed.' );
+$classic .= "\r\n\r\n<p>First entry</p><p>Try 3 sessions &amp; save</p>\n";
+$outline = BlockReview::outline( $classic );
+$check( array_column( $outline, 'path' ) === array( '0', '1', '2' ) && array_column( $outline, 'text' ) === array( 'First entry', 'First entry', 'Try 3 sessions & save' ), 'Bad classic paragraph paths or text.' );
+$revised = BlockReview::replace( $classic, '1', 'First', 'Second' );
+$check( $revised === "<p>First entry</p>\r\n\r\n<p>Second entry</p><p>Try 3 sessions &amp; save</p>\n", 'Changed a sibling or lost surrounding bytes.' );
+$check( BlockReview::replace( $revised, '2', 'Try 3 sessions', 'Book 3 sessions' ) === str_replace( 'Try', 'Book', $revised ), 'A later paragraph edit mistook the verb for currency.' );
+foreach ( array( 'core/freeform', 'core/paragraph' ) as $reserved ) {
+	$check( ! array_filter( array_column( BlockReview::outline( $classic, array( $reserved ) ), 'editable' ) ), "Ignored $reserved reservation." );
+	$check( is_wp_error( BlockReview::replace( $classic, '1', 'First', 'Next', array( $reserved ) ) ), "Edited reserved $reserved." );
+}
+
 // A reserved container prevents editing its descendants without locking a sibling.
 $group = '<!-- wp:group --><div class="wp-block-group">' . $paragraph( 'Book a call' ) . '</div><!-- /wp:group -->';
 foreach ( array(
@@ -80,7 +94,23 @@ $denied = array(
 	array( '<!-- wp:paragraph {bad} --><p>text</p><!-- /wp:paragraph -->', '0', 'text', 'safe' ),
 	array( '<!-- wp:html --><p>text</p><!-- /wp:html -->', '0', 'text', 'safe' ),
 	array( '<!-- wp:group --><a href="/">' . $first . '</a><!-- /wp:group -->', '0.0', 'sunny', 'nice' ),
-	array( '<p>text</p>', '0', 'text', 'safe' ),
+	array( '<p>text</p>', '0', 'text', '' ),
+	array( '<p>text</p>', '0', 'text', '<a>new</a>' ),
+	array( '<p>text</p><p>next</p>', '0', 'textnext', 'combined' ),
+	array( '<p>text</p><p>broken', '0', 'text', 'new' ),
+	array( '<p>text</p>outside', '0', 'text', 'new' ),
+	array( '<p>text</p>' . $first, '0', 'text', 'new' ),
+	array( '<p class="itc-protect">text</p>', '0', 'text', 'new' ),
+	array( '<p role="button">text</p>', '0', 'text', 'new' ),
+	array( '<form><p>text</p></form>', '0', 'text', 'new' ),
+	array( '<p><a href="/">text</a></p>', '0', 'text', 'new' ),
+	array( '<p>[cta]</p><p>text</p><p>[/cta]</p>', '1', 'text', 'new' ),
+	array( str_repeat( '<p>text</p>', 401 ), '0', 'text', 'new' ),
+	array( '<p>Try 3 sessions</p>', '0', 'Try 3', 'Book 4' ),
+	array( '<p>TRY 3</p>', '0', 'TRY', 'Book' ),
+	array( '<p>3 TRY</p>', '0', 'TRY', 'USD' ),
+	array( '<p>TRY 3</p>', '0', '3', '4' ),
+	array( '<p>eur 3</p>', '0', 'eur', 'Book' ),
 	array( 'Visit https://example.test/current', '0', 'current', 'other' ),
 	array( 'title ' . str_repeat( 'x', 262144 ), '0', 'title', 'other' ),
 );

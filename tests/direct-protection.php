@@ -18,6 +18,7 @@ $check = static function ( $ok, string $test ): void {
 	}
 	echo "PASS $test\n";
 };
+$original_policy = get_option( ProtectionPolicy::OPTION, null );
 $policy = static function ( bool $review, array $terms = array(), array $blocks = array() ): void {
 	update_option( ProtectionPolicy::OPTION, array( 'review' => $review, 'store' => 'unchanged', 'terms' => $terms, 'blocks' => $blocks ), false );
 };
@@ -114,6 +115,18 @@ foreach ( array( 'post', 'page' ) as $type ) {
 	$check( true !== $create->check_permissions() && is_wp_error( $create->execute( $input ) ), "$type creation requires native capabilities" );
 	wp_set_current_user( $editor );
 	$check( true === $create->check_permissions(), "$type creation capability check without a post ID" );
+	foreach ( array( '<p>First entry</p>', "<p>Other text €49</p>\n<p>First entry</p>" ) as $html ) {
+		$classic = $create->execute( array( 'title' => 'An ordinary draft', 'content' => $html ) );
+		$check( $classic, "Create a $type with simple paragraph HTML" );
+		$words = array( 'id' => $classic['id'], 'find' => 'First', 'replacement' => 'Second' );
+		$preview = $edit->execute( $words );
+		$check( $preview, "Preview a word change in a classic $type draft" );
+		$check( $edit->execute( $words + array( 'apply_version' => $preview['version'] ) ), "Save a word change in a classic $type draft" );
+		$check( str_replace( 'First', 'Second', $html ) === get_post( $classic['id'] )->post_content, "Preserve $type paragraph markup exactly" );
+		if ( str_contains( $html, '€49' ) ) {
+			$check( is_wp_error( $edit->execute( array( 'id' => $classic['id'], 'find' => '€49', 'replacement' => '€99' ) ) ), 'Price remains protected in simple HTML' );
+		}
+	}
 	$created = $create->execute( $input );
 	$check( $created, "Create a $type draft during mandatory review" );
 	$id = $created['id'];
@@ -218,6 +231,70 @@ $check( $contributed, 'Contributor draft creation' );
 $check( ! str_contains( get_post( $contributed['id'] )->post_content, '<script>' ), 'Contributor draft respects WordPress HTML sanitization' );
 $publish = wp_get_ability( DraftAbilities::name( 'publish', 'post' ) );
 $check( current_user_can( 'edit_post', $contributed['id'] ) && is_wp_error( $publish->execute( array( 'id' => $contributed['id'] ) ) ), 'Contributor cannot publish an editable draft with review disabled' );
+$author = wp_insert_user( array( 'user_login' => wp_generate_uuid4(), 'role' => 'author', 'user_pass' => wp_generate_password( 40 ) ) );
+$edit = wp_get_ability( DraftAbilities::name( 'edit-draft', 'post' ) );
+foreach ( array( 'Author' => $author, 'Contributor' => $contributor ) as $role => $member ) {
+	wp_set_current_user( $member );
+	$check( ! current_user_can( 'unfiltered_html' ) && false !== has_filter( 'title_save_pre', 'wp_filter_kses' ), "$role uses core title filtering" );
+	$created = $create->execute( array( 'title' => 'Tips & tricks', 'content' => $source ) );
+	$check( $created, "$role can create a draft with an ampersand" );
+	$id = $created['id'];
+	$before = get_post( $id );
+	$check( 'Tips &amp; tricks' === $before->post_title && $source === $before->post_content, "$role draft matches core encoding exactly" );
+	$retitle = array( 'id' => $id, 'title' => "What's new & next &amp; more" );
+	$preview = $edit->execute( $retitle );
+	$check( ! is_wp_error( $preview ) && "What's new &amp; next &amp; more" === $preview['title'], "$role preview encodes once and preserves apostrophes" );
+	$retitle['apply_version'] = $preview['version'];
+	$changed_input = $edit->execute( array( 'title' => $preview['title'] ) + $retitle );
+	$check( is_wp_error( $changed_input ) && 'preview_changed' === $changed_input->get_error_code(), "$role preview binds the original title input" );
+	$rewrite = static fn ( $title ) => str_replace( '&amp;', '&#38;', $title );
+	$error = $invoke( $edit, $retitle, 'title_save_pre', $rewrite );
+	$check( is_wp_error( $error ) && 'verification' === $error->get_error_code() && get_post( $id ) == $before, "$role rejects a different equivalent encoding from a save hook" );
+	$check( $edit->execute( $retitle ), "$role can retitle a draft with an ampersand" );
+	$check( $preview['title'] === get_post( $id )->post_title && $source === get_post( $id )->post_content, "$role saved title matches preview exactly" );
+	unset( $retitle['apply_version'] );
+	$retitle['apply_version'] = $edit->execute( $retitle )['version'];
+	$error = $edit->execute( $retitle );
+	$check( is_wp_error( $error ) && 'no_changes' === $error->get_error_code(), "$role cannot resave an unchanged encoded title" );
+}
+
+// Seed untouched source as an unfiltered editor, then edit as its actual author.
+wp_set_current_user( $editor );
+$seed = array( 'post_author' => $author, 'post_title' => 'Tips & tricks', 'post_content' => $source, 'post_status' => 'draft' );
+$id = wp_insert_post( wp_slash( $seed ) );
+$body = array( 'id' => $id, 'find' => 'Visit', 'replacement' => 'Explore' );
+$unfiltered = $edit->execute( $body );
+$check( ! is_wp_error( $unfiltered ) && 'Tips & tricks' === $unfiltered['title'], 'Unfiltered editor retains the raw title' );
+wp_set_current_user( $author );
+$preview = $edit->execute( $body );
+$check( ! is_wp_error( $preview ) && 'Tips &amp; tricks' === $preview['title'] && $preview['version'] !== $unfiltered['version'], 'Body-only preview accounts for title filtering' );
+$check( $edit->execute( $body + array( 'apply_version' => $preview['version'] ) ), 'Author can change only the body of a draft with a raw ampersand in its title' );
+$check( $preview['title'] === get_post( $id )->post_title && $preview['content'] === get_post( $id )->post_content, 'Body-only save exactly matches both preview fields' );
+
+wp_set_current_user( $editor );
+$id = wp_insert_post( wp_slash( $seed ) );
+wp_set_current_user( $author );
+$preview = $publish->execute( array( 'id' => $id ) );
+$check( ! is_wp_error( $preview ) && 'Tips &amp; tricks' === $preview['title'], 'Author publication preview accounts for title filtering' );
+$check( $publish->execute( array( 'id' => $id, 'apply_version' => $preview['version'] ) ), 'Author can publish a draft with a raw ampersand in its title' );
+$check( $preview['title'] === get_post( $id )->post_title && 'publish' === get_post_status( $id ) && $source === get_post( $id )->post_content, 'Publication preserves the approved title and body' );
+
+foreach ( array( 'post_content', 'post_excerpt', 'post_content_filtered', 'post_title' ) as $field ) {
+	wp_set_current_user( $editor );
+	$unsafe = ( $seed[ $field ] ?? '' ) . '<script>PRIVATE-SOURCE</script>';
+	$id = wp_insert_post( wp_slash( array( $field => $unsafe ) + $seed ) );
+	$before = get_post( $id );
+	$check( $unsafe === $before->$field, "Seed unfiltered $field" );
+	$request = 'post_title' === $field ? array( 'id' => $id, 'find' => 'Visit', 'replacement' => 'Explore' ) : array( 'id' => $id, 'title' => 'New title' );
+	$unfiltered = $edit->execute( $request );
+	$check( $unfiltered, "Editor can preview an edit preserving $field" );
+	wp_set_current_user( $author );
+	$error = $edit->execute( $request );
+	$check( is_wp_error( $error ) && 'filtered_content' === $error->get_error_code() && ! str_contains( wp_json_encode( $error ), 'PRIVATE-SOURCE' ), "Warn about a lossy $field filter at preview without revealing source" );
+	$attempts = 0;
+	$error = $invoke( $edit, $request + array( 'apply_version' => $unfiltered['version'] ), 'pre_post_update', static function () use ( &$attempts ) { ++$attempts; } );
+	$check( is_wp_error( $error ) && 'filtered_content' === $error->get_error_code() && ! $attempts && get_post( $id ) == $before, "Recheck $field before any save hook runs" );
+}
 wp_set_current_user( $editor );
 
 $policy( true );
@@ -235,3 +312,10 @@ add_action( 'save_post_page', $capture );
 $result = $invoke( $create, $input, 'wp_insert_post_data', $hook );
 remove_action( 'save_post_page', $capture );
 $check( is_wp_error( $result ) && $changed && ! get_post( $changed ), 'Roll back a hook promoting creation to publication' );
+// A following assignment suite must see the original site rules.
+if ( null === $original_policy ) {
+	delete_option( ProtectionPolicy::OPTION );
+} else {
+	update_option( ProtectionPolicy::OPTION, $original_policy, false );
+}
+$check( $original_policy === get_option( ProtectionPolicy::OPTION, null ), 'Restore the disposable site protection policy' );

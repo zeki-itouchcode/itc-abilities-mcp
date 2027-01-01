@@ -272,6 +272,9 @@ final class Settings {
 					<label><input name="policy" type="radio" value="override" <?php checked( null !== $override ); ?>> <?php esc_html_e( 'Choose abilities for this user', 'itc-abilities-mcp' ); ?></label>
 				</fieldset>
 				<div class="itcabmc-effective">
+					<?php if ( AdapterLimits::personal( $user->ID ) ) : ?>
+						<p class="notice notice-warning inline"><?php esc_html_e( 'Saving role defaults also clears this person’s tool blocks on the default MCP Adapter server. Tools allowed by the site and their roles may become available again.', 'itc-abilities-mcp' ); ?></p>
+					<?php endif; ?>
 					<?php if ( $inherited ) : ?>
 						<p class="description"><?php printf( /* translators: %s: number of abilities. */ esc_html( _n( '%s ability from this user’s roles.', '%s abilities from this user’s roles.', count( $inherited ), 'itc-abilities-mcp' ) ), esc_html( number_format_i18n( count( $inherited ) ) ) ); ?></p>
 					<?php else : ?>
@@ -395,9 +398,13 @@ final class Settings {
 		self::save_blocks( $user, 'inherit' === $policy );
 		if ( 'inherit' === $policy ) {
 			delete_user_meta( $user_id, AbilityAccess::override_key() );
+			if ( metadata_exists( 'user', $user_id, AbilityAccess::override_key() ) ) {
+				wp_die( esc_html__( 'Could not restore role defaults for this user.', 'itc-abilities-mcp' ), '', array( 'response' => 409 ) );
+			}
 		} elseif ( ! AbilityAccess::save_user_override( $user_id, self::submitted_abilities() ) ) {
 			wp_die( esc_html__( 'The user policy could not be saved. Check that the person still has a role on this site.', 'itc-abilities-mcp' ), '', array( 'response' => 409 ) );
 		}
+		Activity::access_change( 'user_access', $user_id );
 		self::redirect_to_account( $user_id, 'itcabmc-user-abilities' );
 	}
 
@@ -479,7 +486,12 @@ final class Settings {
 			);
 		}
 		self::save_blocks( $role );
-		update_option( AbilityAccess::role_key( $role ), AbilityAccess::selection( $abilities ), false );
+		$selection = AbilityAccess::selection( $abilities );
+		update_option( AbilityAccess::role_key( $role ), $selection, false );
+		if ( get_option( AbilityAccess::role_key( $role ) ) !== $selection ) {
+			wp_die( esc_html__( 'Could not save this role’s abilities.', 'itc-abilities-mcp' ), '', array( 'response' => 409 ) );
+		}
+		Activity::access_change( 'role_access' );
 		Admin::mark_known( $abilities );
 		wp_safe_redirect(
 			self::role_url(
@@ -732,12 +744,19 @@ final class Settings {
 		$uuid    = Request::field( 'connection' );
 		if ( '' === $uuid ) {
 			check_admin_referer( 'itcabmc_toggle' );
-			if ( '1' !== Request::field( 'edit_site_preference' ) || Readiness::problems() ) {
-				wp_safe_redirect( Admin::url( Admin::OVERVIEW ) );
+			// A failed prerequisite must never prevent an administrator from turning connections off.
+			$enable = isset( $_POST['enabled'] );
+			$args   = array( 'itcabmc_person' => '%23' . $user_id );
+			if ( '1' !== Request::field( 'edit_site_preference' ) || ( $enable && ( '1' !== Request::field( 'enabled' ) || Readiness::problems() ) ) ) {
+				wp_safe_redirect( Admin::url( Admin::OVERVIEW, $args ) . '#itcabmc-connection-setup' );
 				exit;
 			}
-			update_option( ConnectionPolicy::ENABLED, isset( $_POST['enabled'] ), false );
-			wp_safe_redirect( Admin::url( Admin::OVERVIEW, array( 'saved' => '1' ) ) );
+			update_option( ConnectionPolicy::ENABLED, $enable, false );
+			if ( (bool) get_option( ConnectionPolicy::ENABLED ) !== $enable ) {
+				wp_die( esc_html__( 'Could not save this change.', 'itc-abilities-mcp' ), '', array( 'response' => 500 ) );
+			}
+			$args['saved'] = '1';
+			wp_safe_redirect( Admin::url( Admin::OVERVIEW, $args ) );
 			exit;
 		} else {
 			check_admin_referer( 'itcabmc_' . $uuid );
@@ -782,6 +801,7 @@ final class Settings {
 				if ( is_wp_error( $saved ) ) {
 					wp_die( esc_html( $saved->get_error_message() ), '', array( 'response' => 409 ) );
 				}
+				Activity::access_change( 'connection_access', $user_id );
 			}
 		}
 		self::redirect_to_account( $user_id, isset( $_POST['revoke'] ) ? 'itcabmc-connections' : 'itcabmc-connection-' . $uuid );

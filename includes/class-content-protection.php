@@ -69,6 +69,15 @@ final class ContentProtection {
 	}
 
 	/**
+	 * Match visible text across inline markup, as well as the original source.
+	 *
+	 * @param string $source Stored content.
+	 */
+	public static function visible_text( string $source ): string {
+		return html_entity_decode( wp_strip_all_tags( $source ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	}
+
+	/**
 	 * Check exact phrases in source and visible text, including across inline markup.
 	 *
 	 * @param string $before Original content.
@@ -79,9 +88,8 @@ final class ContentProtection {
 		if ( ! $terms ) {
 			return true;
 		}
-		$text  = static fn( $s ) => html_entity_decode( wp_strip_all_tags( $s ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-		$left  = $text( $before );
-		$right = $text( $next );
+		$left  = self::visible_text( $before );
+		$right = self::visible_text( $next );
 		foreach ( $terms as $term ) {
 			if ( '' === $term || substr_count( $before, $term ) !== substr_count( $next, $term ) ||
 				substr_count( $left, $term ) !== substr_count( $right, $term ) ) {

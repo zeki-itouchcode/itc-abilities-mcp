@@ -24,18 +24,21 @@ Your editor can publish. Their AI assistant only needs to improve one paragraph.
 
 Connections start switched off. All features are free. Your AI provider may charge for access.
 
-**Example — improve a page without losing the booking button**
+**First try — suggest an edit on a draft**
 
-1. In **ITC MCP → Overview**, choose **Suggest edits to selected pages** for a user who can edit the page. Connect their assistant.
-2. In **ITC MCP → Requests**, assign the workshop page to that connection and set an expiry.
-3. Ask the assistant, “Find the workshop page I assigned to you. Shorten the introduction and send me one suggestion for review.” ITC refuses a proposal that removes the booking button or changes €49 to €59.
-4. Compare the original and suggested wording in Requests. Reject it, or approve it to save the change. **Approval on a published page updates the live site immediately.**
+1. In **ITC MCP → Overview**, enable sign-in. Choose a person who can edit a test draft and select **Suggest edits to selected pages**. Review and save the permissions.
+2. Copy the MCP URL into your AI app. Follow the instructions for that app and sign in to WordPress as the selected person.
+3. In **ITC MCP → Requests → New assignment**, select that connection and **Suggest text edits**. Search for the draft by title and tick it. Enter “Shorten the introduction” and assign it.
+4. Ask the assistant, “Find my assigned draft and suggest a shorter first paragraph. Keep the facts unchanged.”
+5. In **Requests**, compare **Before** with **Proposed**. Reject the suggestion or save it to the draft. **Approving an edit on an already published page changes the live site immediately.**
 
-You can undo the approved edit while its saved version still matches, the review record is available and the current protections allow it. A later edit by a colleague prevents an overwrite.
+Each assignment allows one suggestion per item. The assistant stops when its time runs out. For new assignments, an administrator has an extra 24 hours to review work already submitted. Check **Review before** on the suggestion. Ending or replacing the assignment or disconnecting the app cancels pending approvals.
+
+Open **History and undo** to undo a saved edit while its version still matches, the review record is available and current protections allow it. A later edit by a colleague prevents an overwrite. To get another suggestion after a rejection, assign the item again.
 
 **Keep important content intact**
 
-ITC lets the assistant change one passage at a time in ordinary paragraphs, headings, list items or plain text. It checks the stored source for changes to block structure, buttons, forms, links and numbers. If an edit breaks a content rule, the assistant gets a reason to revise it. A person still needs to check the meaning and test that the form works.
+ITC lets the assistant change one passage at a time in ordinary WordPress paragraphs, headings, list items, plain text or simple HTML paragraphs. Even on drafts, text edits must preserve formatting, buttons, forms, links and numbers. For example, an edit changing €49 to €59 is refused. Changing “monthly” to “yearly” might pass. Check meaning, prices and commitments before approving. ITC compares stored content and cannot confirm that a form works.
 
 To reserve a section for manual edits, select a block or group as an administrator. In the block sidebar, open **ITC Abilities MCP**, turn on **Protect from ITC edits** and save the page. The control appears on blocks that support custom CSS classes. It adds the class `itc-protect`.
 
@@ -44,7 +47,7 @@ Use **ITC MCP → Settings → Site protections** to protect block types or exac
 **For teams and agencies**
 
 * Give each connection a narrower set of actions. Review activity and revoke access in WordPress.
-* Require human review for live ITC changes across the site, even when a user already has a publishing grant.
+* Require review for publishing and live edits to posts and pages, even with an existing publishing grant. Separate permissions can still allow direct changes to image alt text.
 * Preview a saved protection policy on another site before applying it. Accounts, connections and permissions stay separate.
 * Restrict WooCommerce tools on the MCP Adapter’s default server. This is a separate, optional setting. See the FAQ below.
 
@@ -71,7 +74,7 @@ Use **ITC MCP → Settings → Site protections** to protect block types or exac
 
 The three starter choices do not allow publishing. Advanced permissions can allow direct edits to published content or publishing a draft. A preview is part of that workflow and the assistant can apply it itself.
 
-To prevent both actions through ITC, choose **Settings → Site protections → Publishing and live edits → Require review in WordPress**. Preview the changes and save. This leaves normal WordPress editing rights and permitted draft work intact. Switching back restores the effect of existing grants.
+To prevent both actions through ITC, choose **Settings → Site protections → Publishing and live edits → Require review in WordPress**. Preview the changes and save. Assign the page for suggestions in Requests. People keep their WordPress editing rights. Permitted drafts and Media Workspace image alt text can still change directly. Switching back restores the effect of existing grants.
 
 = How do I check what an app can do? =
 
@@ -81,13 +84,13 @@ Use a dedicated account with the minimum permissions needed. For assignments, th
 
 = Can the assistant ask for access to another page? =
 
-If you enable requests on an unassigned connection, the assistant can ask to read a known post or page or suggest an edit. You can decline, allow 30 minutes or approve one suggestion. Approving access never approves the edit. After one successful suggestion, content access closes for a one-use grant.
+On an unassigned connection, enable both request tools, Find and Inspect in Permissions. Add Propose for suggestions. The assistant can then ask to work on a known post or page. Approve access for 30 minutes, approve once or decline. **Approve once** ends reading as soon as the suggestion arrives. Approving access never approves the wording.
 
-An assignment restricts one connection. After it ends, the connection stays restricted until reassigned. Sign in again for direct actions.
+Once assigned, that connection cannot request another page. An administrator can assign new items in Requests. The connection stays restricted after expiry. Direct actions need a fresh sign-in.
 
 = Why is a page or block unavailable? =
 
-Check the selected connection, its expiry and the user’s WordPress permissions. Assignments support up to 20 posts or pages. Password-protected items and content over 256 KiB are excluded. Use the WordPress editor for checkout, cart and Elementor-managed pages, locked blocks, complex layouts or changes spanning several blocks.
+Check the selected connection, its expiry and the user’s WordPress permissions. Assignments support up to 20 posts or pages. Password-protected items and content over 256 KiB are excluded. Use the WordPress editor for checkout, cart and Elementor-managed pages, locked blocks, complex layouts or changes spanning several blocks. In classic HTML, use simple text-only paragraphs such as `<p>First entry</p>`. Edit mixed markup in WordPress.
 
 = What happens to WooCommerce products and orders? =
 
@@ -149,6 +152,11 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 
 == Changelog ==
 
+= Unreleased =
+* Follow guided setup, assign pages by title and review suggestions in WordPress. An administrator can review on-time suggestions for 24 hours after assistant access expires.
+* Protect post and page edits, restrict WooCommerce tools separately and check the tools available to a connection.
+* Preserve WordPress title encoding for Authors and Contributors. Allow text edits in simple HTML paragraphs while keeping links, prices and formatting protected.
+
 = 1.4.0 =
 * Add an optional, time-limited draft study for administrators. Sharing is off by default.
 
@@ -189,6 +197,9 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 * Supports site-specific connections, membership removal and role templates on Multisite.
 
 == Upgrade Notice ==
+
+= Unreleased =
+Existing grants remain. Even draft edits must preserve protected content. Use WordPress for complex HTML, builder, cart and checkout pages. Review publishing grants before downgrading. New suggestions have a separate review deadline.
 
 = 1.4.0 =
 Participation in the draft study is optional. No reporting starts on upgrade.

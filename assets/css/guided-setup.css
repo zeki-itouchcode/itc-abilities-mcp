@@ -1,7 +1,7 @@
 /* Guided setup shares the native controls and Overview color palette. */
 .itcabmc-setup,
 .itcabmc-setup [id],
-#itcabmc-connection-setup {
+#itcabmc-app-guide {
 	scroll-margin-block-start: 56px;
 }
 
@@ -280,7 +280,7 @@
 		flex-basis: 100%;
 	}
 
-	.itcabmc-setup .itcabmc-lookup input {
+	.itcabmc-setup .itcabmc-lookup :is(input, select) {
 		flex: 1 1 90px;
 	}
 }

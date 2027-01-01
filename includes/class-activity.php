@@ -153,6 +153,14 @@ final class Activity {
 	 */
 	public static function access_label( string $event ): string {
 		return match ( $event ) {
+			'protection_review' => __( 'Publishing review rule changed', 'itc-abilities-mcp' ),
+			'protection_store' => __( 'WooCommerce protection changed', 'itc-abilities-mcp' ),
+			'protection_blocks' => __( 'Protected block types changed', 'itc-abilities-mcp' ),
+			'protection_terms' => __( 'Protected phrases changed', 'itc-abilities-mcp' ),
+			'guided_access' => __( 'Guided setup permissions saved', 'itc-abilities-mcp' ),
+			'user_access' => __( 'Individual permissions saved', 'itc-abilities-mcp' ),
+			'connection_access' => __( 'Connection permissions saved', 'itc-abilities-mcp' ),
+			'role_access' => __( 'Role permissions saved', 'itc-abilities-mcp' ),
 			'work_assign' => __( 'Assignment saved', 'itc-abilities-mcp' ),
 			'work_revoke' => __( 'Assignment ended', 'itc-abilities-mcp' ),
 			'work_allow' => __( 'Access approved for 30 minutes', 'itc-abilities-mcp' ),

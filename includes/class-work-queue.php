@@ -238,9 +238,12 @@ final class WorkQueue {
 				if ( '' === $expected ? null !== $previous : ! hash_equals( self::revision( $user, $uuid ), $expected ) ) {
 					return new WP_Error( 'stale_assignment', __( 'The assignment or its permissions changed. Reload and review the current scope.', 'itc-abilities-mcp' ) );
 				}
-				$denied = new WP_Error( 'invalid_job', __( 'Select an active connection with assignment tools, eligible content and a duration between 5 minutes and 7 days.', 'itc-abilities-mcp' ) );
+				$denied = new WP_Error( 'invalid_job', __( 'Choose a connected assistant, enter a short task and set access for 5 minutes to 7 days.', 'itc-abilities-mcp' ) );
+				if ( ! $ids || count( $ids ) > 20 ) {
+					return new WP_Error( 'item_count', __( 'Select between 1 and 20 posts or pages.', 'itc-abilities-mcp' ) );
+				}
 				if ( ! current_user_can( 'manage_options' ) || ! ConnectionPolicy::connection( $user, $uuid ) ||
-				! in_array( $mode, array( 'inspect', 'propose' ), true ) || ! $ids || count( $ids ) > 20 ||
+				! in_array( $mode, array( 'inspect', 'propose' ), true ) ||
 				$minutes < 5 || $minutes > 10080 || strlen( $terms ) > 1024 || strlen( $brief ) > 500 || ! trim( $brief ) ) {
 					return $denied;
 				}
@@ -251,7 +254,7 @@ final class WorkQueue {
 				if ( 'inspect' === $mode ) {
 					$names = array_values( array_diff( $names, array( 'itc-work/propose' ) ) );
 				} elseif ( ! in_array( 'itc-work/propose', $names, true ) ) {
-					return $denied;
+					return new WP_Error( 'cannot_suggest', __( 'This assistant cannot suggest edits. Choose read access or check its permissions.', 'itc-abilities-mcp' ) );
 				}
 				if ( $request ) {
 					$names = array_values( array_intersect( $names, array( 'itc-work/find', 'itc-work/inspect', 'itc-work/propose' ) ) );
@@ -259,10 +262,21 @@ final class WorkQueue {
 				if ( ! $names || ( $once && ( 1 !== count( $ids ) || 'propose' !== $mode ) ) ) {
 					return $denied;
 				}
+				$phrases = array_values( array_unique( array_filter( array_map( 'trim', explode( "\n", $terms ) ), 'strlen' ) ) );
+				$missing = 'propose' === $mode ? $phrases : array();
 				foreach ( $ids as $id ) {
-					if ( ! is_int( $id ) || $id < 1 || ! current_user_can( 'edit_post', $id ) || ! self::item( $user, $id ) ) {
-						return $denied;
+					$item = is_int( $id ) && $id > 0 && current_user_can( 'edit_post', $id ) ? self::item( $user, $id ) : null;
+					if ( ! $item ) {
+						return new WP_Error( 'unavailable_item', __( 'Both accounts must be able to edit each selection. Choose an unprotected post or page up to 256 KiB.', 'itc-abilities-mcp' ) );
 					}
+					if ( $missing ) {
+						$text    = ContentProtection::visible_text( $item->post_content );
+						$missing = array_filter( $missing, static fn( $phrase ) => ! str_contains( $item->post_content, $phrase ) && ! str_contains( $text, $phrase ) );
+					}
+				}
+				if ( $missing ) {
+					/* translators: %s: first unmatched phrase entered by the current administrator. */
+					return new WP_Error( 'missing_phrase', sprintf( __( 'No selected item contains “%s”. Copy the exact wording from the page or remove that phrase. The assignment has not changed.', 'itc-abilities-mcp' ), reset( $missing ) ) );
 				}
 				$scope = array(
 					'id'      => wp_generate_uuid4(),
@@ -276,10 +290,14 @@ final class WorkQueue {
 					'names'   => $names,
 					'brief'   => sanitize_text_field( $brief ),
 					'ids'     => array_values( array_unique( $ids ) ),
-					'terms'   => array_values( array_filter( array_map( 'trim', explode( "\n", $terms ) ), 'strlen' ) ),
+					'terms'   => $phrases,
 					'revoked' => false,
 					'expires' => time() + $minutes * MINUTE_IN_SECONDS,
 				);
+				if ( 'propose' === $mode ) {
+					// Only new assignments disclose the additional human review period.
+					$scope['review_until'] = $scope['expires'] + DAY_IN_SECONDS;
+				}
 				if ( $request && ! AccessRequests::consume( $scope, $expected, $minutes ) ) {
 					return $denied;
 				}
@@ -409,17 +427,32 @@ final class WorkQueue {
 	}
 
 	/**
+	 * Only administrators can act on saved suggestions after the assistant's cutoff.
+	 * Old assignments keep their original deadline.
+	 *
+	 * @param array $scope Stored assignment.
+	 */
+	public static function review_until( array $scope ): int {
+		$expires = (int) ( $scope['expires'] ?? 0 );
+		return min( $expires + DAY_IN_SECONDS, (int) ( $scope['review_until'] ?? $expires ) );
+	}
+
+	/**
 	 * Recheck the assignment and all upstream access at the point of use.
 	 *
-	 * @param array $scope Assignment.
-	 * @param int   $id Post.
-	 * @param bool  $review Recheck a consumed one-use assignment during admin review.
+	 * @param array    $scope Assignment.
+	 * @param int      $id Post.
+	 * @param int|null $submitted Timestamp of a saved suggestion for human review only.
 	 */
-	public static function can_propose( array $scope, int $id, bool $review = false ): bool {
+	public static function can_propose( array $scope, int $id, ?int $submitted = null ): bool {
+		$review = null !== $submitted;
+		if ( $review && ( $submitted <= 0 || $submitted >= $scope['expires'] || $submitted > time() ) ) {
+			return false;
+		}
 		$user    = $scope['user'];
 		$uuid    = $scope['uuid'];
 		$current = self::scope( $user, $uuid );
-		return $scope === $current && ! $scope['revoked'] && $scope['expires'] > time() && home_url() === $scope['site']
+		return $scope === $current && ! $scope['revoked'] && ( $review ? self::review_until( $scope ) : $scope['expires'] ) > time() && home_url() === $scope['site']
 			&& 'propose' === $scope['mode'] && in_array( 'itc-work/propose', $scope['names'], true )
 			&& get_option( ConnectionPolicy::ENABLED ) && ! NetworkSettings::paused() && Readiness::ready()
 			&& in_array( $id, $scope['ids'], true ) && ConnectionPolicy::connection( $user, $uuid )
@@ -458,6 +491,9 @@ final class WorkQueue {
 			'checks' => $change['checks'],
 			'state'  => 'pending',
 		);
+		if ( $entry['at'] >= $scope['expires'] ) {
+			return self::denied();
+		}
 		// WordPress add_option() upserts on collisions. A retry must never overwrite a reviewed change.
 		global $wpdb;
 		$option = self::CHANGE . $key;
@@ -480,6 +516,7 @@ final class WorkQueue {
 		return array(
 			'proposal'      => $key,
 			'status'        => 'pending',
+			'review_until'  => gmdate( DATE_ATOM, self::review_until( $scope ) ),
 			'post'          => $post->ID,
 			'saved_to_page' => false,
 			'checks'        => $change['checks'],
@@ -499,7 +536,7 @@ final class WorkQueue {
 			}
 		}
 		foreach ( self::records( true ) as $scope ) {
-			if ( ! $scope['revoked'] && $scope['expires'] <= time() ) {
+			if ( ! $scope['revoked'] && self::review_until( $scope ) <= time() ) {
 				self::close( $scope );
 			}
 		}
@@ -573,11 +610,11 @@ final class WorkQueue {
 				}
 				$content = $row['before'];
 				if ( ! $undo ) {
-					if ( ( $scope['id'] ?? '' ) !== $row['job'] || ! self::can_propose( $scope, $post_id, true ) ) {
+					if ( ( $scope['id'] ?? '' ) !== $row['job'] || ! self::can_propose( $scope, $post_id, $row['at'] ) ) {
 						return self::denied();
 					}
 					$change = self::change( $post, $row['input'], $scope );
-					if ( is_wp_error( $change ) || $change['content'] !== $row['after'] || time() >= $scope['expires'] ) {
+					if ( is_wp_error( $change ) || $change['content'] !== $row['after'] || time() >= self::review_until( $scope ) ) {
 						return self::denied();
 					}
 					$content       = $change['content'];
@@ -585,6 +622,11 @@ final class WorkQueue {
 				} elseif ( is_wp_error( ContentProtection::check( $post, $content ) ) ) {
 					return self::denied();
 				}
+				$preflight = ContentChange::preflight( $post, $content );
+				if ( is_wp_error( $preflight ) ) {
+					return $preflight;
+				}
+				$expected_title = ContentChange::stored_title( $post->post_title );
 				clean_post_cache( $post_id );
 				$result = wp_update_post(
 					wp_slash(
@@ -597,9 +639,9 @@ final class WorkQueue {
 				);
 				$stored = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->posts} WHERE ID = %d", $post_id ) );
 				if ( is_wp_error( $result ) || ! $stored || $stored->post_content !== $content ||
-					$stored->post_author !== $raw->post_author || $stored->post_excerpt !== $raw->post_excerpt ||
+					$stored->post_author !== $raw->post_author || $stored->post_excerpt !== $raw->post_excerpt || $stored->post_content_filtered !== $raw->post_content_filtered ||
 					$stored->post_password !== $raw->post_password || $stored->post_type !== $raw->post_type ||
-					$stored->post_status !== $post->post_status || $stored->post_title !== $post->post_title || $stored->post_name !== $post->post_name ) {
+					$stored->post_status !== $post->post_status || $stored->post_title !== $expected_title || $stored->post_name !== $post->post_name ) {
 					return new WP_Error( 'verification', __( 'WordPress did not preserve the reviewed change. Check the page before trying again.', 'itc-abilities-mcp' ) );
 				}
 				if ( ! $undo ) {

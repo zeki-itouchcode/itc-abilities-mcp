@@ -154,6 +154,7 @@ $bad = $run( 'propose', array_replace( $once, array( 'replacement' => 'Book for 
 expect_work( is_wp_error( $bad ) && 'revise' === $bad->get_error_data()['action'] && false === $bad->get_error_data()['saved_to_page'] && ! $run( 'request-status', $receipt )['consumed'] && get_post( $post )->post_content === $initial, 'Invalid price requests correction without using the grant or changing the page' );
 $first = $run( 'propose', $once );
 expect_work( $first, 'Submit one suggestion' );
+expect_work( strtotime( $first['review_until'] ) === Q::scope( $author, $uuid )['expires'] + DAY_IN_SECONDS, 'The receipt shows an independent review deadline' );
 expect_work( 1 === $first['checks']['links'] && 1 === $first['checks']['buttons'] && 1 === $first['checks']['shortcodes'], 'Proposal reports protected sources' );
 expect_work( $run( 'request-status', $receipt )['consumed'] && is_wp_error( $run( 'inspect', array( 'id' => $post ) ) ) && is_wp_error( $run( 'propose', $once ) ), 'One proposal closes content access' );
 wp_set_current_user( 1 );
@@ -196,6 +197,41 @@ $adminSubmit(
 	)
 );
 expect_work( Q::scope( $author, $uuid )['ids'] === array( $post ), 'Admin form and selected content' );
+$prior = Q::revision( $author, $uuid );
+$typo = Q::assign( $author, $uuid, array( $post ), 'propose', 60, 'sumemr workshop', 'Check this page', false, $prior );
+expect_work( is_wp_error( $typo ) && 'missing_phrase' === $typo->get_error_code() && $prior === Q::revision( $author, $uuid ), 'Flag an unmatched phrase without replacing the assignment' );
+$search = static function ( $title, $valid_nonce = true ) {
+	$before = array( $_POST, $_REQUEST, $_SERVER['REQUEST_METHOD'] ?? 'GET' );
+	$_POST = $_REQUEST = array( '_ajax_nonce' => $valid_nonce ? wp_create_nonce( 'itcabmc_find_items' ) : 'invalid', 'title' => $title );
+	$_SERVER['REQUEST_METHOD'] = 'POST';
+	$handler = static fn () => static function ( $message ) {
+		throw new RuntimeException( 'ajax_stop_' . $message );
+	};
+	add_filter( 'wp_doing_ajax', '__return_true' );
+	add_filter( 'wp_die_ajax_handler', $handler, PHP_INT_MAX );
+	ob_start();
+	try {
+		do_action( 'wp_ajax_itcabmc_find_items' );
+		throw new RuntimeException( 'Missing search response' );
+	} catch ( RuntimeException $e ) {
+		if ( ! str_starts_with( $e->getMessage(), 'ajax_stop_' ) ) {
+			throw $e;
+		}
+		$result = json_decode( ob_get_contents(), true );
+	} finally {
+		ob_end_clean();
+		remove_filter( 'wp_die_ajax_handler', $handler, PHP_INT_MAX );
+		remove_filter( 'wp_doing_ajax', '__return_true' );
+		[$_POST, $_REQUEST, $_SERVER['REQUEST_METHOD']] = $before;
+	}
+	return $result;
+};
+$matches = $search( 'Workshop' )['data'];
+expect_work( in_array( $post, array_column( $matches, 'id' ), true ) && ! in_array( $outside, array_column( $matches, 'id' ), true ) && array( 'id', 'label' ) === array_keys( $matches[0] ), 'Find a page by title without returning its content' );
+expect_work( null === $search( 'Workshop', false ), 'Search refuses a stale nonce' );
+wp_set_current_user( $author );
+expect_work( array( 'success' => false ) === $search( 'Workshop' ), 'An editor cannot search the admin picker' );
+wp_set_current_user( 1 );
 $scope = $bind();
 expect_work( A::connection_abilities( $author, $uuid ) === WorkTools::names(), 'Scope blocks direct writes and publication' );
 expect_work( is_wp_error( $run( 'inspect', array( 'id' => $outside ) ) ), 'Unassigned post denied' );
@@ -259,6 +295,10 @@ ob_start();
 WorkAdmin::render();
 $screen = ob_get_clean();
 expect_work( str_contains( $screen, 'Approve and update live page' ) && str_contains( $screen, 'Come to our studio' ), 'Human diff and explicit live action' );
+expect_work( str_contains( $screen, 'Review before' ) && str_contains( $screen, wp_date( 'j M Y, H:i T', $scope['review_until'] ) ) && str_contains( $screen, 'Search by title' ), 'Show the local deadline and title search' );
+ob_start();
+WorkAdmin::notice();
+expect_work( str_contains( ob_get_clean(), '#itc-review' ), 'Overview links to actionable suggestions' );
 if ( isset( $args[0] ) && $args[0] === 'preview' ) {
 	file_put_contents( ABSPATH . '../review.html', $screen );
 }
@@ -299,6 +339,32 @@ $make    = static function () use ( $post, $run, $input, $bind ) {
 	return array( $scope, $p['proposal'] );
 };
 $baseline = WorkAdmin::summary()['pending'];
+if ( is_multisite() ) {
+	$reviewer = wp_insert_user(
+		array( 'user_login' => wp_generate_uuid4(), 'role' => 'administrator', 'user_pass' => wp_generate_password( 40 ) )
+	);
+	expect_work( is_int( $reviewer ) && ! is_super_admin( $reviewer ), 'Create a site-only administrator' );
+	wp_update_post( array( 'ID' => $post, 'post_title' => 'Workshop & details' ) );
+	expect_work( 'Workshop & details' === get_post( $post )->post_title, 'Original raw ampersand from the network administrator' );
+	[$s, $k] = $make();
+	wp_set_current_user( $reviewer );
+	expect_work( ! current_user_can( 'unfiltered_html' ) && true === Q::decide( $k, 'approve' ), 'Site-only administrator approves a suggestion with an ampersand title' );
+	expect_work( 'Workshop &amp; details' === get_post( $post )->post_title && true === Q::decide( $k, 'undo' ) && $initial === get_post( $post )->post_content, 'Site-only administrator can undo while preserving native title encoding' );
+	wp_set_current_user( 1 );
+	$embedded = $initial . '<!-- wp:html --><iframe src="/test"></iframe><!-- /wp:html -->';
+	wp_update_post( array( 'ID' => $post, 'post_content' => $embedded ) );
+	[$s, $k] = $make();
+	wp_set_current_user( $reviewer );
+	$blocked = Q::decide( $k, 'approve' );
+	expect_work( is_wp_error( $blocked ) && 'filtered_content' === $blocked->get_error_code() && get_post( $post )->post_content === $embedded, 'Site-only approval refuses a lossy iframe save' );
+	wp_set_current_user( 1 );
+	expect_work( Q::decide( $k, 'approve' ), 'Network administrator can approve without removing the iframe' );
+	wp_set_current_user( $reviewer );
+	$blocked = Q::decide( $k, 'undo' );
+	expect_work( is_wp_error( $blocked ) && 'filtered_content' === $blocked->get_error_code() && str_contains( get_post( $post )->post_content, '<iframe' ), 'Site-only undo refuses a lossy iframe save' );
+	wp_set_current_user( 1 );
+	wp_update_post( array( 'ID' => $post, 'post_content' => $initial ) );
+}
 [$unused, $oldKey] = $make();
 [$s, $k] = $make();
 expect_work( $baseline + 1 === WorkAdmin::summary()['pending'] && is_wp_error( Q::decide( $oldKey, 'approve' ) ), 'Superseded proposals leave the active inbox' );
@@ -310,6 +376,32 @@ $s['expires'] = time() - 1;
 $keyMethod    = new ReflectionMethod( Q::class, 'key' );
 update_option( $keyMethod->invoke( null, $author, $uuid ), $s, false );
 expect_work( ! A::connection_abilities( $author, $uuid ) && is_wp_error( Q::decide( $k, 'approve' ) ), 'No expiry fallback to broader permission' );
+// Represent an on-time submission, then move both stored times back without waiting.
+$elapsed = static function ( $legacy = false, $late = false ) use ( $make, $keyMethod, $author, $uuid ) {
+	[$job, $id] = $make();
+	$job['expires'] = time() - ( $late ? DAY_IN_SECONDS + 1 : 60 );
+	$job['review_until'] = $job['expires'] + DAY_IN_SECONDS;
+	if ( $legacy ) {
+		unset( $job['review_until'] );
+	}
+	$record = get_option( 'itcabmc_change_' . $id );
+	$record['at'] = $job['expires'] - 60;
+	update_option( 'itcabmc_change_' . $id, $record, false );
+	update_option( $keyMethod->invoke( null, $author, $uuid ), $job, false );
+	Q::purge();
+	return array( $job, $id );
+};
+[$s, $k] = $elapsed();
+wp_set_current_user( $author );
+expect_work( ! A::connection_abilities( $author, $uuid ) && is_wp_error( $run( 'inspect', array( 'id' => $post ) ) ) && is_wp_error( $run( 'propose', $input ) ), 'Extra review time never extends assistant access' );
+wp_set_current_user( 1 );
+expect_work( WorkAdmin::summary()['pending'] > 0 && true === Q::decide( $k, 'approve' ) && true === Q::decide( $k, 'undo' ), 'Administrator can approve and undo an on-time submission after assistant expiry and cleanup' );
+[$s, $k] = $elapsed();
+expect_work( Q::revoke( $s ) && is_wp_error( Q::decide( $k, 'approve' ) ), 'Ending the assignment cancels the human review window' );
+[$s, $k] = $elapsed( true );
+expect_work( is_wp_error( Q::decide( $k, 'approve' ) ), 'Previously granted assignments keep the old deadline' );
+[$s, $k] = $elapsed( false, true );
+expect_work( is_wp_error( Q::decide( $k, 'approve' ) ) && ! empty( get_option( 'itcabmc_change_' . $k )['after'] ), 'Final expiry prevents approval and keeps history' );
 $bind( 'inspect' );
 expect_work( is_wp_error( $proposal() ) && ! $run( 'inspect', array( 'id' => $post ) )['blocks'][0]['editable'], 'Read-only assignment blocks proposal' );
 [$s, $k] = $make();
@@ -334,8 +426,11 @@ wp_update_post(
 );
 expect_work( is_wp_error( Q::decide( $k, 'undo' ) ) && get_post( $post )->post_content === 'Human change', 'Undo cannot overwrite later edits' );
 expect_work( user_can( $author, 'publish_pages' ), 'Human Editor capabilities unchanged' );
+wp_update_post( array( 'ID' => $post, 'post_content' => $initial ) );
+[$s, $k] = $elapsed();
 WP_Application_Passwords::delete_application_password( $author, $uuid );
 expect_work( ! C::connection( $author, $uuid ), 'Session deleted' );
+expect_work( is_wp_error( Q::decide( $k, 'approve' ) ) && $initial === get_post( $post )->post_content, 'Disconnect cancels pending approval during the extra day' );
 
 $old = array();
 for ( $i = 0;$i < 55;$i++ ) {

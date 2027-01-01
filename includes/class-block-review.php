@@ -75,7 +75,27 @@ final class BlockReview {
 			substr_count( $this->source, '<!--' ) > 2 * self::MAX_BLOCKS || str_contains( $this->source, "\0" ) || ! preg_match( '//u', $this->source ) ) {
 			return false;
 		}
-		return $this->walk( parse_blocks( $this->source ), '', true ) && strlen( $this->source ) === $this->offset;
+		$blocks = parse_blocks( $this->source );
+
+		// Classic drafts have no block delimiters. Only split a complete run
+		// of bare paragraphs, keeping original whitespace and entities intact.
+		$paragraphs = 1 === count( $blocks ) && null === $blocks[0]['blockName'] && $blocks[0]['innerHTML'] === $this->source &&
+			preg_match_all( '~\G[ \t\r\n\f]*+<p>[^<\[\]{}]*+</p>[ \t\r\n\f]*+~i', $this->source, $matches ) &&
+			implode( '', $matches[0] ) === $this->source;
+		if ( $paragraphs ) {
+			$blocks = array_map(
+				static fn ( $html ) => array(
+					'blockName'    => 'core/paragraph',
+					'attrs'        => array(),
+					'innerHTML'    => $html,
+					'innerContent' => array( $html ),
+					'innerBlocks'  => array(),
+				),
+				$matches[0]
+			);
+		}
+		$allowed = ! $paragraphs || ! in_array( 'core/freeform', $this->reserved_types, true );
+		return $this->walk( $blocks, '', $allowed, 0, $paragraphs ) && strlen( $this->source ) === $this->offset;
 	}
 
 	/**
@@ -106,12 +126,13 @@ final class BlockReview {
 	/**
 	 * Record the byte span of each fragment; nested blocks belong to their own paths.
 	 *
-	 * @param array  $blocks   Blocks returned by parse_blocks().
-	 * @param string $prefix   Parent path followed by a dot.
-	 * @param bool   $allowed  Whether all ancestors permit text edits.
-	 * @param int    $index    First sibling number.
+	 * @param array  $blocks     Parsed blocks or classic paragraphs.
+	 * @param string $prefix     Parent path followed by a dot.
+	 * @param bool   $allowed    Whether all ancestors permit text edits.
+	 * @param int    $index      First sibling number.
+	 * @param bool   $paragraphs Whether these are bare classic paragraphs.
 	 */
-	private function walk( array $blocks, string $prefix, bool $allowed, int $index = 0 ): bool {
+	private function walk( array $blocks, string $prefix, bool $allowed, int $index = 0, bool $paragraphs = false ): bool {
 		foreach ( $blocks as $block ) {
 			$free = null === $block['blockName'];
 			$type = $block['blockName'] ?? 'core/freeform';
@@ -119,7 +140,7 @@ final class BlockReview {
 				$this->offset += strlen( $block['innerHTML'] );
 				continue;
 			}
-			$kind = $free ? 'free' : $this->delimiter( $type, false );
+			$kind = ( $free || $paragraphs ) ? 'free' : $this->delimiter( $type, false );
 			if ( '' === $kind || ! is_array( $block['attrs'] ) || count( $this->items ) >= self::MAX_BLOCKS || substr_count( $prefix, '.' ) >= 16 ) {
 				return false;
 			}
@@ -366,8 +387,9 @@ final class BlockReview {
 	 * @param string $after  Proposed visible text.
 	 */
 	public static function preserved( string $before, string $after ): bool {
+		// Require uppercase TRY so the verb in "Try 3 sessions" stays editable.
 		$number   = '[+−-]?\p{N}++(?:[.,\x{a0}\x{202f}\x27’ ]\p{N}++)*+';
-		$currency = '(?:\p{Sc}|(?<!\p{L})(?:USD|EUR|GBP|JPY|CAD|AUD|CHF|TRY|INR|dollars?|euros?|pounds?)(?!\p{L}))';
+		$currency = '(?:\p{Sc}|(?<!\p{L})(?:USD|EUR|GBP|JPY|CAD|AUD|CHF|(?-i:TRY)|INR|dollars?|euros?|pounds?)(?!\p{L}))';
 		$patterns = array(
 			"~[+−-]?$currency\\h*+$number|$number(?:\\h*+$currency)?|\\p{Sc}~iu",
 			'~(?:\b[a-z][a-z0-9+.-]{0,30}://|\bwww\.|\b(?:mailto|tel|data|javascript):|//|(?<![\w.+-])[\w.+-]++@)\S+~iu',

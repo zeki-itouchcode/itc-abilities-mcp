@@ -8,7 +8,7 @@ ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins
 
 [Try the private Playground and review workflow](docs/assignment-review.md). The [directory readme](readme.txt) describes this development build. Public 1.4.0 predates the new guided setup, assignments, site protections, discovery checks, ability monitoring and agency snapshots. See the [local test evidence](docs/field-review.md) and [draft privacy wording](docs/study-privacy.md).
 
-For a client trial, choose **Suggest edits to selected pages** and assign a disposable draft. Under [Site protections](docs/assignment-review.md#site-protections), choose **Require review in WordPress** to stop direct ITC publishing and live edits. Choose **Block all WooCommerce tools** to restrict that provider on the separate Adapter default server. Neither restriction is enabled by default.
+For a client trial, choose **Suggest edits to selected pages** and assign a disposable draft. Under [Site protections](docs/assignment-review.md#site-protections), choose **Require review in WordPress** to stop direct ITC publishing and live edits to posts and pages. Separately granted changes to image alt text remain direct. Choose **Block all WooCommerce tools** to restrict that provider on the separate Adapter default server. Neither restriction is enabled by default.
 
 [Watch the one-minute walkthrough](docs/walkthrough.html) locally · [Compare tested providers](docs/compatibility.md) · [Run the agency comparison](docs/agency-study.md) · [Review the Adapter watch](docs/adapter-policy.md)
 

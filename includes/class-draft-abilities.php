@@ -61,7 +61,7 @@ final class DraftAbilities {
 			$create->ability_name(),
 			array(
 				'label'               => $label,
-				'description'         => __( 'Save a new draft for the signed-in user and return its editor link. Each call creates a separate draft.', 'itc-abilities-mcp' ),
+				'description'         => __( 'Save a new draft for the signed-in user and return its editor link. Use plain text, simple paragraphs or WordPress paragraph blocks for easy text edits later. Each call creates a separate draft. Check the editor before retrying an uncertain save.', 'itc-abilities-mcp' ),
 				'category'            => 'itcabmc-content',
 				'input_schema'        => array(
 					'type'                 => 'object',

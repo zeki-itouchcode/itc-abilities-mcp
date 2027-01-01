@@ -38,7 +38,7 @@ a{color:#145542}#step{text-transform:uppercase;letter-spacing:.1em;font-size:.78
 const frames=[
   ['One edit, two decisions.',document.getElementById('copy').textContent,'Guided setup showing the three starting choices'],
   ['Allow one suggestion.', 'The app asks about a known page. Check the person, connection and reason. Approve once lets it read and propose for up to 30 minutes. Reading ends when it submits.', 'Request for the Workshop page with Approve once, Approve for 30 minutes and Decline'],
-  ['Review the words.', 'The page is still unchanged. The editor can compare the suggestion with the original. Here an administrator can reject it or explicitly update a published page.', 'Workshop introduction before and after, with the live update warning'],
+  ['Review the words.', 'The page stays unchanged until approval. You have 24 hours after access expires to compare both versions. Approving this published page changes the live text immediately.', 'Workshop introduction before and after, with the review deadline and live update warning'],
   ['Keep a way back.', 'The approved change has been saved. Undo restores the original only if the page still matches the approved version. A later human change stays protected.', 'WordPress decision receipt with Undo this edit']
 ];
 const el=id=>document.getElementById(id);

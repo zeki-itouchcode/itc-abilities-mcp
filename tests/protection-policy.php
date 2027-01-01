@@ -12,6 +12,11 @@ function check_protection( bool $ok, string $test ): void {
 
 $offline = ! defined( 'ABSPATH' );
 if ( $offline ) {
+	final class TestProtectionEvents {
+		public static array $events = [];
+		public static function access_change( $event ) { self::$events[] = $event; }
+	}
+	class_alias( TestProtectionEvents::class, 'ItouchCode\AbilitiesMcp\Activity' );
 	foreach ( [ 'request', 'admin', 'store-protection', 'protection-policy' ] as $part ) {
 		require dirname( __DIR__ ) . '/includes/class-' . $part . '.php';
 	}
@@ -150,6 +155,9 @@ if ( $offline ) {
 }
 check_protection( false === get_option( Policy::OPTION ), 'Denied submissions have no effect' );
 protection_apply( $confirm, 302 );
+if ( $offline ) {
+	check_protection( TestProtectionEvents::$events === [ 'protection_review', 'protection_store', 'protection_blocks', 'protection_terms' ], 'Only confirmed changes record the setting names, never the protected text' );
+}
 check_protection( $expected === Policy::current(), 'Exact selections saved' );
 check_protection( ! str_contains( protection_screen( [ 'store' => 'block' ] + $edit ), 'itcabmc_confirm_nonce' ), 'Stale editor refused' );
 protection_apply( $confirm, 409 );

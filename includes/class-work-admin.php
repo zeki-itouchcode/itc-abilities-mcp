@@ -24,11 +24,13 @@ final class WorkAdmin {
 		);
 		add_action( 'admin_post_itcabmc_summary', array( self::class, 'download' ) );
 		add_action( 'admin_post_itcabmc_work', array( self::class, 'submit' ) );
+		add_action( 'wp_ajax_itcabmc_find_items', array( self::class, 'search' ) );
 		add_action(
 			'admin_enqueue_scripts',
 			static function () {
 				if ( self::PAGE === Admin::current_page() ) {
 					wp_enqueue_script( 'itcabmc-agency', plugins_url( 'assets/js/agency.js', dirname( __DIR__ ) . '/itc-abilities-mcp.php' ), array(), (string) filemtime( dirname( __DIR__ ) . '/assets/js/agency.js' ), true );
+					wp_enqueue_script( 'itcabmc-assign', plugins_url( 'assets/js/assign.js', dirname( __DIR__ ) . '/itc-abilities-mcp.php' ), array(), (string) filemtime( dirname( __DIR__ ) . '/assets/js/assign.js' ), true );
 					wp_enqueue_style( 'itcabmc-work', plugins_url( 'assets/work.css', dirname( __DIR__ ) . '/itc-abilities-mcp.php' ), array(), (string) filemtime( dirname( __DIR__ ) . '/assets/work.css' ) );
 				}
 			}
@@ -236,11 +238,14 @@ final class WorkAdmin {
 		if ( ( $scope['id'] ?? '' ) !== $row['job'] ) {
 			return 'superseded';
 		}
+		if ( time() >= WorkQueue::review_until( $scope ) ) {
+			return 'expired';
+		}
 		$post = get_post( $row['post'] );
 		if ( ! $post || WorkQueue::version( $post ) !== $row['input']['version'] || is_wp_error( ContentProtection::check( $post, $row['after'], $scope['terms'] ) ) ) {
 			return 'changed';
 		}
-		return WorkQueue::can_propose( $scope, $row['post'], true ) ? 'pending' : 'closed';
+		return WorkQueue::can_propose( $scope, $row['post'], $row['at'] ) ? 'pending' : 'closed';
 	}
 
 	/** Requests awaiting an administrator decision. */
@@ -267,28 +272,36 @@ final class WorkAdmin {
 		if ( self::pending() ) {
 			echo '<p class="notice notice-warning inline"><a href="' . esc_url( Admin::url( self::PAGE ) ) . '">' . esc_html__( 'An assistant requested access. Review requests.', 'itc-abilities-mcp' ) . '</a></p>';
 		}
+		// Check only on Overview. Do not fetch the text of every proposal on every admin page.
+		foreach ( WorkQueue::records() as $row ) {
+			if ( 'pending' === ( $row['state'] ?? '' ) && $row['at'] >= time() - 30 * DAY_IN_SECONDS &&
+				current_user_can( 'edit_post', $row['post'] ) && 'pending' === self::display_state( $row ) ) {
+				echo '<p class="notice notice-info inline"><a href="' . esc_url( Admin::url( self::PAGE ) . '#itc-review' ) . '">' . esc_html__( 'Suggested edits are waiting. Compare the wording before you approve.', 'itc-abilities-mcp' ) . '</a></p>';
+				break;
+			}
+		}
 	}
 
 	/** Never interpret an assistant message as a grant or an HTML fragment. */
 	private static function requests(): void {
-		?>
-		<h2><?php esc_html_e( 'Access requests', 'itc-abilities-mcp' ); ?></h2>
-		<p><?php esc_html_e( 'For unassigned connections only. Enable both request tools, Find and Inspect in Permissions. Suggestions also require Propose. Requests expire in 24 hours.', 'itc-abilities-mcp' ); ?></p>
-		<?php
 		$pending = self::pending();
 		if ( ! $pending ) {
-			echo '<p>' . esc_html__( 'No access requests waiting.', 'itc-abilities-mcp' ) . '</p>';
+			return;
 		}
+		echo '<h2>' . esc_html__( 'Access requests', 'itc-abilities-mcp' ) . '</h2>';
 		foreach ( $pending as $row ) :
 			$eligible   = AccessRequests::eligible( $row );
 			$connection = ConnectionPolicy::connection( $row['user'], $row['uuid'] );
 			?>
 			<section class="itc-sheet">
 				<small><?php echo esc_html( ( get_userdata( $row['user'] )->display_name ?? '—' ) . ' · ' . ( $connection['name'] ?? '' ) . ' · ' . wp_date( 'Y-m-d H:i T', $row['at'] ) ); ?></small>
-				<h3><?php echo esc_html( '#' . $row['post'] . ' ' . ( $eligible ? get_the_title( $row['post'] ) : __( 'Page unavailable', 'itc-abilities-mcp' ) ) ); ?></h3>
+				<h3><?php echo esc_html( $eligible ? get_the_title( $row['post'] ) : __( 'Page unavailable', 'itc-abilities-mcp' ) ); ?> <small>#<?php echo esc_html( (string) $row['post'] ); ?></small></h3>
 				<p><strong><?php echo 'propose' === $row['mode'] ? esc_html__( 'Read and suggest a text change', 'itc-abilities-mcp' ) : esc_html__( 'Read only', 'itc-abilities-mcp' ); ?></strong></p>
 				<p><?php esc_html_e( 'Assistant’s explanation', 'itc-abilities-mcp' ); ?> · <q><?php echo esc_html( $row['reason'] ); ?></q></p>
-				<p><?php esc_html_e( 'Approval reserves this connection for the selected item. Direct writes require a new sign-in. Access ends after 30 minutes. Approving once ends reading after the first proposal. Every edit still needs separate review.', 'itc-abilities-mcp' ); ?></p>
+				<p><?php esc_html_e( 'This app will only have access to this item for up to 30 minutes. It needs a new sign-in for direct edits or another access request.', 'itc-abilities-mcp' ); ?></p>
+				<?php if ( 'propose' === $row['mode'] ) : ?>
+					<p><?php esc_html_e( 'Both options allow one suggestion. Choose Approve once to end reading as soon as it arrives. You have an extra day to review it. Nothing changes until you approve the wording.', 'itc-abilities-mcp' ); ?></p>
+				<?php endif; ?>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<?php self::fields( $row['id'] ); ?>
 					<input type="hidden" name="request_nonce" value="<?php echo esc_attr( wp_create_nonce( 'itcabmc_request_' . $row['id'] ) ); ?>">
@@ -341,11 +354,12 @@ final class WorkAdmin {
 			<h1><?php esc_html_e( 'Requests', 'itc-abilities-mcp' ); ?></h1>
 			<p><?php echo esc_html( SiteContext::label() ); ?> · <?php esc_html_e( 'Your assistant proposes text. You decide what changes.', 'itc-abilities-mcp' ); ?></p>
 			<?php self::requests(); ?>
-			<?php self::agency(); ?>
 			<div class="itc-work-grid"><div>
-				<div class="itc-work-head"><h2><?php esc_html_e( 'Needs review', 'itc-abilities-mcp' ); ?></h2><strong><?php echo esc_html( (string) $total ); ?></strong></div>
+				<div class="itc-work-head" id="itc-review"><h2><?php esc_html_e( 'Needs review', 'itc-abilities-mcp' ); ?></h2><strong><?php echo esc_html( (string) $total ); ?></strong></div>
 				<?php if ( ! $total ) : ?>
-					<p class="itc-sheet"><?php esc_html_e( 'No proposals to review. Assign a page and ask your assistant to suggest a text change.', 'itc-abilities-mcp' ); ?></p>
+					<p class="itc-sheet"><?php esc_html_e( 'No edits waiting. To try it, assign a draft and ask your assistant to improve one paragraph.', 'itc-abilities-mcp' ); ?>
+						<a href="#itc-assign"><?php esc_html_e( 'New assignment', 'itc-abilities-mcp' ); ?></a>
+					</p>
 				<?php endif; ?>
 				<?php
 				foreach ( $open as $row ) {
@@ -353,7 +367,7 @@ final class WorkAdmin {
 				}
 				self::pages( 'review_page', $page, $total );
 				?>
-				<h2><?php esc_html_e( 'Recent decisions', 'itc-abilities-mcp' ); ?></h2>
+				<h2><?php esc_html_e( 'History and undo', 'itc-abilities-mcp' ); ?></h2>
 				<?php
 				foreach ( $changes as $row ) {
 					self::card( $row );
@@ -376,21 +390,26 @@ final class WorkAdmin {
 					<section class="itc-sheet">
 						<b><?php echo esc_html( $job['brief'] ); ?></b>
 						<p><?php echo esc_html( get_userdata( $job['user'] )->display_name ?? '—' ); ?> · <?php echo esc_html( implode( ', ', $job['ids'] ) ); ?></p>
-						<p><?php echo esc_html( $job['mode'] ); ?> · <?php echo esc_html( wp_date( 'Y-m-d H:i T', $job['expires'] ) ); ?></p>
+						<p><?php echo 'propose' === $job['mode'] ? esc_html__( 'Suggestions', 'itc-abilities-mcp' ) : esc_html__( 'Read only', 'itc-abilities-mcp' ); ?> · <?php echo esc_html( wp_date( 'Y-m-d H:i T', $job['expires'] ) ); ?></p>
 						<?php if ( ! empty( $job['once'] ) && WorkQueue::spent( $job ) ) : ?>
 							<strong><?php esc_html_e( 'Suggestion received · reading closed', 'itc-abilities-mcp' ); ?></strong>
 						<?php endif; ?>
 						<?php if ( time() >= $job['expires'] ) : ?>
 							<strong><?php esc_html_e( 'Expired · access blocked', 'itc-abilities-mcp' ); ?></strong>
-						<?php else : ?>
+						<?php endif; ?>
+						<?php if ( time() < WorkQueue::review_until( $job ) ) : ?>
 							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 								<?php self::fields( $job['id'] ); ?>
+								<?php if ( 'propose' === $job['mode'] ) : ?>
+									<p><?php esc_html_e( 'Ending this assignment cancels pending edits too.', 'itc-abilities-mcp' ); ?></p>
+								<?php endif; ?>
 								<button class="button" name="operation" value="revoke"><?php esc_html_e( 'End assignment', 'itc-abilities-mcp' ); ?></button>
 							</form>
 						<?php endif; ?>
 					</section>
 				<?php endforeach; ?>
 			</aside></div>
+			<?php self::agency(); ?>
 		</div>
 		<?php
 	}
@@ -407,11 +426,12 @@ final class WorkAdmin {
 		$valid   = $post && WorkQueue::version( $post ) === ( $pending ? $row['input']['version'] : ( $row['written'] ?? '' ) );
 		$valid   = $valid && ! ProviderChecks::protected_page( $post );
 		if ( $pending ) {
-			$valid = $valid && ( $scope['id'] ?? '' ) === $row['job'] && WorkQueue::can_propose( $scope, $row['post'], true );
+			$valid = $valid && ( $scope['id'] ?? '' ) === $row['job'] && WorkQueue::can_propose( $scope, $row['post'], $row['at'] );
 		}
 		$states = array(
 			'superseded' => __( 'Superseded', 'itc-abilities-mcp' ),
 			'closed'     => __( 'Access ended', 'itc-abilities-mcp' ),
+			'expired'    => __( 'Review deadline passed', 'itc-abilities-mcp' ),
 			'changed'    => __( 'Content or protections changed', 'itc-abilities-mcp' ),
 			'pending'    => __( 'Pending', 'itc-abilities-mcp' ),
 			'approved'   => __( 'Approved', 'itc-abilities-mcp' ),
@@ -425,10 +445,19 @@ final class WorkAdmin {
 				<?php
 				if ( 'publish' === $post->post_status ) :
 					?>
-					<span><?php esc_html_e( 'Live page', 'itc-abilities-mcp' ); ?></span><?php endif; ?>
+					<span><?php echo 'post' === $post->post_type ? esc_html__( 'Live post', 'itc-abilities-mcp' ) : esc_html__( 'Live page', 'itc-abilities-mcp' ); ?></span><?php endif; ?>
 			</h3>
+			<?php if ( $pending && $valid ) : ?>
+				<p class="itc-deadline"><strong><?php esc_html_e( 'Review before', 'itc-abilities-mcp' ); ?> <?php echo esc_html( wp_date( 'j M Y, H:i T', WorkQueue::review_until( $scope ) ) ); ?></strong>
+				<?php if ( time() >= $scope['expires'] || $scope['once'] ) : ?>
+					<br><?php esc_html_e( 'The assistant can no longer read this page through this assignment.', 'itc-abilities-mcp' ); ?>
+				<?php endif; ?>
+				</p>
+			<?php elseif ( in_array( $row['state'], array( 'expired', 'changed', 'superseded' ), true ) ) : ?>
+				<p><?php esc_html_e( 'This suggestion was never applied. Assign the current version for a fresh suggestion.', 'itc-abilities-mcp' ); ?></p>
+			<?php endif; ?>
 			<div class="itc-work-diff"><div><b><?php esc_html_e( 'Before', 'itc-abilities-mcp' ); ?></b><p><?php echo esc_html( $row['input']['find'] ); ?></p></div>
-			<div><b><?php esc_html_e( 'Proposed', 'itc-abilities-mcp' ); ?></b><p><?php echo esc_html( $row['input']['replacement'] ); ?></p></div></div>
+			<div><b><?php echo 'approved' === $row['state'] ? esc_html__( 'Approved wording', 'itc-abilities-mcp' ) : esc_html__( 'Proposed', 'itc-abilities-mcp' ); ?></b><p><?php echo esc_html( $row['input']['replacement'] ); ?></p></div></div>
 			<?php if ( $valid && ( $pending || 'approved' === $row['state'] ) && isset( $row['checks'] ) ) : ?>
 				<p><strong><?php echo $pending ? esc_html__( 'Source checks passed', 'itc-abilities-mcp' ) : esc_html__( 'Saved text matches the approved change', 'itc-abilities-mcp' ); ?></strong>
 				<?php
@@ -460,10 +489,11 @@ final class WorkAdmin {
 				<?php endforeach; ?>
 				</details>
 			<?php endif; ?>
-			<details><summary><?php esc_html_e( 'Compare exact source', 'itc-abilities-mcp' ); ?> · <?php echo esc_html( $row['input']['path'] ); ?></summary>
+			<details><summary><?php esc_html_e( 'Compare exact source', 'itc-abilities-mcp' ); ?></summary>
+			<code><?php echo esc_html( $row['input']['path'] ); ?></code>
 			<pre><?php echo esc_html( $row['before'] ); ?></pre><pre><?php echo esc_html( $row['after'] ); ?></pre></details>
 			<?php foreach ( $row['decisions'] ?? array() as $receipt ) : ?>
-				<p><?php echo esc_html( wp_date( 'Y-m-d H:i T', $receipt['at'] ) . ' · ' . $receipt['action'] . ' · ' . ( get_userdata( $receipt['by'] )->display_name ?? '—' ) ); ?></p>
+				<p><?php echo esc_html( Activity::access_label( 'work_' . $receipt['action'] ) . ' · ' . ( get_userdata( $receipt['by'] )->display_name ?? '—' ) . ' · ' . wp_date( 'j M Y, H:i T', $receipt['at'] ) ); ?></p>
 			<?php endforeach; ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<?php
@@ -472,7 +502,10 @@ final class WorkAdmin {
 				<input type="hidden" name="proposal_nonce" value="<?php echo esc_attr( wp_create_nonce( 'itcabmc_decide_' . $row['id'] ) ); ?>">
 				<?php if ( $pending ) : ?>
 					<?php if ( $valid ) : ?>
-						<button class="button button-primary" name="operation" value="approve"><?php echo 'publish' === $post->post_status ? esc_html__( 'Approve and update live page', 'itc-abilities-mcp' ) : esc_html__( 'Approve and save edit', 'itc-abilities-mcp' ); ?></button>
+						<?php
+						$approve = 'post' === $post->post_type ? __( 'Approve and update live post', 'itc-abilities-mcp' ) : __( 'Approve and update live page', 'itc-abilities-mcp' );
+						?>
+						<button class="button button-primary" name="operation" value="approve"><?php echo 'publish' === $post->post_status ? esc_html( $approve ) : esc_html__( 'Approve and save edit', 'itc-abilities-mcp' ); ?></button>
 					<?php else : ?>
 						<p><?php esc_html_e( 'Access or content changed. Request a fresh review.', 'itc-abilities-mcp' ); ?></p>
 					<?php endif; ?>
@@ -489,56 +522,116 @@ final class WorkAdmin {
 		<?php
 	}
 
+	/** Title search for administrators on this site. Never return page content. */
+	public static function search(): void {
+		if ( 'POST' !== Request::method() || ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( null, 403 );
+		}
+		check_ajax_referer( 'itcabmc_find_items' );
+		$title = trim( Request::field( 'title' ) );
+		if ( '' === $title || strlen( $title ) > 400 ) {
+			wp_send_json_error( null, 400 );
+		}
+		wp_send_json_success( self::choices( $title ) );
+	}
+
+	/**
+	 * Use the same eligibility checks for recent items and search results.
+	 * Assignment submission also checks the chosen assistant's WordPress account.
+	 *
+	 * @param string $title Optional title search.
+	 */
+	private static function choices( string $title = '' ): array {
+		$items   = get_posts(
+			array(
+				'post_type'        => array( 'page', 'post' ),
+				'post_status'      => array( 'draft', 'pending', 'publish' ),
+				'numberposts'      => 30,
+				'orderby'          => 'modified',
+				'suppress_filters' => false,
+				's'                => $title,
+				'search_columns'   => array( 'post_title' ),
+				'has_password'     => false,
+			)
+		);
+		$choices = array();
+		foreach ( $items as $item ) {
+			if ( ! WorkQueue::item( get_current_user_id(), $item->ID ) ) {
+				continue;
+			}
+			$choices[] = array(
+				'id'    => $item->ID,
+				'label' => implode(
+					' · ',
+					array(
+						'' === trim( $item->post_title ) ? __( 'Untitled', 'itc-abilities-mcp' ) : html_entity_decode( $item->post_title, ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+						get_post_type_object( $item->post_type )->labels->singular_name,
+						get_post_status_object( $item->post_status )->label,
+						'#' . $item->ID,
+					)
+				),
+			);
+		}
+		return $choices;
+	}
+
 	/** New assignments never grant a tool. */
 	private static function form(): void {
-		$connections = Admin::all_connections();
+		$connections = array();
+		foreach ( Admin::all_connections() as $session ) {
+			$tools = AbilityAccess::unscoped_abilities( $session['user']->ID, $session['item']['uuid'] );
+			if ( array_intersect( WorkTools::names(), $tools ) ) {
+				$session['propose'] = in_array( 'itc-work/propose', $tools, true );
+				$connections[]      = $session;
+			}
+		}
 		?>
 		<section class="itc-sheet" id="itc-assign">
 		<h2><?php esc_html_e( 'New assignment', 'itc-abilities-mcp' ); ?></h2>
 		<?php if ( ! $connections ) : ?>
-			<a href="<?php echo esc_url( Admin::url( Admin::OVERVIEW ) ); ?>"><?php esc_html_e( 'Set up an assistant first', 'itc-abilities-mcp' ); ?></a>
+			<p><?php esc_html_e( 'Connect an assistant with permission to read or suggest edits to selected pages. A drafts-only connection does not need an assignment.', 'itc-abilities-mcp' ); ?></p>
+			<a href="<?php echo esc_url( Admin::url( Admin::OVERVIEW ) ); ?>"><?php esc_html_e( 'Open guided setup', 'itc-abilities-mcp' ); ?></a>
 		<?php else : ?>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-itc-assignment>
 				<?php self::fields(); ?>
-				<label><?php esc_html_e( 'Connection', 'itc-abilities-mcp' ); ?>
-					<select name="connection" required><option value=""><?php esc_html_e( 'Choose a session', 'itc-abilities-mcp' ); ?></option>
+				<label><?php esc_html_e( 'Assistant', 'itc-abilities-mcp' ); ?>
+					<select name="connection" required><option value=""><?php esc_html_e( 'Choose a connection', 'itc-abilities-mcp' ); ?></option>
 					<?php
 					foreach ( $connections as $session ) :
 						$item   = $session['item'];
 						$person = $session['user'];
 						?>
-						<option value="<?php echo esc_attr( $person->ID . ':' . $item['uuid'] . ':' . WorkQueue::revision( $person->ID, $item['uuid'] ) ); ?>"><?php echo esc_html( $person->display_name . ' · ' . $item['name'] . ' · ' . substr( $item['uuid'], -6 ) ); ?></option>
+						<option data-propose="<?php echo $session['propose'] ? '1' : '0'; ?>" value="<?php echo esc_attr( $person->ID . ':' . $item['uuid'] . ':' . WorkQueue::revision( $person->ID, $item['uuid'] ) ); ?>"><?php echo esc_html( $person->display_name . ' · ' . $item['name'] . ' · ' . substr( $item['uuid'], -6 ) ); ?></option>
 					<?php endforeach; ?>
 					</select>
 				</label>
-				<label><?php esc_html_e( 'Task', 'itc-abilities-mcp' ); ?><input type="text" name="brief" required maxlength="500"></label>
-				<details class="itc-choose"><summary><?php esc_html_e( 'Choose recent posts and pages', 'itc-abilities-mcp' ); ?></summary>
-				<?php
-				foreach ( get_posts(
-					array(
-						'post_type'        => array( 'page', 'post' ),
-						'post_status'      => array( 'draft', 'pending', 'publish' ),
-						'numberposts'      => 30,
-						'orderby'          => 'modified',
-						'suppress_filters' => false,
-					)
-				) as $candidate ) :
-					if ( ! WorkQueue::item( get_current_user_id(), $candidate->ID ) ) {
-						continue;
-					}
-					?>
-					<label><input name="pick[]" type="checkbox" value="<?php echo esc_attr( (string) $candidate->ID ); ?>"> <?php echo esc_html( '#' . $candidate->ID . ' · ' . $candidate->post_title . ' · ' . $candidate->post_status ); ?></label>
-				<?php endforeach; ?>
-				</details>
-				<label><?php esc_html_e( 'Or add IDs, separated by commas · 20 items total', 'itc-abilities-mcp' ); ?><input name="items" type="text" pattern="[0-9, ]+"></label>
+				<p class="description" data-itc-readonly hidden><?php esc_html_e( 'This connection cannot suggest edits. To allow suggestions, review the person’s MCP access.', 'itc-abilities-mcp' ); ?></p>
 				<label><?php esc_html_e( 'Access', 'itc-abilities-mcp' ); ?><select name="mode">
 					<option value="inspect"><?php esc_html_e( 'Read and check', 'itc-abilities-mcp' ); ?></option>
 					<option value="propose"><?php esc_html_e( 'Suggest text edits', 'itc-abilities-mcp' ); ?></option>
 				</select></label>
-				<label><?php esc_html_e( 'Duration in minutes · up to one week', 'itc-abilities-mcp' ); ?><input name="duration" type="number" value="60" min="5" max="10080" required></label>
-				<label><?php esc_html_e( 'Keep these phrases unchanged · one per line', 'itc-abilities-mcp' ); ?><textarea name="terms" rows="2" maxlength="1024"></textarea></label>
-				<label><input type="checkbox" name="providers" value="1"><?php esc_html_e( 'Include page integration checks when permitted.', 'itc-abilities-mcp' ); ?></label>
-				<label><input type="checkbox" name="confirm" required value="1"><?php esc_html_e( 'Reserve this connection for assignments and replace its current scope. Direct writes require a new sign-in. At expiry access stops. Other connections are separate.', 'itc-abilities-mcp' ); ?></label>
+				<p class="description" data-itc-suggestions><?php esc_html_e( 'One suggestion per item. You have 24 hours after access expires to review it. Ending or replacing the assignment cancels pending edits.', 'itc-abilities-mcp' ); ?></p>
+				<fieldset class="itc-picker" data-required="<?php esc_attr_e( 'Select at least one post or page.', 'itc-abilities-mcp' ); ?>" data-limit="<?php esc_attr_e( 'Choose up to 20 items.', 'itc-abilities-mcp' ); ?>">
+					<legend><?php esc_html_e( 'Select up to 20 posts or pages', 'itc-abilities-mcp' ); ?></legend>
+					<div data-itc-search hidden>
+						<label><?php esc_html_e( 'Search by title', 'itc-abilities-mcp' ); ?><input type="search" maxlength="100" autocomplete="off" data-nonce="<?php echo esc_attr( wp_create_nonce( 'itcabmc_find_items' ) ); ?>"></label>
+						<p role="status" data-busy="<?php esc_attr_e( 'Searching…', 'itc-abilities-mcp' ); ?>" data-empty="<?php esc_attr_e( 'No matches. Try a shorter title.', 'itc-abilities-mcp' ); ?>" data-error="<?php esc_attr_e( 'Search unavailable. Clear the search for recent items or enter the ID below.', 'itc-abilities-mcp' ); ?>"><?php esc_html_e( 'Recently edited', 'itc-abilities-mcp' ); ?></p>
+					</div>
+					<div data-itc-selected></div>
+					<div class="itc-choose">
+						<?php foreach ( self::choices() as $candidate ) : ?>
+							<label><input name="pick[]" type="checkbox" value="<?php echo esc_attr( (string) $candidate['id'] ); ?>"> <?php echo esc_html( $candidate['label'] ); ?></label>
+						<?php endforeach; ?>
+					</div>
+				</fieldset>
+				<label><?php esc_html_e( 'Instructions for your assistant', 'itc-abilities-mcp' ); ?><input type="text" name="brief" required maxlength="500" placeholder="<?php esc_attr_e( 'Check the introduction for clarity', 'itc-abilities-mcp' ); ?>"></label>
+				<label><?php esc_html_e( 'Assistant access in minutes (5 to 10,080)', 'itc-abilities-mcp' ); ?><input name="duration" type="number" value="60" min="5" max="10080" required></label>
+				<details class="itc-more"><summary><?php esc_html_e( 'Protected phrases, content IDs and extra checks', 'itc-abilities-mcp' ); ?></summary>
+					<label><?php esc_html_e( 'Keep these exact phrases unchanged, one per line', 'itc-abilities-mcp' ); ?><textarea name="terms" rows="2" maxlength="1024"></textarea></label>
+					<label><?php esc_html_e( 'Add by ID, separated by commas', 'itc-abilities-mcp' ); ?><input name="items" type="text" pattern="[0-9, ]+"></label>
+					<label><input type="checkbox" name="providers" value="1"><?php esc_html_e( 'Include page integration checks when permitted.', 'itc-abilities-mcp' ); ?></label>
+				</details>
+				<label><input type="checkbox" name="confirm" required value="1"><?php esc_html_e( 'Replace this connection’s current access and cancel any pending edits. Direct edits will need a new sign-in.', 'itc-abilities-mcp' ); ?></label>
 				<button class="button button-primary" name="operation" value="assign"><?php esc_html_e( 'Assign selected content', 'itc-abilities-mcp' ); ?></button>
 			</form>
 		<?php endif; ?>
