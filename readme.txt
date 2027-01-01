@@ -1,4 +1,4 @@
-=== ITC Abilities MCP ===
+=== ITC Abilities MCP – AI Permissions & Access Control ===
 Contributors: aytac
 Tags: mcp, ai assistant, abilities api, permissions, multisite
 Requires at least: 6.9
@@ -8,30 +8,35 @@ Stable tag: 1.4.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Connect AI assistants to WordPress via MCP. Let your team create drafts while you control who can edit live content or publish.
+Control AI access to WordPress via MCP. Choose permissions per connection, assign selected pages, review edits and revoke access.
 
 == Description ==
 
-Ask your assistant to draft a post. Open it in the WordPress editor, make your changes and publish when you’re ready. You can give the assistant permission to write drafts while keeping the Publish button in your hands.
+An Editor needs to publish in WordPress. Their AI assistant only needs to suggest a change to one paragraph. ITC Abilities MCP lets you keep those permissions separate.
 
-ITC Abilities MCP connects compatible AI assistants to WordPress through the Model Context Protocol (MCP). Each person signs in with their own WordPress account. Administrators choose which actions to allow by role or by person. WordPress still checks that person's permissions on every request.
+**Review one change**
 
-**Try a draft-only workflow**
+1. In ITC MCP → Overview, choose the person and preview Suggest edits to selected pages. Check what the selection adds and removes before saving.
+2. Connect their assistant. In Requests, assign one post or page to that connection and set an expiry.
+3. Review the proposed wording and the original side by side. Reject it, or approve it to update the page immediately. On a published page, that makes the change live.
+4. Undo is available while the approved version is still current. A later human edit blocks the undo.
 
-1. Allow an Editor to create and edit draft posts. Leave editing published posts and publishing turned off.
-2. Connect an assistant and ask it to create a draft called “Our next workshop”.
-3. Open Posts → All Posts → Drafts in WordPress. Check the draft and decide what goes live.
+**Let the assistant request access**
 
-[Try the permission example and watch the Codex walkthrough](https://itouchcode.com/ai-assistants/).
+Administrators can optionally enable requests. An assistant can ask to read one known post or page, or ask to suggest an edit. You can decline, approve for 30 minutes or allow one suggestion. That last option closes content access after submission. Approving access never applies an edit.
 
-**Give an assistant one assignment**
+An assignment reserves one connection. When the assignment ends the connection stays restricted until reassigned. Direct actions require a new sign-in. Other connections and other servers have separate permissions.
 
-Choose a person and preview a preset under ITC MCP → Overview. After they connect, choose their session under Assignments. Select up to 20 posts or pages and a duration between five minutes and seven days. The assistant can search the selected items, check page structure and suggest text changes within its saved permissions.
+**Start with a draft instead**
 
-Review each suggestion in WordPress. Approval changes the page immediately, including a published page. Undo checks the saved version first. Expiry and revocation block this connection until reassignment. Other connections, clients and endpoints have their own permissions.
+Choose Create new drafts for a dedicated account. Connect the assistant and ask for a new post. Check the draft in Posts → All Posts. This selection gives the assistant no publication permission.
+
+[See the draft example and Codex walkthrough](https://itouchcode.com/ai-assistants/).
 
 **What you control**
 
+* Preview each person's permissions and check why actions are unavailable. Test AI access compares the next authenticated discovery response with the selected connection's expected tools.
+* Review additions, removals and changed ability declarations after updates. The comparison cannot see changes inside a plugin's callbacks.
 * Choose separate actions for posts and pages. Preview edits and publishing changes before applying them.
 * Review connections, revoke a session or block a person's access on one site.
 * Check the activity log to see which account used an action and whether it succeeded.
@@ -41,7 +46,7 @@ ITC OAuth connections start switched off. The connector limits these connections
 
 **Optional limits for the MCP Adapter default server**
 
-In ITC MCP → Overview, turn off a provider to block its default server tools for everyone. Turning it back on restores the previous restrictions. In Roles or Users → MCP access, uncheck individual tools and save. Checked tools still require the provider’s permission. A site or role block always wins. New tools follow Adapter rules unless their provider is off or strict limits apply. These controls never add tools to ITC sign-in.
+In ITC MCP → Settings, turn off a provider to block its default server tools for everyone. Turning it back on restores the previous restrictions. In Permissions or Users → MCP access, uncheck individual tools and save. Checked tools still require the provider’s permission. A site or role block always wins. New tools follow Adapter rules unless their provider is off or strict limits apply. These controls never add tools to ITC sign-in.
 
 For stricter control, use role limits. Choose from reviewed actions only. Save your selections for each role first, then apply limits to the site. Existing clients are affected immediately. Unreviewed tools stay blocked while limits are on, even for administrators. A person with multiple roles gets their combined selections. Under Users → MCP access, you can narrow that selection for one person.
 
@@ -51,9 +56,9 @@ Other servers, REST access, resources and prompts have separate permissions. Use
 
 == Installation ==
 
-1. Install and activate [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) from the supported 0.7 series (0.7.2 or later). Use HTTPS, enable pretty permalinks and allow WordPress Application Passwords.
+1. Install and activate [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) using a build listed under ITC MCP → Settings. Use HTTPS, enable pretty permalinks and allow WordPress Application Passwords.
 2. Activate ITC Abilities MCP. In ITC MCP → Overview, enable assistant connections.
-3. In ITC MCP → Roles, choose a role and select the individual actions to allow.
+3. Preview a task for one user in Overview, or set role defaults in Permissions.
 4. Copy the MCP URL from Overview into your assistant. Sign in through WordPress and check the requested access.
 5. Ask your assistant which site it is connected to and which actions it can use.
 
@@ -61,8 +66,10 @@ Other servers, REST access, resources and prompts have separate permissions. Use
 
 == Screenshots ==
 
-1. Give an Editor access to drafts while keeping changes to published posts and publication switched off.
-2. Enable connections, copy the site's MCP URL and choose setup instructions for your assistant.
+1. Choose what one person’s assistant can do. Example site with synthetic content.
+2. Review a request for one page. Decide between one suggestion, 30 minutes or declining.
+3. Compare the exact proposed text before approving a live edit.
+4. Undo an approved change while the version still matches.
 
 == Frequently Asked Questions ==
 
@@ -80,7 +87,11 @@ Yes. For example, with a compatible media plugin you can let an assistant find i
 
 = Will an update disconnect my assistant? =
 
-Compatible patch updates keep your settings and permissions. If a security issue or an unexpected change to permission checks blocks access, open ITC MCP → Overview for the next step.
+The connector checks each Adapter build against the reviewed versions and file fingerprints included with ITC. An unreviewed build or security hold pauses ITC access. Check ITC MCP → Settings for eligible builds. WordPress keeps your saved permissions.
+
+= What does Test AI access verify? =
+
+Start a check in Connections. Within ten minutes, ask that app to refresh its full ability list and reload Connections. The result covers the server’s discovery response only. The site holds a temporary fingerprint, count and result for up to ten minutes. When logging is enabled, Activity also records the check outcome. The check never creates a post or impersonates the connected person.
 
 = Do I need a model API key? =
 
@@ -91,6 +102,8 @@ The connector uses your MCP client's existing account or local model. Client sub
 When enabled, it records the account, client, action, time and outcome. Editorial saves may also record the post and revision IDs. The default retention is 90 days with a cap of 1,000 events per site. Administrators can adjust retention, disable logging or clear the log.
 
 = Where are assignments and changes stored? =
+
+Request reasons, the selected item ID and decisions stay in WordPress. Pending requests expire after a day. Housekeeping removes request records after 30 days or a later request can replace an older decision. Use short reasons without private information.
 
 Assignment details, the connected account and the reviewer stay on this site. The assistant receives the task and requested content through your chosen client. Use a brief without secrets. The review inbox keeps local copies of the original and suggested text separately from the activity log. They expire after 30 days and are removed by WordPress housekeeping when it runs. A closed assignment retains a local restriction so access cannot silently expand. Existing WordPress revisions and backups have separate retention.
 
@@ -104,7 +117,7 @@ Remove their membership or block their MCP access on that site. On a subdirector
 
 **Optional draft study (off by default)**
 
-Review the sample report before deciding. Sharing is optional and declining has no effect on access. On single-site installations an authorized administrator can join under ITC MCP → Product research. The study covers all accounts on that site. It uses no earlier activity. For the first seven days it measures successful connections, authenticated discovery errors, failed draft creations and the first successfully created post or page draft. It measures another draft between 24 and 168 hours after that first draft. The 15-minute flag is measured from opting in and does not establish unaided use.
+Review the sample report before deciding. Sharing is optional and declining has no effect on access. On single-site installations an authorized administrator can join under ITC MCP → Settings → Product research. The study covers all accounts on that site. It uses no earlier activity. For the first seven days it measures successful connections, authenticated discovery errors, failed draft creations and the first successfully created post or page draft. It measures another draft between 24 and 168 hours after that first draft. The 15-minute flag is measured from opting in and does not establish unaided use.
 
 For up to 15 days the site sends changed snapshots to https://itouchcode.com/wp-json/itc-observe/v1/draft over HTTPS. They contain a temporary random study code, UTC start and first-draft dates and yes/no indicators for connection, discovery and draft errors, first draft within 15 minutes, repeat and follow-up completion. No URL, post IDs, account details, prompts or draft contents are included. Network requests expose the sender IP to the server. The study retains a digest of the code with the flags for up to 35 days. Aggregate results help iTouchCode improve onboarding. Turn sharing off at any time on the same screen to stop further reporting and delete local study state. All plugin features work without joining.
 

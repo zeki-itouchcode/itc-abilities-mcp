@@ -13,6 +13,9 @@ use WP_User;
 
 /** Guide site administrators through one person's first connection. */
 final class GuidedSetup {
+	/** Keep the three common tasks visible, with more specific choices under Advanced. */
+	private const STARTERS = array( 'researcher', 'writer', 'draft' );
+
 	/** Custom choices are a closed list. New registrations never expand a preset. */
 	private const OPTIONS = array(
 		'itc-work/find',
@@ -49,13 +52,13 @@ final class GuidedSetup {
 		$analysis = array_merge( $research, array( 'itc-work/analyze' ) );
 		$proposal = array_merge( $analysis, array( 'itc-work/propose' ) );
 		return array(
-			'researcher'    => array( __( 'Read-only researcher', 'itc-abilities-mcp' ), __( 'Find and inspect assigned items.', 'itc-abilities-mcp' ), $research ),
-			'writer'        => array( __( 'Writer', 'itc-abilities-mcp' ), __( 'Find assigned items and suggest revisions for review.', 'itc-abilities-mcp' ), array_merge( $research, array( 'itc-work/propose' ) ) ),
+			'researcher'    => array( __( 'Read selected pages', 'itc-abilities-mcp' ), __( 'Find and read only the pages or posts you assign. No changes or suggestions.', 'itc-abilities-mcp' ), $research ),
+			'writer'        => array( __( 'Suggest edits to selected pages', 'itc-abilities-mcp' ), __( 'Read assigned pages or posts and suggest text changes. An administrator decides what to apply.', 'itc-abilities-mcp' ), array_merge( $research, array( 'itc-work/propose' ) ) ),
+			'draft'         => array( __( 'Create new drafts', 'itc-abilities-mcp' ), __( 'Save new draft posts directly, without an assignment. Existing pages and posts stay unchanged.', 'itc-abilities-mcp' ), array( 'itcabmc-content/create-draft-post' ) ),
 			'seo'           => array( __( 'SEO', 'itc-abilities-mcp' ), __( 'Find, inspect and analyze assigned content.', 'itc-abilities-mcp' ), $analysis ),
 			'accessibility' => array( __( 'Accessibility', 'itc-abilities-mcp' ), __( 'Inspect assigned items, analyze issues and suggest fixes.', 'itc-abilities-mcp' ), array( 'itc-work/inspect', 'itc-work/analyze', 'itc-work/propose' ) ),
 			'marketing'     => array( __( 'Marketing', 'itc-abilities-mcp' ), __( 'Find and analyze assigned content, then propose changes.', 'itc-abilities-mcp' ), $proposal ),
 			'agency'        => array( __( 'Agency', 'itc-abilities-mcp' ), __( 'Review assigned content, propose changes and check integrations.', 'itc-abilities-mcp' ), array_merge( $proposal, array( 'itc-work/integrations' ) ) ),
-			'draft'         => array( __( 'Draft-only writer', 'itc-abilities-mcp' ), __( 'Create new draft posts directly, without an assignment.', 'itc-abilities-mcp' ), array( 'itcabmc-content/create-draft-post' ) ),
 			'custom'        => array( __( 'Custom', 'itc-abilities-mcp' ), __( 'Choose individual assignment or draft creation tools.', 'itc-abilities-mcp' ), array() ),
 		);
 	}
@@ -213,14 +216,14 @@ final class GuidedSetup {
 		$policy      = $user ? AbilityAccess::user_policy( $user->ID ) : array();
 		$connections = $user ? Settings::connections( $user->ID ) : array();
 		$reviewing   = '' !== Request::query( 'itcabmc_preset' );
-		$simulating  = '' !== Request::query( 'itcabmc_session' ) || ( '1' === Request::query( 'saved' ) && '' !== Request::query( 'itcabmc_person' ) );
+		$simulating  = '' !== Request::query( 'itcabmc_session' ) || ( ! $reviewing && ( $connections || $policy ) );
 		?>
 		<section class="itcabmc-card itcabmc-setup" id="itcabmc-setup" aria-labelledby="itcabmc-setup-title">
 			<header class="itcabmc-card-header">
 				<h2 id="itcabmc-setup-title"><?php esc_html_e( 'Guided setup', 'itc-abilities-mcp' ); ?></h2>
 				<span class="itcabmc-route"><?php esc_html_e( 'ITC sign-in', 'itc-abilities-mcp' ); ?></span>
 			</header>
-			<p><?php esc_html_e( 'Check this site, choose access for one person and verify their connection.', 'itc-abilities-mcp' ); ?></p>
+			<p><?php esc_html_e( 'Choose a task for one WordPress account. Use a dedicated account with only the rights needed for that task.', 'itc-abilities-mcp' ); ?></p>
 			<details class="itcabmc-step" <?php echo $issues && ! $reviewing && ! $simulating ? 'open' : ''; ?>>
 				<summary>
 					<span class="itcabmc-step-number" aria-hidden="true">1</span>
@@ -255,24 +258,28 @@ final class GuidedSetup {
 				<p role="alert"><?php esc_html_e( 'No matching user on this site. Enter a username or a user ID beginning with #.', 'itc-abilities-mcp' ); ?></p>
 			<?php else : ?>
 				<div class="itcabmc-actions itcabmc-person">
-					<strong><?php echo esc_html( $user->display_name . ' · ' . $user->user_login . ' (#' . $user->ID . ')' ); ?></strong>
+					<?php $label = $user->display_name && $user->display_name !== $user->user_login ? $user->display_name . ' · ' : ''; ?>
+					<strong><?php echo esc_html( $label . $user->user_login . ' (#' . $user->ID . ')' ); ?></strong>
 					<a href="<?php echo esc_url( Settings::user_url( $user->ID ) ); ?>"><?php esc_html_e( 'Manage user access', 'itc-abilities-mcp' ); ?></a>
 				</div>
-				<details class="itcabmc-step" id="itcabmc-presets" <?php echo $reviewing || ( ! $issues && ! $connections && ! $policy && ! $simulating ) ? 'open' : ''; ?>>
+				<details class="itcabmc-step" id="itcabmc-presets" <?php echo $reviewing || ! $simulating ? 'open' : ''; ?>>
 					<summary>
 						<span class="itcabmc-step-number" aria-hidden="true">2</span>
-						<strong><?php esc_html_e( 'Choose a starting preset', 'itc-abilities-mcp' ); ?></strong>
+						<strong><?php esc_html_e( 'What should the assistant do?', 'itc-abilities-mcp' ); ?></strong>
 						<span class="itcabmc-state"><?php echo esc_html( Settings::ability_count( count( $policy ) ) ); ?></span>
 					</summary>
 					<div class="itcabmc-step-body">
+						<?php if ( $connections ) : ?>
+							<p class="itcabmc-setup-warning"><?php esc_html_e( 'Preview only. This person has connected apps. Use Manage user access to change their permissions.', 'itc-abilities-mcp' ); ?></p>
+						<?php endif; ?>
 						<?php self::choices( $user, $policy, $tools ); ?>
 					</div>
 				</details>
 				<details class="itcabmc-step" id="itcabmc-simulator" <?php echo $simulating ? 'open' : ''; ?>>
 					<summary>
 						<span class="itcabmc-step-number" aria-hidden="true">3</span>
-						<strong><?php esc_html_e( 'Permission simulator', 'itc-abilities-mcp' ); ?></strong>
-						<span class="itcabmc-state"><?php echo $connections ? esc_html__( 'Check connection', 'itc-abilities-mcp' ) : esc_html__( 'No connected apps', 'itc-abilities-mcp' ); ?></span>
+						<strong><?php esc_html_e( 'Connect and check permissions', 'itc-abilities-mcp' ); ?></strong>
+						<span class="itcabmc-state"><?php echo $connections ? esc_html__( 'Permission simulator', 'itc-abilities-mcp' ) : esc_html__( 'No connected apps', 'itc-abilities-mcp' ); ?></span>
 					</summary>
 					<div class="itcabmc-step-body">
 						<?php self::simulate( $user, $policy, $tools, $connections, ! empty( $issues ) ); ?>
@@ -296,6 +303,25 @@ final class GuidedSetup {
 	}
 
 	/**
+	 * Render one group of mutually exclusive actions.
+	 *
+	 * @param array  $presets Action labels, explanations and tool names.
+	 * @param string $choice  Action being reviewed.
+	 */
+	private static function actions( array $presets, string $choice ): void {
+		?>
+		<div class="itcabmc-presets">
+			<?php foreach ( $presets as $key => $preset ) : ?>
+				<label class="itcabmc-preset">
+					<input type="radio" name="itcabmc_preset" value="<?php echo esc_attr( $key ); ?>" <?php checked( $choice, $key ); ?> <?php echo 'researcher' === $key ? 'required' : ''; ?>>
+					<span><strong><?php echo esc_html( $preset[0] ); ?></strong><span class="description"><?php echo esc_html( $preset[1] ); ?></span></span>
+				</label>
+			<?php endforeach; ?>
+		</div>
+		<?php
+	}
+
+	/**
 	 * Collect only the exact, visible choices and offer a separate confirmation.
 	 *
 	 * @param WP_User $user Selected person.
@@ -304,38 +330,43 @@ final class GuidedSetup {
 	 */
 	private static function choices( WP_User $user, array $policy, array $tools ): void {
 		$presets = self::presets();
+		$first   = array_intersect_key( $presets, array_flip( self::STARTERS ) );
+		$other   = array_diff_key( $presets, $first );
 		$choice  = Request::query( 'itcabmc_preset' );
 		$names   = $presets[ $choice ][2] ?? array();
 		?>
-		<p><?php esc_html_e( 'Assignment tools work only on items you assign after sign-in. Direct draft tools create unpublished content immediately. No preset grants publishing or live edits.', 'itc-abilities-mcp' ); ?></p>
 		<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) . '#itcabmc-review' ); ?>" data-setup-choices>
 			<?php self::subject_fields( $user ); ?>
-			<fieldset class="itcabmc-presets">
-				<legend class="screen-reader-text"><?php esc_html_e( 'Choose a preset to review', 'itc-abilities-mcp' ); ?></legend>
-				<?php foreach ( $presets as $key => $preset ) : ?>
-					<label class="itcabmc-preset">
-						<input type="radio" name="itcabmc_preset" value="<?php echo esc_attr( $key ); ?>" <?php checked( $choice, $key ); ?> required>
-						<span><strong><?php echo esc_html( $preset[0] ); ?></strong><span class="description"><?php echo esc_html( $preset[1] ); ?></span></span>
-					</label>
-				<?php endforeach; ?>
+			<fieldset>
+				<legend class="screen-reader-text"><?php esc_html_e( 'Choose one action to review', 'itc-abilities-mcp' ); ?></legend>
+				<?php self::actions( $first, $choice ); ?>
+				<details class="itcabmc-advanced" <?php echo isset( $other[ $choice ] ) ? 'open' : ''; ?>>
+					<summary><?php esc_html_e( 'Advanced options', 'itc-abilities-mcp' ); ?><span data-setup-choice></span></summary>
+					<?php self::actions( $other, $choice ); ?>
+					<fieldset class="itcabmc-custom" data-setup-custom>
+						<legend><?php esc_html_e( 'Individual tools apply only to Custom', 'itc-abilities-mcp' ); ?></legend>
+						<?php foreach ( self::OPTIONS as $index => $name ) : ?>
+							<?php
+							if ( ! isset( $tools[ $name ] ) ) {
+								continue;
+							}
+							$field = 'itcabmc_pick_' . $index;
+							$pick  = 'custom' === $choice && Request::query( $field ) === $name;
+							if ( $pick ) {
+								$names[] = $name;
+							}
+							?>
+							<label><input type="checkbox" name="<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $name ); ?>" <?php checked( $pick ); ?>> <?php echo esc_html( $tools[ $name ]->get_label() ); ?></label>
+						<?php endforeach; ?>
+					</fieldset>
+					<p class="description">
+						<?php esc_html_e( 'Optional access requests need both request tools, Find and Inspect. For suggestions, also select the proposal tool. An administrator must approve access to one page or post for 30 minutes.', 'itc-abilities-mcp' ); ?>
+						<a href="<?php echo esc_url( Settings::user_url( $user->ID ) ); ?>"><?php esc_html_e( 'Manage user access', 'itc-abilities-mcp' ); ?></a>
+					</p>
+				</details>
 			</fieldset>
-			<fieldset class="itcabmc-custom" data-setup-custom>
-				<legend><?php esc_html_e( 'Custom tools', 'itc-abilities-mcp' ); ?></legend>
-				<?php foreach ( self::OPTIONS as $index => $name ) : ?>
-					<?php
-					if ( ! isset( $tools[ $name ] ) ) {
-						continue;
-					}
-					$field = 'itcabmc_pick_' . $index;
-					$pick  = 'custom' === $choice && Request::query( $field ) === $name;
-					if ( $pick ) {
-						$names[] = $name;
-					}
-					?>
-					<label><input type="checkbox" name="<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $name ); ?>" <?php checked( $pick ); ?>> <?php echo esc_html( $tools[ $name ]->get_label() ); ?></label>
-				<?php endforeach; ?>
-			</fieldset>
-			<button class="button" type="submit"><?php esc_html_e( 'Review selection', 'itc-abilities-mcp' ); ?></button>
+			<p class="description"><?php esc_html_e( 'For reading or suggestions, select pages and set an expiry after sign-in. None of these choices lets the assistant publish or edit live content directly.', 'itc-abilities-mcp' ); ?></p>
+			<button class="button button-primary" type="submit"><?php esc_html_e( 'Review selection', 'itc-abilities-mcp' ); ?></button>
 		</form>
 		<?php
 		if ( ! isset( $presets[ $choice ] ) ) {
@@ -345,6 +376,18 @@ final class GuidedSetup {
 		?>
 		<div class="itcabmc-review" id="itcabmc-review" tabindex="-1" data-setup-review>
 			<h3><?php echo esc_html( $presets[ $choice ][0] . ' · ' . $user->user_login ); ?></h3>
+			<?php if ( ! $reason && array_intersect( $names, WorkTools::names() ) ) : ?>
+				<p><?php esc_html_e( 'No content is selected yet. After sign-in, open Requests and assign up to 20 posts or pages for 5 minutes to 7 days. At expiry this connection stays closed until reassigned.', 'itc-abilities-mcp' ); ?></p>
+			<?php endif; ?>
+			<?php if ( ! $reason && in_array( 'itc-work/propose', $names, true ) ) : ?>
+				<p><?php esc_html_e( 'Approving a suggestion on a published page changes the live text immediately.', 'itc-abilities-mcp' ); ?></p>
+			<?php endif; ?>
+			<?php if ( ! $reason && array_diff( $names, WorkTools::names() ) ) : ?>
+				<p><?php esc_html_e( 'An unassigned app can save new drafts as soon as it connects. Draft creation has no assignment expiry.', 'itc-abilities-mcp' ); ?></p>
+			<?php endif; ?>
+			<?php if ( ! $reason ) : ?>
+				<?php self::recommend( $names, $tools ); ?>
+			<?php endif; ?>
 			<ul class="itcabmc-compare">
 				<?php foreach ( array_unique( array_merge( $names, $policy ) ) as $name ) : ?>
 					<?php
@@ -390,6 +433,69 @@ final class GuidedSetup {
 	}
 
 	/**
+	 * Suggest a reduction only when the reviewed selection includes the wider option.
+	 *
+	 * @param array $names Proposed or effective tools.
+	 * @param array $tools Reviewed catalog.
+	 */
+	private static function recommend( array $names, array $tools ): void {
+		$selection = array_intersect_key( $tools, array_flip( $names ) );
+		$levels    = array_map( array( Levels::class, 'of' ), $selection );
+		$drafts    = array_intersect( $names, array( 'itcabmc-content/create-draft-post', 'itcabmc-content/create-draft-page' ) );
+		$advice    = match ( true ) {
+			in_array( Levels::ADMIN, $levels, true ) => __( 'For draft or review work, remove tools marked “Publish or change live content”.', 'itc-abilities-mcp' ),
+			$drafts && array_intersect( $names, WorkTools::names() ) => __( 'For review work, remove draft creation. An app without an assignment could otherwise save drafts directly.', 'itc-abilities-mcp' ),
+			count( $drafts ) > 1 => __( 'Keep draft creation only for the content type you need.', 'itc-abilities-mcp' ),
+			isset( $selection['itc-work/integrations'] ) => __( 'Leave integration checks off unless the task needs information from other plugins.', 'itc-abilities-mcp' ),
+			isset( $selection['itc-work/propose'] ) => __( 'If the task only needs reading, leave out the proposal tool.', 'itc-abilities-mcp' ),
+			default => '',
+		};
+		if ( $advice ) {
+			?>
+			<p class="itcabmc-advice"><strong><?php esc_html_e( 'Narrower access', 'itc-abilities-mcp' ); ?></strong> <?php echo esc_html( $advice ); ?></p>
+			<?php
+		}
+	}
+
+	/**
+	 * Only display scope details for the exact connection on this site.
+	 * The dispatcher remains responsible for authorization.
+	 *
+	 * @param ?array $scope Stored assignment, including closed assignments.
+	 * @param int    $user  Selected person.
+	 * @param string $uuid Validated connection.
+	 */
+	private static function scope_issue( ?array $scope, int $user, string $uuid ): string {
+		if ( null === $scope ) {
+			return '';
+		}
+		$unavailable = __( 'The assignment cannot be verified. Review this connection under Requests.', 'itc-abilities-mcp' );
+		if ( ( $scope['site'] ?? '' ) !== home_url() || ( $scope['user'] ?? 0 ) !== $user || ( $scope['uuid'] ?? '' ) !== $uuid ||
+			! is_bool( $scope['revoked'] ?? null ) || ! is_int( $scope['expires'] ?? null ) ) {
+			return $unavailable;
+		}
+		if ( $scope['revoked'] ) {
+			return __( 'The assignment was revoked. Access stays blocked until reassigned.', 'itc-abilities-mcp' );
+		}
+		if ( time() >= $scope['expires'] ) {
+			/* translators: %s: assignment expiry in the site timezone. */
+			return sprintf( __( 'The assignment expired on %s. Access stays blocked until reassigned.', 'itc-abilities-mcp' ), wp_date( 'Y-m-d H:i T', $scope['expires'] ) );
+		}
+		$ids = $scope['ids'] ?? null;
+		if ( ! is_array( $ids ) || ! $ids || ! array_is_list( $ids ) || count( $ids ) > 20 || ! is_array( $scope['names'] ?? null ) ||
+			( ! empty( $scope['once'] ) && ( ! is_string( $scope['id'] ?? null ) || 1 !== count( $ids ) ) ) ||
+			! in_array( $scope['mode'] ?? null, array( 'inspect', 'propose' ), true ) ) {
+			return $unavailable;
+		}
+		foreach ( $ids as $id ) {
+			if ( ! is_int( $id ) || $id < 1 ) {
+				return $unavailable;
+			}
+		}
+		return '';
+	}
+
+	/**
 	 * Explain the intersection without running callbacks or switching the current user.
 	 *
 	 * @param WP_User $user Selected person.
@@ -402,35 +508,81 @@ final class GuidedSetup {
 		$override = null !== AbilityAccess::user_override( $user->ID );
 		$blocked  = AccountAccess::is_blocked( $user->ID );
 		$granted  = $uuid ? AbilityAccess::unscoped_abilities( $user->ID, $uuid ) : $policy;
-		$allowed  = $uuid ? AbilityAccess::connection_abilities( $user->ID, $uuid ) : $policy;
 		$scope    = $uuid ? WorkQueue::scope( $user->ID, $uuid ) : null;
+		$issue    = self::scope_issue( $scope, $user->ID, $uuid );
+		$allowed  = $issue ? array() : ( $uuid ? AbilityAccess::connection_abilities( $user->ID, $uuid ) : $policy );
+		$spent    = ! $issue && ! empty( $scope['once'] ) && WorkQueue::spent( $scope );
+		$missing  = array_diff( array_merge( WorkTools::requests(), array( 'itc-work/find', 'itc-work/inspect' ) ), $granted );
 		$rows     = array();
 		foreach ( $tools as $name => $tool ) {
 			$hint = PermissionHint::describe( $tool, $user );
 			$work = in_array( $name, WorkTools::names(), true );
 			$why  = match ( true ) {
 				$blocked => __( 'MCP access is blocked for this user.', 'itc-abilities-mcp' ),
+				$paused => __( 'ITC sign-in is unavailable. Check the site in step 1.', 'itc-abilities-mcp' ),
 				! in_array( $name, $policy, true ) => $override
 					? __( 'Excluded by the individual selection, which replaces role defaults.', 'itc-abilities-mcp' )
 					: __( 'None of this person’s roles grant this tool.', 'itc-abilities-mcp' ),
 				! in_array( $name, $granted, true ) => __( 'Excluded by this app’s connection restriction.', 'itc-abilities-mcp' ),
-				$hint['missing'] => $hint['message'],
+				'' !== $issue => $issue,
+				$work && $spent => __( 'The single proposal was used. Content access has ended.', 'itc-abilities-mcp' ),
 				$work && null === $scope => __( 'Requires an assignment on a connected app.', 'itc-abilities-mcp' ),
-				! empty( $scope['revoked'] ) => __( 'The assignment was revoked.', 'itc-abilities-mcp' ),
-				isset( $scope['expires'] ) && time() >= $scope['expires'] => __( 'The assignment expired.', 'itc-abilities-mcp' ),
-				$work && ! $scope => __( 'The assignment is unavailable. Review this connection under Assignments.', 'itc-abilities-mcp' ),
-				! in_array( $name, $allowed, true ) => $work
+				'itc-work/request-access' === $name && $scope => __( 'This connection already has an assignment.', 'itc-abilities-mcp' ),
+				! $scope && $missing && in_array( $name, WorkTools::requests(), true ) => __( 'Requests need both request tools, Find and Inspect on this connection.', 'itc-abilities-mcp' ),
+				! in_array( $name, $allowed, true ) => $scope
 					? __( 'Outside the tools allowed by this assignment.', 'itc-abilities-mcp' )
-					: __( 'An assigned app can only use assignment tools.', 'itc-abilities-mcp' ),
-				$paused => __( 'ITC sign-in is unavailable. Check the site in step 1.', 'itc-abilities-mcp' ),
+					: __( 'Unavailable under the current connection limits.', 'itc-abilities-mcp' ),
+				$hint['missing'] => $hint['message'],
 				default => '',
 			};
+			// A grant alone never proves that an item or a provider will accept the request.
+			$status = match ( true ) {
+				'' !== $why => __( 'Blocked', 'itc-abilities-mcp' ),
+				! $uuid => __( 'In user policy', 'itc-abilities-mcp' ),
+				'' === $hint['message'] => __( 'Granted · outcome unknown', 'itc-abilities-mcp' ),
+				default => __( 'Meets declared minimum', 'itc-abilities-mcp' ),
+			};
 			$rows[ $name ] = array(
-				'withheld' => '' !== $why,
-				'reason'   => $why ? $why : ( $hint['message'] ? $hint['message'] : __( 'WordPress checks access when the tool runs.', 'itc-abilities-mcp' ) ),
+				'status'  => $status,
+				'blocked' => '' !== $why,
+				'reason'  => $why ? $why : ( $hint['message'] ? $hint['message'] : __( 'The provider checks the request when the tool runs.', 'itc-abilities-mcp' ) ),
 			);
 		}
-		return $rows;
+		return array(
+			'rows'    => $rows,
+			'granted' => $granted,
+			'scope'   => $scope,
+			'issue'   => $issue,
+			'spent'   => $spent,
+		);
+	}
+
+	/**
+	 * Show the decision for each tool with its exact name for comparison with discovery.
+	 *
+	 * @param array $rows  Decisions for this group.
+	 * @param array $tools Reviewed catalog.
+	 */
+	private static function tool_list( array $rows, array $tools ): void {
+		if ( ! $rows ) {
+			return;
+		}
+		?>
+		<ul class="itcabmc-results">
+			<?php foreach ( $rows as $name => $row ) : ?>
+				<li>
+					<span>
+						<strong><?php echo esc_html( $tools[ $name ]->get_label() ); ?></strong>
+						<code dir="ltr"><?php echo esc_html( $name ); ?></code>
+					</span>
+					<span>
+						<strong class="itcabmc-state <?php echo $row['blocked'] ? '' : 'in-policy'; ?>"><?php echo esc_html( $row['status'] ); ?></strong>
+						<span class="description"><?php echo esc_html( $row['reason'] ); ?></span>
+					</span>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<?php
 	}
 
 	/**
@@ -447,28 +599,37 @@ final class GuidedSetup {
 		foreach ( $connections as $connection ) {
 			$sessions[ wp_hash( $connection['uuid'] ) ] = $connection;
 		}
-		$key  = Request::query( 'itcabmc_session', (string) array_key_first( $sessions ) );
+		$key  = Request::query( 'itcabmc_session', 1 === count( $sessions ) ? (string) array_key_first( $sessions ) : '' );
 		$uuid = $sessions[ $key ]['uuid'] ?? '';
 		?>
 		<?php if ( $sessions ) : ?>
 			<form class="itcabmc-actions" method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) . '#itcabmc-simulator' ); ?>" data-setup-session>
 				<?php self::subject_fields( $user ); ?>
 				<label for="itcabmc-session"><?php esc_html_e( 'Connection', 'itc-abilities-mcp' ); ?></label>
-				<select id="itcabmc-session" name="itcabmc_session">
+				<select id="itcabmc-session" name="itcabmc_session" required>
+					<option value=""><?php esc_html_e( 'Choose a connection', 'itc-abilities-mcp' ); ?></option>
 					<?php foreach ( $sessions as $value => $item ) : ?>
-						<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $value, $key ); ?>><?php echo esc_html( $item['name'] . ' · ' . substr( $item['uuid'], 0, 8 ) ); ?></option>
+						<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $value, $key ); ?>><?php echo esc_html( $item['name'] . ' · ' . substr( $item['uuid'], -6 ) ); ?></option>
 					<?php endforeach; ?>
 				</select>
 				<button class="button" type="submit"><?php esc_html_e( 'Check access', 'itc-abilities-mcp' ); ?></button>
 			</form>
 		<?php endif; ?>
 		<?php
-		if ( ( '' !== $key || $sessions ) && ( ! $uuid || ! ConnectionPolicy::connection( $user->ID, $uuid ) ) ) {
+		if ( $sessions && '' === $key ) {
+			echo '<p>' . esc_html__( 'Choose the exact app and connection to check its restrictions and assignment.', 'itc-abilities-mcp' ) . '</p>';
+			return;
+		}
+		if ( '' !== $key && ( ! $uuid || ! ConnectionPolicy::connection( $user->ID, $uuid ) ) ) {
 			echo '<p class="itcabmc-setup-warning">' . esc_html__( 'This connection is unavailable for this person. Load the user again to see current apps.', 'itc-abilities-mcp' ) . '</p>';
 			return;
 		}
-		$rows  = self::results( $user, $policy, $tools, $uuid, $paused );
-		$roles = array_intersect_key( wp_roles()->get_names(), array_flip( $user->roles ) );
+		$check     = self::results( $user, $policy, $tools, $uuid, $paused );
+		$scope     = $check['scope'];
+		$work      = array_intersect( $check['granted'], WorkTools::names() );
+		$roles     = array_intersect_key( wp_roles()->get_names(), array_flip( $user->roles ) );
+		$blocked   = AccountAccess::is_blocked( $user->ID );
+		$available = array_keys( array_filter( $check['rows'], static fn( $row ) => ! $row['blocked'] ) );
 		?>
 		<div data-setup-results>
 			<p>
@@ -479,43 +640,78 @@ final class GuidedSetup {
 			</p>
 			<?php if ( $uuid ) : ?>
 				<p>
-					<strong><?php echo esc_html( $sessions[ $key ]['name'] ); ?></strong> ·
+					<strong><?php echo esc_html( $sessions[ $key ]['name'] . ' · ' . substr( $uuid, -6 ) ); ?></strong> ·
 					<?php echo 'custom' === AbilityAccess::connection_mode( $user->ID, $uuid ) ? esc_html__( 'Restricted connection', 'itc-abilities-mcp' ) : esc_html__( 'Follows user access', 'itc-abilities-mcp' ); ?>
 					· <?php echo esc_html( ConnectionPolicy::discovery_status( $user->ID, $uuid ) ); ?>
 				</p>
-			<?php elseif ( AccountAccess::is_blocked( $user->ID ) ) : ?>
+			<?php elseif ( $blocked ) : ?>
 				<p class="itcabmc-setup-warning"><?php esc_html_e( 'This account is blocked. Review the block under Manage user access.', 'itc-abilities-mcp' ); ?></p>
 			<?php else : ?>
-				<p><?php esc_html_e( 'User policy preview only. Connect an app to check its individual restrictions.', 'itc-abilities-mcp' ); ?></p>
+				<p><?php esc_html_e( 'User policy preview only. Sign in from the intended app with this person’s account. Reload this user to check the connection.', 'itc-abilities-mcp' ); ?></p>
 			<?php endif; ?>
-			<?php if ( array_intersect( $policy, WorkTools::names() ) ) : ?>
-				<p><?php esc_html_e( 'For assignment tools, open Assignments after sign-in. Choose this connection, the items to review and an expiry time. Assigned connections cannot create drafts directly.', 'itc-abilities-mcp' ); ?></p>
+			<?php if ( $check['issue'] ) : ?>
+				<p class="itcabmc-setup-warning"><?php echo esc_html( $check['issue'] ); ?></p>
+			<?php elseif ( $scope ) : ?>
+				<div class="itcabmc-scope">
+					<strong><?php echo 'propose' === $scope['mode'] ? esc_html__( 'Assigned for suggestions', 'itc-abilities-mcp' ) : esc_html__( 'Assigned for reading', 'itc-abilities-mcp' ); ?></strong>
+					<span><?php echo esc_html( '#' . implode( ', #', $scope['ids'] ) ); ?></span>
+					<?php if ( ! empty( $scope['once'] ) ) : ?>
+						<strong><?php echo $check['spent'] ? esc_html__( 'Single proposal used · content access ended', 'itc-abilities-mcp' ) : esc_html__( 'Content access ends after one proposal or at expiry', 'itc-abilities-mcp' ); ?></strong>
+					<?php endif; ?>
+					<span>
+						<?php
+						/* translators: %s: assignment expiry in the site timezone. */
+						printf( esc_html__( 'Expires %s', 'itc-abilities-mcp' ), esc_html( wp_date( 'Y-m-d H:i T', $scope['expires'] ) ) );
+						?>
+					</span>
+					<span class="description"><?php esc_html_e( 'Direct writes are blocked. At expiry all tools on this connection stay blocked until reassigned. Other connections are separate.', 'itc-abilities-mcp' ); ?></span>
+				</div>
+			<?php elseif ( $work ) : ?>
+				<p class="itcabmc-scope"><?php esc_html_e( 'No content assigned. After sign-in, open Requests and choose the connection, pages and duration. An assignment blocks direct writes on that connection.', 'itc-abilities-mcp' ); ?></p>
+			<?php endif; ?>
+			<?php if ( ! $blocked && ! $paused && ! $check['issue'] ) : ?>
+				<?php self::recommend( $scope ? $available : $check['granted'], $tools ); ?>
 			<?php endif; ?>
 			<p class="itcabmc-actions">
-				<a href="#itcabmc-connection-setup"><?php esc_html_e( 'Connect an app', 'itc-abilities-mcp' ); ?></a>
-				<a href="<?php echo esc_url( Admin::url( WorkAdmin::PAGE ) ); ?>"><?php esc_html_e( 'Manage assignments', 'itc-abilities-mcp' ); ?></a>
+				<?php if ( ! $uuid && ! $blocked ) : ?>
+					<a class="button button-primary" href="#itcabmc-connection-setup"><?php esc_html_e( 'Connect an app', 'itc-abilities-mcp' ); ?></a>
+				<?php endif; ?>
+				<?php if ( $uuid && ( $work || $scope ) ) : ?>
+					<a class="button" href="<?php echo esc_url( Admin::url( WorkAdmin::PAGE ) . '#itc-assign' ); ?>"><?php echo $scope ? esc_html__( 'Review assignment', 'itc-abilities-mcp' ) : esc_html__( 'Assign content', 'itc-abilities-mcp' ); ?></a>
+				<?php endif; ?>
+				<?php if ( $uuid ) : ?>
+					<a href="<?php echo esc_url( Admin::url( Admin::CONNECTIONS ) . '#itcabmc-check-' . $uuid ); ?>"><?php esc_html_e( 'Verify discovery in Connections', 'itc-abilities-mcp' ); ?></a>
+				<?php endif; ?>
+				<a href="<?php echo esc_url( Settings::user_url( $user->ID ) ); ?>"><?php esc_html_e( 'Review user and app access', 'itc-abilities-mcp' ); ?></a>
 				<a href="<?php echo esc_url( Admin::url( Admin::ROLES ) ); ?>"><?php esc_html_e( 'Review role permissions', 'itc-abilities-mcp' ); ?></a>
 			</p>
-			<?php if ( ! $rows ) : ?>
+			<?php if ( ! $check['rows'] ) : ?>
 				<p><?php esc_html_e( 'No reviewed tools are registered. Check the installed plugins and their MCP settings.', 'itc-abilities-mcp' ); ?></p>
 			<?php else : ?>
-				<p class="description"><?php esc_html_e( 'This checks saved access and declared WordPress capabilities. Each provider can still refuse a request for a specific item. No tool runs during this check.', 'itc-abilities-mcp' ); ?></p>
-				<ul class="itcabmc-results">
-					<?php foreach ( $rows as $name => $row ) : ?>
-						<li>
-							<span>
-								<strong><?php echo esc_html( $tools[ $name ]->get_label() ); ?></strong>
-								<code dir="ltr"><?php echo esc_html( $name ); ?></code>
-							</span>
-							<span>
-								<strong class="itcabmc-state <?php echo $row['withheld'] ? '' : 'is-ready'; ?>">
-									<?php echo $row['withheld'] ? esc_html__( 'Withheld', 'itc-abilities-mcp' ) : ( $uuid ? esc_html__( 'Passes access checks', 'itc-abilities-mcp' ) : esc_html__( 'In user policy', 'itc-abilities-mcp' ) ); ?>
-								</strong>
-								<span class="description"><?php echo esc_html( $row['reason'] ); ?></span>
-							</span>
-						</li>
-					<?php endforeach; ?>
-				</ul>
+				<h3><?php esc_html_e( 'Permission simulator', 'itc-abilities-mcp' ); ?></h3>
+				<p class="description"><?php esc_html_e( 'This preview covers reviewed tools on this site’s ITC sign-in only. It checks saved limits and declared WordPress capabilities. Item access and provider decisions remain unknown until use. No tool runs during this check.', 'itc-abilities-mcp' ); ?></p>
+				<?php
+				$selected = array_intersect_key( $check['rows'], array_flip( $policy ) );
+				$others   = array_diff_key( $check['rows'], $selected );
+				$requests = array_intersect_key( $selected, array_flip( WorkTools::requests() ) );
+				self::tool_list( array_diff_key( $selected, $requests ), $tools );
+				?>
+				<?php if ( $requests ) : ?>
+					<h4><?php esc_html_e( 'Temporary access requests', 'itc-abilities-mcp' ); ?></h4>
+					<p class="description"><?php esc_html_e( 'Approval covers one post or page for 30 minutes within existing user and app permissions. A request alone gives no access.', 'itc-abilities-mcp' ); ?></p>
+					<?php self::tool_list( $requests, $tools ); ?>
+				<?php endif; ?>
+				<?php if ( $others ) : ?>
+					<details class="itcabmc-advanced">
+						<summary>
+							<?php
+							/* translators: %s: number of tools outside the user's policy. */
+							printf( esc_html__( 'Outside user policy (%s)', 'itc-abilities-mcp' ), esc_html( number_format_i18n( count( $others ) ) ) );
+							?>
+						</summary>
+						<?php self::tool_list( $others, $tools ); ?>
+					</details>
+				<?php endif; ?>
 			<?php endif; ?>
 		</div>
 		<?php

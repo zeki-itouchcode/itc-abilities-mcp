@@ -656,9 +656,11 @@ final class Settings {
 
 		$policy = AbilityAccess::user_policy( $user_id );
 		foreach ( $connections as $item ) {
-			$uuid    = $item['uuid'];
-			$allowed = AbilityAccess::unscoped_abilities( $user_id, $uuid );
-			$mode    = AbilityAccess::connection_mode( $user_id, $uuid );
+			$uuid     = $item['uuid'];
+			$allowed  = AbilityAccess::unscoped_abilities( $user_id, $uuid );
+			$assigned = null !== WorkQueue::scope( $user_id, $uuid );
+			$choices  = $assigned ? array_intersect( $policy, array_merge( WorkTools::names(), WorkTools::requests() ) ) : $policy;
+			$mode     = AbilityAccess::connection_mode( $user_id, $uuid );
 			?>
 			<details class="itcabmc-connection" id="<?php echo esc_attr( 'itcabmc-session-' . $uuid ); ?>">
 			<summary id="<?php echo esc_attr( 'itcabmc-connection-' . $uuid ); ?>">
@@ -675,16 +677,21 @@ final class Settings {
 				<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user_id ); ?>">
 				<input type="hidden" name="connection" value="<?php echo esc_attr( $uuid ); ?>">
 				<input type="hidden" name="baseline" value="<?php echo esc_attr( self::access_baseline( $user_id, $policy, $mode, $allowed ) ); ?>">
+				<input type="hidden" name="scope_revision" value="<?php echo esc_attr( WorkQueue::revision( $user_id, $uuid ) ); ?>">
 				<?php self::user_form_nonce( 'itcabmc_' . $uuid ); ?>
 				<fieldset class="itcabmc-choices">
 					<legend><?php esc_html_e( 'What can this connection use?', 'itc-abilities-mcp' ); ?></legend>
+					<?php if ( $assigned ) : ?>
+						<p><?php esc_html_e( 'This connection is reserved for assignments. Direct actions require a new sign-in.', 'itc-abilities-mcp' ); ?></p>
+					<?php else : ?>
 					<label><input type="radio" name="connection_policy" value="user-policy" <?php checked( 'custom' !== $mode ); ?>> <?php esc_html_e( 'Follow user access', 'itc-abilities-mcp' ); ?></label>
+					<?php endif; ?>
 					<label><input type="radio" name="connection_policy" value="custom" <?php checked( 'custom' === $mode ); ?>> <?php esc_html_e( 'Restrict this connection', 'itc-abilities-mcp' ); ?></label>
 				</fieldset>
 				<div class="itcabmc-custom-picks">
 					<?php if ( $policy ) : ?>
 						<p class="description"><?php esc_html_e( 'Choose from the abilities saved for this user. Leaving all unchecked gives this connection no abilities.', 'itc-abilities-mcp' ); ?></p>
-						<?php AbilityPicker::render( 'grant-' . $uuid, $allowed, $policy ); ?>
+						<?php AbilityPicker::render( 'grant-' . $uuid, $allowed, $choices ); ?>
 					<?php else : ?>
 						<p class="description"><?php esc_html_e( 'This user has no abilities to assign to this connection.', 'itc-abilities-mcp' ); ?> <a href="#itcabmc-user-abilities"><?php esc_html_e( 'Review user abilities', 'itc-abilities-mcp' ); ?></a></p>
 					<?php endif; ?>
@@ -764,10 +771,17 @@ final class Settings {
 				if ( ! in_array( $policy, array( 'custom', AbilityAccess::FOLLOW_POLICY ), true ) ) {
 					wp_die( esc_html__( 'Choose a valid permission source.', 'itc-abilities-mcp' ), '', array( 'response' => 400 ) );
 				}
-				$grant = AbilityAccess::FOLLOW_POLICY === $policy
+				$grant    = AbilityAccess::FOLLOW_POLICY === $policy
 					? AbilityAccess::FOLLOW_POLICY
 					: array_values( array_intersect( self::submitted_abilities(), $user_policy ) );
-				update_user_meta( $user_id, ConnectionPolicy::grant_key( $uuid ), is_array( $grant ) ? AbilityAccess::selection( $grant ) : $grant );
+				$expected = Request::field( 'scope_revision' );
+				if ( '' === $expected ) {
+					wp_die( esc_html__( 'Reload and review the current scope.', 'itc-abilities-mcp' ), '', array( 'response' => 409 ) );
+				}
+				$saved = WorkQueue::save_grant( $user_id, $uuid, is_array( $grant ) ? AbilityAccess::selection( $grant ) : $grant, $expected );
+				if ( is_wp_error( $saved ) ) {
+					wp_die( esc_html( $saved->get_error_message() ), '', array( 'response' => 409 ) );
+				}
 			}
 		}
 		self::redirect_to_account( $user_id, isset( $_POST['revoke'] ) ? 'itcabmc-connections' : 'itcabmc-connection-' . $uuid );

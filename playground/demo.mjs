@@ -46,7 +46,24 @@ async function discover(expected){
   assert.deepEqual(result.abilities.map(item=>item.name).sort(),expected.sort());
   console.log('Verified discovery',expected.length);
 }
+// Observe a real MCP discovery response under a separate administrator check.
+const adminContext=String.raw`
+  wp_set_current_user(1);
+  $u=${facts.user};
+  $uuid=WP_Application_Passwords::get_user_application_passwords($u)[0]['uuid'];
+`;
+assert.ok(await run(adminContext+String.raw`
+  echo json_encode(I\AccessCheck::begin($u,$uuid));
+`));
+const evidence=()=>run(adminContext+String.raw`
+  $_GET['check']='itcabmc_check_'.hash('sha256',get_current_blog_id().':'.$u.':'.$uuid);
+  ob_start();
+  I\AccessCheck::report(I\Admin::all_connections());
+  echo json_encode(strip_tags(ob_get_clean()));
+`);
+assert.match(await evidence(),/Waiting for discovery/);
 await discover(['itcabmc-content/create-draft-post']);
+assert.match(await evidence(),/Verified discovery of 1 permitted/);
 const posts=[];
 async function demonstrate(){
   const title='Saturday pottery workshop · '+(posts.length+1);
@@ -83,12 +100,62 @@ await demonstrate();
 const {id,content}=posts[0];
 const read=()=>run(`echo json_encode(get_post(${id})->post_content);`);
 let key,state;
+async function requestTest(){
+  const permissions=String.raw`
+    $allowed=[...I\WorkTools::names(),...I\WorkTools::requests()];
+    I\AbilityAccess::save_user_override($u,$allowed);
+    echo json_encode(true===I\WorkQueue::save_grant($u,$uuid,I\AbilityAccess::selection($allowed)));
+  `;
+  assert.ok(await run(adminContext+permissions));
+  assert.match(await evidence(),/Start a fresh check/);
+  const requestOnly=['itc-work/request-access','itc-work/request-status'];
+  await discover(requestOnly);
+  const ask={id,mode:'propose',reason:'Suggest a clearer phrase for the workshop'};
+  const pending=await work('request-access',ask);
+  assert.match(pending.request,/^[a-f0-9-]{36}$/);
+  assert.equal(pending.state,'pending');
+  assert.deepEqual(await work('request-access',ask),pending);
+  const receipt={request:pending.request};
+  assert.deepEqual(await work('request-status',receipt),pending);
+  const decision=async action=>{
+    assert.ok(['once','decline'].includes(action));
+    return run(adminContext+String.raw`
+      echo json_encode(!is_wp_error(I\AccessRequests::decide('${receipt.request}','${action}')));
+    `);
+  };
+  assert.ok(await decision('decline'));
+  assert.equal((await work('request-status',receipt)).state,'declined');
+  assert.equal(await decision('once'),false);
+  // Only the disposable lab advances the clock between independent test cases.
+  assert.ok(await run(adminContext+String.raw`
+    $k=I\WorkQueue::REQUEST.hash('sha256',get_current_blog_id().':'.$u.':'.$uuid);
+    $prior=get_option($k);
+    $prior['at']=$prior['decided']=time()-DAY_IN_SECONDS-1;
+    echo json_encode(update_option($k,$prior,false));
+  `));
+  const next=await work('request-access',ask);
+  assert.notEqual(next.request,pending.request);
+  assert.match(next.request,/^[a-f0-9-]{36}$/);
+  receipt.request=next.request;
+  assert.ok(await decision('once'));
+  assert.equal((await work('request-status',receipt)).consumed,false);
+  await discover(['itc-work/request-status','itc-work/find','itc-work/inspect','itc-work/propose']);
+  const {version}=await work('inspect',{id});
+  const proposal=await work('propose',{id,version,path:'0',find:'wheel throwing',replacement:'pottery'});
+  key=proposal.proposal;
+  assert.equal(await read(),content);
+  await discover(['itc-work/request-status']);
+  assert.equal((await work('request-status',receipt)).consumed,true);
+  await decide('approve');
+  await decide('undo');
+}
+if(process.argv.includes('--test')) await requestTest();
 async function propose(){
   assert.ok(await run(String.raw`
     wp_set_current_user(1);
     $u=${facts.user};
     $uuid=WP_Application_Passwords::get_user_application_passwords($u)[0]['uuid'];
-    $job=I\WorkQueue::assign($u,$uuid,[${id}],'propose',60,'materials','Clarify workshop');
+    $job=I\WorkQueue::assign($u,$uuid,[${id}],'propose',60,'materials','Clarify workshop',false,I\WorkQueue::revision($u,$uuid));
     echo json_encode(!is_wp_error($job));
   `));
   await discover(['itc-work/find','itc-work/inspect','itc-work/analyze','itc-work/propose']);

@@ -10,7 +10,7 @@ Sharing starts off. Choosing to participate on one site applies only to the name
 
 We want to learn where sites have difficulty connecting an assistant and creating a second draft. We plan to use combined results to guide improvements to setup.
 
-An authorized administrator can join on a single-site WordPress installation under **ITC MCP → Product research**. The invitation appears once in **Overview** when connections are enabled. WordPress keeps one local flag so the invitation stays dismissed. The flag contains no identifier and never goes to iTouchCode. Reviewing the sample report creates no study code and sends nothing.
+An authorized administrator can join on a single-site WordPress installation under **ITC MCP → Settings → Product research**. The invitation appears once in **Overview** when connections are enabled. WordPress keeps one local flag so the invitation stays dismissed. The flag contains no identifier and never goes to iTouchCode. Reviewing the sample report creates no study code and sends nothing.
 
 After you join, the plugin observes new activity across all accounts using this connector on the site. It does not read earlier activity from the log. During the first seven days it checks whether the site connected, encountered an authenticated discovery error or failed to create a draft, and created a first post or page draft. It checks whether another draft follows between 24 hours and seven days after the first. Different people can create the two drafts.
 
@@ -34,7 +34,7 @@ The report excludes the site URL, account details, client details, post IDs, pro
 
 ### Stopping participation
 
-Select **Stop sharing** in **ITC MCP → Product research** at any time. This cancels future reports and deletes the local study code and observations. It leaves the invitation dismissed. Reports already received remain subject to the 35-day retention limit.
+Select **Stop sharing** in **ITC MCP → Settings → Product research** at any time. This cancels future reports and deletes the local study code and observations. It leaves the invitation dismissed. Reports already received remain subject to the 35-day retention limit.
 
 Reporting ends when the final report is acknowledged or the 15-day limit passes. A delayed WordPress scheduled task may clear local records later, but it cannot send after the limit. Deactivating the plugin also stops reporting. Uninstalling removes the local invitation preference.
 

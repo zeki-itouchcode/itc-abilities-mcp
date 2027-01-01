@@ -32,7 +32,7 @@ final class RepeatStudy {
 
 	/** Add the optional study below the plugin overview. */
 	public static function menu(): void {
-		add_submenu_page( Admin::OVERVIEW, __( 'Product research', 'itc-abilities-mcp' ), __( 'Product research', 'itc-abilities-mcp' ), 'manage_options', self::PAGE, array( self::class, 'page' ) );
+		add_submenu_page( '', __( 'Product research', 'itc-abilities-mcp' ), __( 'Product research', 'itc-abilities-mcp' ), 'manage_options', self::PAGE, array( self::class, 'page' ) );
 	}
 
 	/** Suggest text for the site's privacy guide. WordPress leaves publication to its administrator. */
@@ -40,7 +40,7 @@ final class RepeatStudy {
 		if ( ! function_exists( 'wp_add_privacy_policy_content' ) ) {
 			return;
 		}
-		$content  = '<p class="privacy-policy-tutorial">' . esc_html__( 'Include this text only if your site joins the optional draft study. Review the setting under ITC MCP → Product research.', 'itc-abilities-mcp' ) . '</p>';
+		$content  = '<p class="privacy-policy-tutorial">' . esc_html__( 'Include this text only if your site joins the optional draft study. Review the setting under ITC MCP → Settings → Product research.', 'itc-abilities-mcp' ) . '</p>';
 		$content .= '<p>' . esc_html__( 'If our site joins the optional ITC Abilities MCP draft study, we send iTouchCode milestones across all accounts using this connector for up to 15 days to help improve assistant setup. Reports contain a random study code, UTC dates for joining and the first draft, and yes or no answers about connecting, discovery and draft errors, a first draft within 15 minutes, a repeat draft and follow-up completion.', 'itc-abilities-mcp' ) . '</p>';
 		$content .= '<p>' . esc_html__( 'Reports exclude site URLs, account and client details, post IDs, prompts and content. The receiving server sees our server’s IP address. iTouchCode keeps a digest of the code with the study results for up to 35 days. A site administrator can stop future reports and clear local study data at any time.', 'itc-abilities-mcp' ) . ' <a href="https://itouchcode.com/privacy/">' . esc_html__( 'iTouchCode privacy policy', 'itc-abilities-mcp' ) . '</a></p>';
 		wp_add_privacy_policy_content( 'ITC Abilities MCP', $content );

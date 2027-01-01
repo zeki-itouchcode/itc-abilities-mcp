@@ -1,16 +1,18 @@
-# ITC Abilities MCP
+# ITC Abilities MCP – AI Permissions & Access Control
 
-Give an MCP client access to selected WordPress abilities through one URL. Use your existing AI subscription or a local model. Sign in to WordPress when the client asks to connect.
+Keep your WordPress Editor’s normal publishing rights while giving an assistant one page to read or one change to propose. A person reviews the wording in WordPress before it changes the page.
 
 ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) for MCP and [WP Media MCP OAuth](https://github.com/wp-media/mcp-oauth) for browser authorization. It exposes reviewed editorial operations from supported implementations.
 
 ## Unreleased work on this branch
 
-[Try the private Playground and review workflow](docs/assignment-review.md). The assignment tools, guided setup, agency snapshots and reporting controls on this branch are under development. The public 1.4.0 package does not include them. See the [local test evidence](docs/field-review.md) and [draft privacy wording](docs/study-privacy.md).
+[Try the private Playground and review workflow](docs/assignment-review.md). The assignment tools, guided setup, access requests, discovery checks, ability monitoring and agency snapshots are in development. The public 1.4.0 package does not include them. See the [local test evidence](docs/field-review.md) and [draft privacy wording](docs/study-privacy.md).
+
+[Watch the one-minute walkthrough](docs/walkthrough.html) locally · [Compare tested providers](docs/compatibility.md) · [Run the agency comparison](docs/agency-study.md) · [Review the Adapter watch](docs/adapter-policy.md)
 
 ## Install the plugin
 
-Install **a compatible MCP Adapter 0.7 patch (0.7.2 or later)**, then upload the installable plugin ZIP under **Plugins → Add Plugin → Upload Plugin**. GitHub's automatic source archive requires a Composer build. Enable connections in **ITC MCP → Overview**, choose individual abilities under **Roles**, then add the site's URL in your assistant.
+Install **a reviewed MCP Adapter build** listed in [the compatibility directory](docs/compatibility.md), then upload the installable plugin ZIP under **Plugins → Add Plugin → Upload Plugin**. GitHub's automatic source archive requires a Composer build. Enable connections in **ITC MCP → Overview**, choose individual abilities under **Permissions**, then add the site's URL in your assistant.
 
 - [Client setup](#connect) and [Multisite configuration](#agencies-and-wordpress-multisite)
 - [Directory listing and external services](readme.txt)
@@ -19,14 +21,16 @@ Install **a compatible MCP Adapter 0.7 patch (0.7.2 or later)**, then upload the
 
 ## The ITC MCP menu
 
-- **Overview:** turn connections on or off, copy the MCP URL, and see the abilities each plugin offers. Abilities are grouped by plugin and sorted into Read, Edit, and Publish or change live content using their standard `readonly` and `destructive` annotations.
+- **Overview:** choose a task, inspect permissions and changes since review, turn connections on or off, and copy the MCP URL. Abilities are grouped by plugin and sorted into Read, Edit, and Publish or change live content using their standard `readonly` and `destructive` annotations.
 - **Connections:** every connected app, who connected it, and when it was last used. End all connections at once.
-- **Roles:** choose a WordPress role, expand a plugin and select individual abilities. New grants for a role with more than 50 people require confirmation. Under **Reuse a role policy** you can preview the differences before copying a setup from another site.
+- **Permissions:** choose a WordPress role, expand a plugin and select individual abilities. New grants for a role with more than 50 people require confirmation. Under **Reuse a role policy** you can preview the differences before copying a setup from another site.
 - **My assistant access:** Open your WordPress profile to find the connection instructions for this site, your assigned abilities, your connected apps and their first confirmed ability check. You can disconnect your own app here.
+- **Requests** holds access decisions, assignments, proposals and rollback. Granting access and approving a specific change are separate decisions.
+- **Settings** lists reviewed Adapter versions, provider controls, strict limits and optional product research on single sites.
 - **Activity:** who used which ability, when, and the result. Blocking, unblocking, ending connections and removing a Multisite membership also record who acted and whose access changed when logging is enabled. Successful built-in editorial saves can store the post and revision IDs. Open the item or view that specific change from Activity when your current WordPress permissions allow it. Prompts, content and full tool responses are never stored in the log. The log keeps up to 1,000 events for 90 days by default; choose 1 to 3650 days. A notice in wp-admin and an email after each change can be switched on or off.
 
 ### For plugin developers
-The [integration guide](docs/extend.md) explains how providers can propose an editorial operation.
+The [integration guide](docs/extend.md) includes the read-only PHP SDK, a sample provider and a conformance check. Two [practical articles](docs/permissions-in-practice.md) explain the draft boundary and one-use suggestions.
 
 **Supported through the connector:** create drafts, edit drafts, edit live content, and publish posts or pages. Each action can be granted separately. ITC Forms 0.16.x uses its own MCP endpoint. Its local abilities stay private. Reviewed Media Workspace builds through 0.3.46 support finding missing image alt text, updating one image’s alt text, and reading existing duplicate results. Reading duplicate results requires the WordPress manage_options capability. An updated provider build must match a reviewed registration before its tools become available.
 
@@ -37,7 +41,7 @@ The OAuth endpoint excludes arbitrary PHP callbacks, unreviewed custom post type
 ## Requirements
 
 - WordPress 6.9 or later and PHP 8.2 or later.
-- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. Stable 0.7 patches from 0.7.2 are eligible when the local permission and execution checks match. See [adapter maintenance](docs/adapter-policy.md) for security holds, monitoring and recovery.
+- HTTPS, pretty permalinks, and an active WordPress MCP Adapter. Only exact reviewed versions with matching files are eligible. See [adapter maintenance](docs/adapter-policy.md) for security holds, monitoring and recovery.
 - WordPress Application Passwords must be available. The connector also stays off when both `WP_DEBUG` and `WP_DEBUG_LOG` are enabled, because the OAuth dependency can write request data to the debug log.
 - A host that passes Authorization headers to WordPress and sends the OAuth discovery URLs under `/.well-known/` to WordPress. Keep your host's ACME challenge handling intact.
 
@@ -46,8 +50,12 @@ The OAuth endpoint excludes arbitrary PHP callbacks, unreviewed custom post type
 1. Install the plugin ZIP and the WordPress MCP Adapter. For a source checkout, first run `composer install --no-dev --no-plugins`.
 2. Open **ITC MCP → Overview**, check **Allow assistants to connect on this site**, and copy the MCP URL. It normally ends in `/wp-json/mcp/mcp-oauth-server`.
 3. Configure your client with the URL. Sign in to your AI client using its normal subscription login.
-4. In WordPress, an administrator turns on abilities per plugin on **ITC MCP → Overview** or per role on **ITC MCP → Roles**, or for one person on their **MCP access** page under Users. New supported abilities stay off until someone turns them on. Use the minimum WordPress capabilities needed.
+4. In WordPress, an administrator turns on abilities per plugin on **ITC MCP → Settings** or per role on **ITC MCP → Permissions**, or for one person on their **MCP access** page under Users. New supported abilities stay off until someone turns them on. Use the minimum WordPress capabilities needed.
 5. Sign in to WordPress from the client and confirm the connection. Ask the assistant “Which site am I connected to, and which abilities are assigned to this connection?” WordPress checks your permission when you use each ability. The client decides how to present discovery results.
+
+### Claude app
+
+Copy the ITC sign-in URL into a custom connector and complete WordPress authorization with the intended user. The [client setup and verification directory](docs/compatibility.md#client-setup-and-proof) lists each client path and its evidence limits.
 
 ### Codex CLI
 
@@ -134,7 +142,7 @@ Direct support for **Open WebUI with Ollama**, **Microsoft Copilot Studio**, and
 
 ## Role defaults and user overrides
 
-In **ITC MCP → Roles**, choose a role and select its abilities by plugin. A person with several roles inherits their combined abilities. Under **Users → MCP access**, **User abilities** shows what that person inherits. To set individual access, select **Choose abilities for this user**, pick abilities by plugin, then select **Save user access**. Leaving every ability unchecked gives the person an empty override.
+In **ITC MCP → Permissions**, choose a role and select its abilities by plugin. A person with several roles inherits their combined abilities. Under **Users → MCP access**, **User abilities** shows what that person inherits. To set individual access, select **Choose abilities for this user**, pick abilities by plugin, then select **Save user access**. Leaving every ability unchecked gives the person an empty override.
 
 Connections follow the current user policy automatically. Changes apply on the next request, including requests from existing connections. Use **Restrict this connection** to allow only a subset for a particular connection. Site administrators manage access, including for their own accounts. Connections have no abilities until a role or user policy assigns them.
 
@@ -142,7 +150,7 @@ Connections follow the current user policy automatically. Changes apply on the n
 
 **Separate client installations.** Connect each client site using its own MCP URL. Overview shows the site name, domain and path and provides a site-specific Codex command. Use distinct connector names in your assistant so staff can tell a staging site from a live one. Discovery identifies the site before listing its abilities.
 
-To reuse an Editor setup, open **ITC MCP → Roles → Editor → Reuse a role policy** and select **Copy saved policy**. On the destination, choose Editor, paste the policy and preview it. Review which abilities Editor would gain or lose and which are unavailable, select **Use these selections**, then **Save Editor access**. A policy contains the role key, format version and ability IDs. People, credentials, site URLs, activity and individual overrides stay on their original site.
+To reuse an Editor setup, open **ITC MCP → Permissions → Editor → Reuse a role policy** and select **Copy saved policy**. On the destination, choose Editor, paste the policy and preview it. Review which abilities Editor would gain or lose and which are unavailable, select **Use these selections**, then **Save Editor access**. A policy contains the role key, format version and ability IDs. People, credentials, site URLs, activity and individual overrides stay on their original site.
 
 **One WordPress network.** Network-activate the connector and its supported adapter for network-wide management. Site administrators still turn MCP on and set grants separately for each site. A network administrator can:
 
@@ -184,9 +192,9 @@ See the [publishing and recovery guide](docs/wordpress-org.md) for the automated
 
 ### Default server limits
 
-The MCP Adapter already exposes its own default server at `/wp-json/mcp/mcp-adapter-default-server`. ITC MCP → Overview → Advanced lets administrators narrow its tool calls. This feature never creates a connection or grants extra WordPress permissions. The reviewed ITC OAuth endpoint has its own policy.
+The MCP Adapter already exposes its own default server at `/wp-json/mcp/mcp-adapter-default-server`. Open ITC MCP → Settings → Advanced → Review strict default server limits to restrict its tools. This feature never creates a connection or grants extra WordPress permissions. The reviewed ITC OAuth endpoint has its own policy.
 
-In ITC MCP → Overview, turn off a provider to block its default server tools for everyone. Turning it back on restores the previous restrictions. In Roles or Users → MCP access, uncheck individual tools and save. Checked tools still require the provider’s permission. A site or role block always wins. New tools follow Adapter rules unless their provider is off or strict limits apply. These controls never add tools to ITC sign-in.
+In ITC MCP → Settings, turn off a provider to block its default server tools for everyone. Turning it back on restores the previous restrictions. In Permissions or Users → MCP access, uncheck individual tools and save. Checked tools still require the provider’s permission. A site or role block always wins. New tools follow Adapter rules unless their provider is off or strict limits apply. These controls never add tools to ITC sign-in.
 
 1. With limits off, save the desired selection for each role first. Only reviewed actions with verified implementations and explicit MCP public access can be selected.
 2. Select **Apply limits to all roles on this site** and save. This affects existing clients too. Unselected tools and new names start blocked, including for administrators. Users with several roles get their combined selections.

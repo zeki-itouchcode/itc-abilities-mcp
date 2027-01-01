@@ -89,6 +89,28 @@
 	background: #e1f4e9;
 }
 
+.itcabmc-setup .itcabmc-state.in-policy {
+	color: var(--itcabmc-accent);
+	background: var(--itcabmc-soft);
+}
+
+.itcabmc-setup .itcabmc-scope,
+.itcabmc-setup .itcabmc-advice {
+	padding: 10px 12px;
+	border-inline-start: 3px solid var(--itcabmc-accent);
+	background: #f0f6fc;
+	line-height: 1.5;
+}
+
+.itcabmc-setup .itcabmc-scope {
+	display: grid;
+	gap: 4px;
+}
+
+.itcabmc-setup .itcabmc-advice strong {
+	display: block;
+}
+
 .itcabmc-setup .needs-review,
 .itcabmc-setup .itcabmc-setup-warning {
 	color: #5c4200;
@@ -132,6 +154,23 @@
 	max-inline-size: 100%;
 }
 
+.itcabmc-setup fieldset {
+	min-inline-size: 0;
+}
+
+.itcabmc-setup .itcabmc-advanced > summary {
+	width: fit-content;
+	padding-block: 8px;
+	color: var(--itcabmc-accent);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.itcabmc-setup .itcabmc-advanced > summary:focus-visible {
+	outline: 2px solid var(--wp-admin-theme-color, #2271b1);
+	outline-offset: 2px;
+}
+
 .itcabmc-setup .itcabmc-presets,
 .itcabmc-setup .itcabmc-custom {
 	display: grid;
@@ -139,6 +178,16 @@
 	gap: 8px;
 	min-inline-size: 0;
 	margin-block: 14px;
+}
+
+.itcabmc-setup fieldset > .itcabmc-presets {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	margin-block: 0 6px;
+}
+
+.itcabmc-setup .itcabmc-advanced[open] {
+	margin-block-end: 14px;
+	border-block-end: 1px solid var(--itcabmc-border);
 }
 
 .itcabmc-setup .itcabmc-preset,
@@ -155,6 +204,10 @@
 	padding: 12px;
 	border: 1px solid var(--itcabmc-border);
 	border-radius: 4px;
+}
+
+.itcabmc-setup .itcabmc-preset strong {
+	font-size: 14px;
 }
 
 .itcabmc-setup .itcabmc-preset:hover {
@@ -216,6 +269,14 @@
 	.itcabmc-step-body {
 		padding-inline-start: 0;
 	}
+
+	.itcabmc-setup fieldset > .itcabmc-presets {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.itcabmc-setup .itcabmc-advanced > summary {
+		padding-block: 14px;
+	}
 }
 
 @media (max-width: 600px) {
@@ -239,7 +300,11 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 
+	.itcabmc-setup .itcabmc-lookup label {
+		flex-basis: 100%;
+	}
+
 	.itcabmc-setup .itcabmc-lookup input {
-		inline-size: 100%;
+		flex: 1 1 90px;
 	}
 }

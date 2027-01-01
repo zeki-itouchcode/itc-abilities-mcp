@@ -86,6 +86,8 @@ final class Activity {
 	public static function record( int $user_id, string $app, string $ability, string $outcome ): void {
 		if ( 'itc-work/propose' === $ability && 'done' === $outcome ) {
 			$outcome = 'proposed';
+		} elseif ( 'itc-work/request-access' === $ability && 'done' === $outcome ) {
+			$outcome = 'requested';
 		}
 		$settings  = self::settings();
 		$reference = EditorialActivity::finish( $ability, $outcome );
@@ -151,6 +153,16 @@ final class Activity {
 	 */
 	public static function access_label( string $event ): string {
 		return match ( $event ) {
+			'work_assign' => __( 'Assignment saved', 'itc-abilities-mcp' ),
+			'work_revoke' => __( 'Assignment ended', 'itc-abilities-mcp' ),
+			'work_allow' => __( 'Access approved for 30 minutes', 'itc-abilities-mcp' ),
+			'work_once' => __( 'One suggestion approved for review', 'itc-abilities-mcp' ),
+			'work_decline' => __( 'Access request declined', 'itc-abilities-mcp' ),
+			'work_reject' => __( 'Proposal rejected', 'itc-abilities-mcp' ),
+			'work_approve' => __( 'Reviewed edit applied', 'itc-abilities-mcp' ),
+			'work_undo' => __( 'Reviewed edit restored', 'itc-abilities-mcp' ),
+			'discovery_verified' => __( 'Discovery matched the connection policy', 'itc-abilities-mcp' ),
+			'discovery_difference' => __( 'Discovery differed from the connection policy', 'itc-abilities-mcp' ),
 			'blocked'          => __( 'MCP access blocked', 'itc-abilities-mcp' ),
 			'unblocked'        => __( 'MCP access unblocked', 'itc-abilities-mcp' ),
 			'account_deleted'  => __( 'MCP access ended on account deletion', 'itc-abilities-mcp' ),

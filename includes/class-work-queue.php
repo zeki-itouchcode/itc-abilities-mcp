@@ -15,6 +15,7 @@ use WP_Post;
 /** The assignment is a ceiling on one ITC OAuth session, never an access grant. */
 final class WorkQueue {
 	private const PREFIX   = 'itcabmc_work_';
+	public const REQUEST   = 'itcabmc_request_';
 	private const CHANGE   = 'itcabmc_change_';
 	public const MAX_BYTES = 262144;
 
@@ -71,14 +72,144 @@ final class WorkQueue {
 	public static function restrict( int $user, string $uuid, array $names ): array {
 		$scope = self::scope( $user, $uuid );
 		if ( null === $scope ) {
-			return array_values( array_diff( $names, WorkTools::names() ) );
+			return array_values( array_diff( $names, WorkTools::names(), array_diff( WorkTools::requests(), self::request_tools( $names ) ) ) );
 		}
 		if ( ( $scope['revoked'] ?? true ) || ( $scope['expires'] ?? 0 ) <= time() ||
 			( $scope['site'] ?? '' ) !== home_url() || ( $scope['user'] ?? 0 ) !== $user ||
 			( $scope['uuid'] ?? '' ) !== $uuid || ! is_array( $scope['names'] ?? null ) ) {
 			return array();
 		}
-		return array_values( array_intersect( $names, WorkTools::names(), $scope['names'] ) );
+		$allowed = array_values( array_intersect( $names, WorkTools::names(), $scope['names'] ) );
+		if ( ! empty( $scope['once'] ) && self::spent( $scope ) ) {
+			$allowed = array();
+		}
+		if ( in_array( 'itc-work/request-status', $names, true ) && ! empty( $scope['request'] ) ) {
+			$allowed[] = 'itc-work/request-status';
+		}
+		return $allowed;
+	}
+
+	/**
+	 * Requests are opt-in. Assignment-only grants never imply a request grant.
+	 *
+	 * @param array $names Explicit permissions.
+	 */
+	private static function request_tools( array $names ): array {
+		$required = array_merge( WorkTools::requests(), array( 'itc-work/find', 'itc-work/inspect' ) );
+		return array_diff( $required, $names ) ? array() : WorkTools::requests();
+	}
+
+	/**
+	 * Check the single immutable proposal slot, even after rejection or undo.
+	 *
+	 * @param array $scope One-use job.
+	 */
+	public static function spent( array $scope ): bool {
+		return null !== self::read( self::CHANGE . hash( 'sha256', $scope['id'] . ':' . $scope['ids'][0] ) );
+	}
+
+	/**
+	 * Bind the admin form to the actual scope and ceiling it displayed, including absence.
+	 *
+	 * @param int    $user User ID.
+	 * @param string $uuid Connection ID.
+	 */
+	public static function revision( int $user, string $uuid ): string {
+		return wp_hash( wp_json_encode( array( self::key( $user, $uuid ), self::scope( $user, $uuid ), AbilityAccess::connection_mode( $user, $uuid ), AbilityAccess::unscoped_abilities( $user, $uuid ) ) ) );
+	}
+
+	/**
+	 * Serialize session writes, including the first assignment which has no option row to lock.
+	 *
+	 * @param int      $user User ID.
+	 * @param string   $uuid Connection ID.
+	 * @param callable $operation Must return a result or WP_Error and never redirect.
+	 */
+	public static function locked( int $user, string $uuid, callable $operation ): mixed {
+		global $wpdb;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Lock an existing identity and its assignment in a consistent order.
+		if ( ! wp_is_uuid( $uuid ) || false === $wpdb->query( 'START TRANSACTION' ) ) {
+			return self::denied();
+		}
+		$committed = false;
+		try {
+			if ( $user < 1 || $user !== (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->users} WHERE ID = %d FOR UPDATE", $user ) ) ) {
+				return self::denied();
+			}
+			wp_cache_delete( $user, 'user_meta' );
+			$prior = self::read( self::key( $user, $uuid ), true );
+			if ( array() === $prior || ! ConnectionPolicy::connection( $user, $uuid ) ) {
+				return self::denied();
+			}
+			$result = $operation( $prior );
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
+			$committed = false !== $wpdb->query( 'COMMIT' );
+			return $committed ? $result : new WP_Error( 'unconfirmed', __( 'Reload to verify this connection before trying again.', 'itc-abilities-mcp' ) );
+		} finally {
+			if ( ! $committed ) {
+				$wpdb->query( 'ROLLBACK' );
+			}
+			wp_cache_delete( $user, 'user_meta' );
+			wp_cache_delete( self::key( $user, $uuid ), 'options' );
+			wp_cache_delete( 'notoptions', 'options' );
+		}
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery
+	}
+
+	/**
+	 * Give old connector versions an explicit, empty editorial grant. The assignment
+	 * ceiling lives in the same record, readable only by assignment-aware versions.
+	 *
+	 * @param int          $user User ID.
+	 * @param string       $uuid Connection ID.
+	 * @param array|string $grant Saved selection or inheritance.
+	 * @param string       $expected Confirmed scope revision, when submitted from the settings screen.
+	 */
+	public static function save_grant( int $user, string $uuid, array|string $grant, string $expected = '' ): true|WP_Error {
+		return self::locked(
+			$user,
+			$uuid,
+			static function ( $prior ) use ( $user, $uuid, $grant, $expected ) {
+				if ( '' !== $expected && ! hash_equals( self::revision( $user, $uuid ), $expected ) ) {
+					return new WP_Error( 'stale_assignment', __( 'The assignment or its permissions changed. Reload and review the current scope.', 'itc-abilities-mcp' ) );
+				}
+				if ( null !== $prior ) {
+					if ( ! is_array( $grant ) || array_diff( $grant['editorial_v1'], WorkTools::names(), WorkTools::requests() ) ) {
+						return new WP_Error( 'assignment_only', __( 'This connection only accepts assignment tools. Use a new sign-in for direct actions.', 'itc-abilities-mcp' ) );
+					}
+					$grant = self::pin( $grant['editorial_v1'] );
+				}
+				return self::write_grant( $user, $uuid, $grant );
+			}
+		);
+	}
+
+	/**
+	 * Keep direct grants empty when older connectors read this record.
+	 *
+	 * @param array $names Allowed tools at the time of the assignment.
+	 */
+	private static function pin( array $names ): array {
+		return array(
+			'editorial_v1'  => array(),
+			'assignment_v1' => array_values( array_intersect( $names, array_merge( WorkTools::names(), WorkTools::requests() ) ) ),
+		);
+	}
+
+	/**
+	 * Confirm the exact connection ceiling after saving.
+	 *
+	 * @param int          $user User ID.
+	 * @param string       $uuid Connection.
+	 * @param array|string $grant Exact value.
+	 */
+	private static function write_grant( int $user, string $uuid, array|string $grant ): true|WP_Error {
+		$key = ConnectionPolicy::grant_key( $uuid );
+		update_user_meta( $user, $key, $grant );
+		wp_cache_delete( $user, 'user_meta' );
+		return get_user_meta( $user, $key, true ) === $grant ? true : self::denied();
 	}
 
 	/**
@@ -92,49 +223,94 @@ final class WorkQueue {
 	 * @param string $terms Protected text, one phrase per line.
 	 * @param string $brief Description for the assistant.
 	 * @param bool   $integrations Include reviewed provider checks.
+	 * @param string $expected Form revision. Omitting it only allows the first assignment.
+	 * @param string $request Approved request identifier, if any.
+	 * @param bool   $once Stop content access after one proposal.
 	 */
-	public static function assign( int $user, string $uuid, array $ids, string $mode, int $minutes, string $terms, string $brief, bool $integrations = false ): array|WP_Error {
-		$denied = new WP_Error( 'invalid_job', __( 'Select an active connection with assignment tools, eligible content and a duration between 5 minutes and 7 days.', 'itc-abilities-mcp' ) );
-		if ( ! current_user_can( 'manage_options' ) || ! ConnectionPolicy::connection( $user, $uuid ) ||
-			! in_array( $mode, array( 'inspect', 'propose' ), true ) || ! $ids || count( $ids ) > 20 ||
-			$minutes < 5 || $minutes > 10080 || strlen( $terms ) > 1024 || strlen( $brief ) > 500 || ! trim( $brief ) ) {
-			return $denied;
+	public static function assign( int $user, string $uuid, array $ids, string $mode, int $minutes, string $terms, string $brief, bool $integrations = false, string $expected = '', string $request = '', bool $once = false ): array|WP_Error {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return self::denied();
 		}
-		$names = array_values( array_intersect( AbilityAccess::unscoped_abilities( $user, $uuid ), WorkTools::names() ) );
-		if ( ! $integrations ) {
-			$names = array_values( array_diff( $names, array( 'itc-work/integrations' ) ) );
-		}
-		if ( 'inspect' === $mode ) {
-			$names = array_values( array_diff( $names, array( 'itc-work/propose' ) ) );
-		} elseif ( ! in_array( 'itc-work/propose', $names, true ) ) {
-			return $denied;
-		}
-		if ( ! $names ) {
-			return $denied;
-		}
-		foreach ( $ids as $id ) {
-			if ( ! is_int( $id ) || $id < 1 || ! current_user_can( 'edit_post', $id ) || ! self::item( $user, $id ) ) {
-				return $denied;
+		return self::locked(
+			$user,
+			$uuid,
+			static function ( $previous ) use ( $user, $uuid, $ids, $mode, $minutes, $terms, $brief, $integrations, $expected, $request, $once ) {
+				if ( '' === $expected ? null !== $previous : ! hash_equals( self::revision( $user, $uuid ), $expected ) ) {
+					return new WP_Error( 'stale_assignment', __( 'The assignment or its permissions changed. Reload and review the current scope.', 'itc-abilities-mcp' ) );
+				}
+				$denied = new WP_Error( 'invalid_job', __( 'Select an active connection with assignment tools, eligible content and a duration between 5 minutes and 7 days.', 'itc-abilities-mcp' ) );
+				if ( ! current_user_can( 'manage_options' ) || ! ConnectionPolicy::connection( $user, $uuid ) ||
+				! in_array( $mode, array( 'inspect', 'propose' ), true ) || ! $ids || count( $ids ) > 20 ||
+				$minutes < 5 || $minutes > 10080 || strlen( $terms ) > 1024 || strlen( $brief ) > 500 || ! trim( $brief ) ) {
+					return $denied;
+				}
+				$names = array_values( array_intersect( AbilityAccess::unscoped_abilities( $user, $uuid ), WorkTools::names() ) );
+				if ( ! $integrations ) {
+					$names = array_values( array_diff( $names, array( 'itc-work/integrations' ) ) );
+				}
+				if ( 'inspect' === $mode ) {
+					$names = array_values( array_diff( $names, array( 'itc-work/propose' ) ) );
+				} elseif ( ! in_array( 'itc-work/propose', $names, true ) ) {
+					return $denied;
+				}
+				if ( $request ) {
+					$names = array_values( array_intersect( $names, array( 'itc-work/find', 'itc-work/inspect', 'itc-work/propose' ) ) );
+				}
+				if ( ! $names || ( $once && ( 1 !== count( $ids ) || 'propose' !== $mode ) ) ) {
+					return $denied;
+				}
+				foreach ( $ids as $id ) {
+					if ( ! is_int( $id ) || $id < 1 || ! current_user_can( 'edit_post', $id ) || ! self::item( $user, $id ) ) {
+						return $denied;
+					}
+				}
+				$scope = array(
+					'id'      => wp_generate_uuid4(),
+					'site'    => home_url(),
+					'request' => $request,
+					'once'    => $once,
+					'owner'   => get_current_user_id(),
+					'user'    => $user,
+					'uuid'    => $uuid,
+					'mode'    => $mode,
+					'names'   => $names,
+					'brief'   => sanitize_text_field( $brief ),
+					'ids'     => array_values( array_unique( $ids ) ),
+					'terms'   => array_values( array_filter( array_map( 'trim', explode( "\n", $terms ) ), 'strlen' ) ),
+					'revoked' => false,
+					'expires' => time() + $minutes * MINUTE_IN_SECONDS,
+				);
+				if ( $request && ! AccessRequests::consume( $scope, $expected, $minutes ) ) {
+					return $denied;
+				}
+				$pin = self::pin( AbilityAccess::unscoped_abilities( $user, $uuid ) );
+				if ( true !== self::write_grant( $user, $uuid, $pin ) ) {
+					return $denied;
+				}
+				$key = self::key( $user, $uuid );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Serialized above. Avoid add_option upsert or stale object caches.
+				global $wpdb;
+				$written = null === $previous ?
+				$wpdb->insert(
+					$wpdb->options,
+					array(
+						'option_name'  => $key,
+						'option_value' => maybe_serialize( $scope ),
+						'autoload'     => 'off',
+					)
+				) :
+				$wpdb->update(
+					$wpdb->options,
+					array( 'option_value' => maybe_serialize( $scope ) ),
+					array(
+						'option_name'  => $key,
+						'option_value' => maybe_serialize( $previous ),
+					)
+				);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery
+				return 1 === $written && self::read( $key ) === $scope ? $scope : $denied;
 			}
-		}
-		$scope = array(
-			'id'      => wp_generate_uuid4(),
-			'site'    => home_url(),
-			'owner'   => get_current_user_id(),
-			'user'    => $user,
-			'uuid'    => $uuid,
-			'mode'    => $mode,
-			'names'   => $names,
-			'brief'   => sanitize_text_field( $brief ),
-			'ids'     => array_values( array_unique( $ids ) ),
-			'terms'   => array_values( array_filter( array_map( 'trim', explode( "\n", $terms ) ), 'strlen' ) ),
-			'revoked' => false,
-			'expires' => time() + $minutes * MINUTE_IN_SECONDS,
 		);
-		if ( ! update_option( self::key( $user, $uuid ), $scope, false ) ) {
-			return $denied;
-		}
-		return $scope;
 	}
 
 	/**
@@ -236,13 +412,17 @@ final class WorkQueue {
 	 *
 	 * @param array $scope Assignment.
 	 * @param int   $id Post.
+	 * @param bool  $review Recheck a consumed one-use assignment during admin review.
 	 */
-	public static function can_propose( array $scope, int $id ): bool {
-		$user = $scope['user'];
-		$uuid = $scope['uuid'];
-		return ( self::scope( $user, $uuid )['id'] ?? '' ) === $scope['id'] && get_option( ConnectionPolicy::ENABLED ) && ! NetworkSettings::paused() && Readiness::ready()
+	public static function can_propose( array $scope, int $id, bool $review = false ): bool {
+		$user    = $scope['user'];
+		$uuid    = $scope['uuid'];
+		$current = self::scope( $user, $uuid );
+		return $scope === $current && ! $scope['revoked'] && $scope['expires'] > time() && home_url() === $scope['site']
+			&& 'propose' === $scope['mode'] && in_array( 'itc-work/propose', $scope['names'], true )
+			&& get_option( ConnectionPolicy::ENABLED ) && ! NetworkSettings::paused() && Readiness::ready()
 			&& in_array( $id, $scope['ids'], true ) && ConnectionPolicy::connection( $user, $uuid )
-			&& in_array( 'itc-work/propose', AbilityAccess::connection_abilities( $user, $uuid ), true )
+			&& in_array( 'itc-work/propose', $review ? AbilityAccess::unscoped_abilities( $user, $uuid ) : AbilityAccess::connection_abilities( $user, $uuid ), true )
 			&& self::item( $user, $id ) && user_can( $scope['owner'], 'manage_options' ) && user_can( $scope['owner'], 'edit_post', $id );
 	}
 
@@ -261,7 +441,8 @@ final class WorkQueue {
 		if ( is_wp_error( $after ) ) {
 			return $after;
 		}
-		$key   = hash( 'sha256', $scope['id'] . ':' . $post->ID );
+		$key = hash( 'sha256', $scope['id'] . ':' . $post->ID );
+		ksort( $input );
 		$entry = array(
 			'id'     => $key,
 			'job'    => $scope['id'],
@@ -287,6 +468,9 @@ final class WorkQueue {
 			wp_cache_delete( 'notoptions', 'options' );
 		}
 		$saved = self::read( $option );
+		if ( isset( $saved['input'] ) ) {
+			ksort( $saved['input'] );
+		}
 		if ( 'pending' !== ( $saved['state'] ?? '' ) || $after !== $saved['after'] || $input !== $saved['input'] || $entry['before'] !== $saved['before'] ) {
 			return new WP_Error( 'duplicate', __( 'This page already has a proposal for that assignment.', 'itc-abilities-mcp' ) );
 		}
@@ -321,22 +505,23 @@ final class WorkQueue {
 	 * Read local records for a site administrator. No post data in the agency summary.
 	 *
 	 * @param bool $jobs Read assignments instead of changes.
+	 * @param bool $requests List access requests.
 	 * @throws \RuntimeException When storage is unavailable.
 	 */
-	public static function records( bool $jobs = false ): \Generator {
+	public static function records( bool $jobs = false, bool $requests = false ): \Generator {
 		global $wpdb;
-		$prefix = $jobs ? self::PREFIX : self::CHANGE;
+		$prefix = $requests ? self::REQUEST : ( $jobs ? self::PREFIX : self::CHANGE );
 		$cursor = PHP_INT_MAX;
 		do {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Stream only keys from our non-autoloaded site options.
-			$batch = $wpdb->get_results( $wpdb->prepare( "SELECT option_id, option_name FROM {$wpdb->options} WHERE option_name LIKE %s AND option_id < %d ORDER BY option_id DESC LIMIT 50", $wpdb->esc_like( $prefix ) . '%', $cursor ) );
+			$batch = $wpdb->get_results( $wpdb->prepare( "SELECT option_id, option_value FROM {$wpdb->options} WHERE option_name LIKE %s AND option_id < %d ORDER BY option_id DESC LIMIT 50", $wpdb->esc_like( $prefix ) . '%', $cursor ) );
 			if ( ! is_array( $batch ) || $wpdb->last_error ) {
 				throw new \RuntimeException( 'Cannot load assignments.' );
 			}
 			$size = count( $batch );
 			foreach ( $batch as $key ) {
 				$cursor = (int) $key->option_id;
-				$row    = self::read( $key->option_name );
+				$row    = maybe_unserialize( $key->option_value );
 				if ( ! empty( $row['id'] ) ) {
 					yield $row;
 				}
@@ -380,7 +565,7 @@ final class WorkQueue {
 				}
 				$content = $row['before'];
 				if ( ! $undo ) {
-					if ( ( $scope['id'] ?? '' ) !== $row['job'] || ! self::can_propose( $scope, $post_id ) ) {
+					if ( ( $scope['id'] ?? '' ) !== $row['job'] || ! self::can_propose( $scope, $post_id, true ) ) {
 						return self::denied();
 					}
 					$content = self::change( $post, $row['input'], $scope );
@@ -419,11 +604,8 @@ final class WorkQueue {
 				'action' => $action,
 				'by'     => get_current_user_id(),
 			);
-			if ( ! update_option( $key, $row, false ) || false === $wpdb->query( 'COMMIT' ) ) {
-				return new WP_Error( 'unconfirmed', __( 'Save unconfirmed. Check the page and receipt before retrying.', 'itc-abilities-mcp' ) );
-			}
-			$committed = true;
-			return true;
+			$written            = update_option( $key, $row, false );
+			$committed          = $written && false !== $wpdb->query( 'COMMIT' );
 		} finally {
 			if ( empty( $committed ) ) {
 				$wpdb->query( 'ROLLBACK' );
@@ -433,6 +615,19 @@ final class WorkQueue {
 				clean_post_cache( $post_id );
 			}
 		}
-        // phpcs:enable WordPress.DB.DirectDatabaseQuery
+		// Read both effects outside the transaction, including after a lost COMMIT response.
+		// Never replay a write. WordPress hooks may have independent side effects.
+		$observed = self::read( $key );
+		if ( $written && $observed === $row ) {
+			if ( 'reject' === $action ) {
+				return true;
+			}
+			$fresh = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->posts} WHERE ID = %d", $post_id ) );
+			if ( $fresh && self::version( new WP_Post( $fresh ) ) === self::version( new WP_Post( $stored ) ) ) {
+				return true;
+			}
+		}
+		return new WP_Error( 'unconfirmed', __( 'Save unconfirmed. Check the page and receipt before retrying.', 'itc-abilities-mcp' ) );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery
 	}
 }

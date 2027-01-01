@@ -2,12 +2,21 @@
 
 Local development from upstream 1.4.0 at `6f00e4a`. No new version, release or change to a public site. The test data is synthetic. The test site, database, plugin code, MCP Adapter and HTTP responses are real local executions.
 
-## What worked
+## Latest development run
+
+- The development ZIP passed the local directory payload check, offline Plugin Check, activation, draft-only creation and HTTP denial, authenticated discovery comparison, request and decline, one suggestion, human approval, undo, rejection and revocation. The separate 30-minute request test checked the expiry against the decision time, denied another page, verified that approval left content intact and confirmed early revocation. A server fixture uses a seeded token. A fresh desktop OAuth flow remains unobserved. The private demo also rejected cross-origin requests and repeated decisions.
+- The MySQL 8.4.0 harness uses a throwaway Unix socket with IP networking disabled. Two processes entered one approval. Exactly one succeeded. A third verified the post and decision. With receipt storage suppressed, the edit rolled back. With the commit response suppressed after a real commit, the handler found both results without another save.
+- Older forms and changed scopes were refused. Reordered input returned the existing suggestion. A superseded proposal left the active count. The official 1.4.0 package read no grants for still-connected assigned sessions before and after revocation, with custom and inherited permission sources. It logged notices for newer ability names. The newer grant format only protects connections assigned by this implementation.
+- The in-memory site exercised authenticated admin screens, a sample provider, discovery over the default Adapter route and stale comparison rejection. Offline Chrome checked layout at 320, 390, 768 and 1280 CSS pixels and played the one-minute walkthrough at two widths. [Captured cards](walkthrough.html) show synthetic content.
+- The release watch passed static checks against 0.7.4 and a native isolated WordPress probe. A synthetic metadata-only 0.7.5 fixture passed the runtime probe, patch application, PHP and watcher suites, fresh translation staging and a complete offline ZIP build in a temporary copy. Its fingerprint is absent from the actual support list. Docker and the enhanced hosted workflow remain untested. The pre-existing GitHub watch had 25 successful scheduled runs at `7d6ce51`, including [run 34](https://github.com/zeki-itouchcode/itc-abilities-mcp/actions/runs/53155622675). No scheduled run was returned for `6f00e4a` at inspection. Local Plugin Check had no reported errors. WordPress update lookups were deliberately blocked during offline runs.
+- The packaging step verified version metadata, hashes and directory media locally. No SVN or public posting was performed.
+
+## Earlier branch evidence
 
 - **Private package.** Composer validation and tests, PHP syntax, WordPress coding standards, translation checks and offline packaging passed. WordPress Plugin Check returned no errors. Core's requests for theme and plugin updates were blocked in the offline test. This does not constitute a directory review. New interface strings use English where a reviewed translation is unavailable.
 - **Connection.** In WordPress Playground with WordPress 7.2, PHP 8.4.29 and Adapter 0.7.4, the preconfigured Editor retained the WordPress publish capability. Two MCP draft creations returned HTTP 200. Publication preview requests returned HTTP 403 and both posts stayed drafts. The test client could see one draft tool before assignment. After assignment it could see four work tools, only one of the drafts, and direct draft creation failed. After revocation it could discover zero tools and inspection returned HTTP 403. The integration flag was deliberately off in this example.
 - **Actual content.** The guest client proposed changing “wheel throwing” to “pottery”. The database remained unchanged until an administrator approved it. Approval applied the proposed content. Restoration recovered the original bytes. A new review ended in rejection. The interactive demo also refused an incorrect origin and reuse of a submitted form.
-- **Review integrity.** WordPress CLI on a separate local WordPress 7.2 site with PHP 8.5.6 tested the admin forms, wrong user, an unassigned post, read-only work, expiry, provider restrictions, protected text, duplicate submission, changed page, policy withdrawal, rejection, undo after a later edit and cleanup across batches. The activity log records a proposed change separately from a completed edit. These exercises used SQLite. A race under simultaneous production traffic and MySQL storage engines remains unmeasured.
+- **Review integrity.** WordPress CLI on a separate local WordPress 7.2 site with PHP 8.5.6 tested the admin forms, wrong user, an unassigned post, read-only work, expiry, provider restrictions, protected text, duplicate submission, changed page, policy withdrawal, rejection, undo after a later edit and cleanup across batches. The activity log records a proposed change separately from a completed edit. These exercises used SQLite. The later MySQL test above covers two simultaneous approvals in a disposable database. Production traffic remains unmeasured.
 - **Admin display.** A headless Chrome test used WordPress-rendered setup, research and assignment fragments with local styles. The test checked horizontal fit at actual widths of 320, 390, 768 and 1280 pixels. It exercised user switching, selecting summaries, rejecting malformed input, choosing the newest duplicate and marking stale and paused sites. These checks do not cover the full surrounding WordPress shell or a physical phone.
 - **Consent.** Offline tests cover dismissal, report preview, withdrawal, expiry, multisite restrictions and a stubbed transport. No participant was enrolled and no report was sent to the receiving service.
 - **Version watch.** Eleven public reference versions were read and compared. The offline checks rejected changed, malformed and missing results. This branch extends the existing workflow for a future release. No remote workflow was started or modified.
@@ -25,7 +34,7 @@ Local development from upstream 1.4.0 at `6f00e4a`. No new version, release or c
 
 ## Comparison on clean sites
 
-Each run started with an isolated WordPress 7.2 instance and Adapter 0.7.4, measured the initial registry as an administrator, activated one package, then read the registry on two new requests. All seven activated, returned consistent registry data on repeat inspection and kept the Editor role capabilities unchanged.
+Each run started with an isolated WordPress 7.2 instance and Adapter 0.7.4, measured the initial registry as an administrator, activated one package, then read the registry on two new requests. All eight activated, returned consistent registry data on repeat inspection and kept the Editor role capabilities unchanged.
 
 | Package | Additional WordPress abilities | Of these, explicit MCP public flag |
 | --- | ---: | ---: |
@@ -35,7 +44,10 @@ Each run started with an isolated WordPress 7.2 instance and Adapter 0.7.4, meas
 | [miniOrange](https://wordpress.org/plugins/miniorange-secure-mcp-server/) 1.6.2 | 325 | 0 |
 | [Spoko Content MCP](https://wordpress.org/plugins/spoko-content-mcp/) 2.9.2 | 20 | 20 |
 | [ITC Abilities MCP](https://wordpress.org/plugins/itc-abilities-mcp/) 1.4.0 | 8 | 8 |
-| Development branch | 13 | 13 |
+| [Axle Agent Approvals](https://wordpress.org/plugins/axle-agent-approvals/) 1.5.0 | 1 | 1 |
+| Development branch | 15 | 15 |
+
+Two additional archives were excluded before execution. The downloaded files for [MCP Abilities Guard](https://wordpress.org/plugins/kevinplugins-mcp-abilities-guard/) 1.0.0 and [BuildWire](https://wordpress.org/plugins/buildwire/) 1.3.1 differed from their WordPress.org checksum responses. For BuildWire the mismatch was in the readme. The reason is unknown. Recheck both before including them.
 
 A zero may indicate a different protocol, dependency or setup requirement. A public flag describes registration metadata. It grants no user access by itself. Counts say nothing about security, usefulness or onboarding quality. The decision to focus on controlled review needs a human comparison before any superiority claim.
 
@@ -52,8 +64,10 @@ playground/Launch.command --providers
 
 The packaged workflow and UI runs used the local development ZIP with `--package` before the test flag. Provider and registry comparisons used work-in-progress source snapshots before the final activity labeling and form refinements. The CLI regression fixture `tests/work-live.php` requires a disposable local-only installation at `https://pilot.invalid`, the lab marker, disabled cron and blocked outbound HTTP. It creates local accounts and content. Never run this fixture against a customer or production site. The layout test uses only the three exported synthetic fragments under `dist/site`.
 
+## Additional local checks
+
+Run `bash tests/ability-watch.sh`, `python3 -B tests/test-monitor-adapter.py`, `python3 -B tests/test-agency-study.py` and `python3 -B tests/walkthrough.py`. The last check uses Chrome and a virtual clock. To repeat the MySQL test, prepare the pinned files in dist/lab, set `MYSQL_BASE` to an approved MySQL 8.4 installation and `WP_CLI_PHAR` to an approved local WP-CLI executable, then run `bash tests/transaction-lab.sh` on macOS. It creates a new database directory and removes only its own temporary tree. The fixture has no customer data.
+
 ## How to measure the next trial
 
-Observe five consenting WordPress editors on disposable sites. Counterbalance the order of the public plugin and this branch for the common draft task. Use the same supported assistant and prompt. Time from activation to the first saved draft including connection and authentication. Record failures, help required, denied publication attempts and whether the normal Editor can still publish. Report median completion time for successful attempts alongside all five outcomes. Two minutes is a target.
-
-Separately ask each person to assign one page, spot a deliberately incorrect suggestion, reject it, approve a correct one and undo it. Record wrong-page access, unintended saves and failed restores individually. Stop a trial on any uncontrolled write. Follow up seven days later on a voluntary repeat draft. Keep missing responses separate. The optional draft study measures site activity, which can include different people. It cannot establish individual retention or explain download counts. No participants were recruited, contacted or measured here.
+Use the [six-person paired agency study](agency-study.md). No person has participated. No time, activation, preference or retention claim can be drawn from these developer tests.

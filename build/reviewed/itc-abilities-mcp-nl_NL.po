@@ -14,8 +14,8 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: itc-abilities-mcp.php
-msgid "ITC Abilities MCP"
-msgstr "ITC Abilities MCP"
+msgid "ITC Abilities MCP – AI Permissions & Access Control"
+msgstr "ITC Abilities MCP – AI Permissions & Access Control"
 
 #. Plugin URI of the plugin
 #: itc-abilities-mcp.php
@@ -25,12 +25,11 @@ msgstr "https://github.com/zeki-itouchcode/itc-abilities-mcp"
 #. Description of the plugin
 #: itc-abilities-mcp.php
 msgid ""
-"Let AI assistants use reviewed WordPress editorial abilities, with browser "
-"sign-in, roles and an activity log."
+"Control which WordPress actions AI assistants can use. Assign selected "
+"content, review proposed edits and revoke access."
 msgstr ""
-"Bepaal welke redactionele taken AI-assistenten in WordPress mogen uitvoeren."
-" Gebruikers loggen in via de browser. Beheer de toegang per rol en bekijk "
-"het activiteitenlogboek."
+"Bepaal welke WordPress-acties AI-assistenten mogen uitvoeren. Wijs inhoud "
+"toe, beoordeel voorstellen en trek toegang in."
 
 #. Author of the plugin
 #: itc-abilities-mcp.php
@@ -163,8 +162,8 @@ msgid "Connections"
 msgstr "Verbindingen"
 
 #: includes/class-admin.php:69 includes/class-admin.php:322
-msgid "Roles"
-msgstr "Rollen"
+msgid "Permissions"
+msgstr "Machtigingen"
 
 #: includes/class-admin.php:70 includes/class-admin.php:447
 msgid "Activity"
@@ -244,8 +243,8 @@ msgid "Off for all roles"
 msgstr "Uitgeschakeld voor alle rollen"
 
 #: includes/class-admin.php:262
-msgid "Manage in Roles"
-msgstr "Beheren via Rollen"
+msgid "Manage in Permissions"
+msgstr "Beheren onder Machtigingen"
 
 #: includes/class-admin.php:268
 msgid "Turn on for administrators"
@@ -1064,11 +1063,11 @@ msgstr "Installeer en activeer MCP Adapter om een assistent te verbinden."
 #: includes/class-readiness.php:52
 msgid ""
 "This MCP Adapter version is unsupported. Check for an ITC Abilities MCP "
-"update. Supported versions start at 0.7.2 in the 0.7 series."
+"update. See ITC MCP → Settings for the list of reviewed builds."
 msgstr ""
 "Deze versie van MCP Adapter wordt niet ondersteund. Controleer of er een "
-"update voor ITC Abilities MCP is. Binnen de 0.7-reeks worden versies vanaf "
-"0.7.2 ondersteund."
+"update van ITC Abilities MCP beschikbaar is. Onder ITC MCP → Instellingen "
+"vind je de lijst met gecontroleerde versies."
 
 #: includes/class-readiness.php:53
 msgid ""
@@ -1585,3 +1584,84 @@ msgstr ""
 "De toegang voor assistenten is in het hele netwerk gepauzeerd. Zodra een "
 "netwerkbeheerder de toegang hervat, gelden de opgeslagen instellingen van "
 "elke site weer."
+
+msgid "Read selected pages"
+msgstr "Geselecteerde pagina’s lezen"
+
+msgid "Suggest edits to selected pages"
+msgstr "Wijzigingen aan geselecteerde pagina’s voorstellen"
+
+msgid "Create new drafts"
+msgstr "Nieuwe concepten maken"
+
+msgid "Requests"
+msgstr "Aanvragen"
+
+msgid "Settings"
+msgstr "Instellingen"
+
+msgid "Test AI access"
+msgstr "AI-toegang testen"
+
+msgid "Approve once"
+msgstr "Eenmalig toestaan"
+
+msgid "Approve for 30 minutes"
+msgstr "30 minuten toestaan"
+
+msgid "Decline"
+msgstr "Weigeren"
+
+msgid "Explain permissions"
+msgstr "Machtigingen uitleggen"
+
+msgid "Approve and update live page"
+msgstr "Goedkeuren en livepagina bijwerken"
+
+msgid "Undo this edit"
+msgstr "Deze wijziging ongedaan maken"
+
+msgid "Access requests"
+msgstr "Toegangsaanvragen"
+
+msgid "No access requests waiting."
+msgstr "Er zijn geen openstaande toegangsaanvragen."
+
+msgid "Current policy"
+msgstr "Huidig beleid"
+
+msgid "Your assistant proposes text. You decide what changes."
+msgstr "Je assistent stelt tekst voor. Jij beslist wat er verandert."
+
+msgid "Read and suggest a text change"
+msgstr "Lezen en een tekstwijziging voorstellen"
+
+msgid "Read only"
+msgstr "Alleen lezen"
+
+msgid "Assistant’s explanation"
+msgstr "Toelichting van de assistent"
+
+msgid "Approve and save edit"
+msgstr "Wijziging goedkeuren en opslaan"
+
+msgid "Reject"
+msgstr "Afwijzen"
+
+msgid "Proposal rejected"
+msgstr "Voorstel afgewezen"
+
+msgid "New assignment"
+msgstr "Nieuwe opdracht"
+
+msgid "Assign selected content"
+msgstr "Geselecteerde inhoud toewijzen"
+
+msgid "End assignment"
+msgstr "Opdracht beëindigen"
+
+msgid "Reviewed Adapter builds"
+msgstr "Gecontroleerde versies van de Adapter"
+
+msgid "Product research and sharing preferences"
+msgstr "Productonderzoek en voorkeuren voor delen"

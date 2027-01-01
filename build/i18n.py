@@ -22,12 +22,15 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def fingerprint():
+def fingerprint(replacements=None):
+    """Hash the current inputs, or an exact proposed replacement for a staged build."""
+    replacements = replacements or {}
     digest = hashlib.sha256()
     for path in sorted([ROOT / (DOMAIN+'.php'), ROOT / 'uninstall.php',
                         *(ROOT/'includes').rglob('*.php'), *(ROOT/'assets').rglob('*.js')]):
         digest.update(path.relative_to(ROOT).as_posix().encode() + b'\0')
-        digest.update(hashlib.sha256(path.read_bytes()).digest())
+        content = replacements.get(path.relative_to(ROOT), path.read_bytes())
+        digest.update(hashlib.sha256(content).digest())
     return digest.hexdigest()
 
 
@@ -201,7 +204,7 @@ if __name__ == '__main__':
     if args.command == 'stage':
         for name, binary in verified().items():
             folder = args.destination/'languages'
-            folder.mkdir(exist_ok=True)
+            folder.mkdir(parents=True, exist_ok=True)
             (folder/name).write_bytes(binary)
     elif args.command in ('compile', 'import-reviewed'):
         pot = extract(args.wp)

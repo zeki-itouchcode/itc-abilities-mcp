@@ -1,7 +1,7 @@
 <?php
 /**
- * Plugin Name: ITC Abilities MCP
- * Description: Let AI assistants use reviewed WordPress editorial abilities, with browser sign-in, roles and an activity log.
+ * Plugin Name: ITC Abilities MCP – AI Permissions & Access Control
+ * Description: Control which WordPress actions AI assistants can use. Assign selected content, review proposed edits and revoke access.
  * Version: 1.4.0
  * Requires at least: 6.9
  * Requires PHP: 8.2
@@ -50,8 +50,14 @@ require_once __DIR__ . '/includes/class-block-review.php';
 require_once __DIR__ . '/includes/class-work-queue.php';
 require_once __DIR__ . '/includes/class-provider-checks.php';
 require_once __DIR__ . '/includes/class-work-tools.php';
+require_once __DIR__ . '/includes/class-access-requests.php';
 require_once __DIR__ . '/includes/class-work-admin.php';
 require_once __DIR__ . '/includes/class-guided-setup.php';
+require_once __DIR__ . '/includes/class-ability-contract.php';
+require_once __DIR__ . '/includes/class-ability-watch.php';
+require_once __DIR__ . '/includes/class-access-check.php';
+\ItouchCode\AbilitiesMcp\AbilityWatch::register();
+\ItouchCode\AbilitiesMcp\AccessCheck::register();
 \ItouchCode\AbilitiesMcp\WorkTools::register();
 \ItouchCode\AbilitiesMcp\WorkAdmin::register();
 \ItouchCode\AbilitiesMcp\GuidedSetup::register();

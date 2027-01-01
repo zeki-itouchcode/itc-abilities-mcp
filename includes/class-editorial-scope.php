@@ -91,7 +91,7 @@ final class EditorialScope {
 		$permit = $callbacks['permission_callback'];
 		if ( str_starts_with( $name, 'itc-work/' ) ) {
 			return is_array( $run ) && ( $run[0] ?? null ) instanceof WorkTools && $run[0]->name === $name
-				&& array( $run[0], 'execute' ) === $run && array( $run[0], 'permitted' ) === $permit && in_array( $name, WorkTools::names(), true );
+				&& array( $run[0], 'execute' ) === $run && array( $run[0], 'permitted' ) === $permit && in_array( $name, array_merge( WorkTools::names(), WorkTools::requests() ), true );
 		}
 		if ( str_starts_with( $name, 'itcabmc-content/' ) ) {
 			if ( is_array( $run ) && ( $run[0] ?? null ) instanceof ContentChange ) {

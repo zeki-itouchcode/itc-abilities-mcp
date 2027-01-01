@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file: data:; base-uri 'none'; form-action 'none'">
+<title>ITC Abilities MCP · One edit, two decisions</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f3;color:#19352f;font:16px/1.53 system-ui,sans-serif}
+main{width:min(1160px,93%);margin:3vh auto}header,footer,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #ccd7d3;padding-bottom:1em}header b{font-size:.92em;letter-spacing:.04em}
+small,footer{font-size:.84rem;color:#48635e}section{display:grid;grid-template-columns:32% 1fr;gap:4%;align-items:center;padding:24px 0}
+h1{font:500 clamp(2.2rem,4vw,4rem)/1.07 Georgia,serif;letter-spacing:-.03em;margin:12px 0}
+figure{margin:0;background:white;box-shadow:0 12px 46px #26392b14;border:1px solid #d5ded6;border-radius:12px;overflow:auto;display:grid;align-content:center;min-height:min(61vh,660px)}
+img{display:block;width:100%;height:auto;max-height:68vh;object-fit:contain}
+button{color:#19352f;border-radius:8px;font:inherit;cursor:pointer;background:transparent;padding:.65rem 1rem;border:1px solid #aebeb8}
+button[disabled]{opacity:.5;cursor:default}#play{background:#145542;color:#fff;border-color:#145542;font-weight:600;min-width:120px}
+button:focus-visible{outline:3px solid #0871b1;outline-offset:3px}progress{width:100%;height:8px;display:block;accent-color:#147852;margin:10px 0 20px}
+a{color:#145542}#step{text-transform:uppercase;letter-spacing:.1em;font-size:.78rem;color:#126447;font-weight:700}
+@media(max-width:740px){section{display:block;padding:18px 0}figure{min-height:0}img{max-height:none;min-width:540px}header{gap:4px}small{font-size:.77rem}main{margin:15px auto}button{padding:.65rem}h1{font-size:2rem}}
+</style>
+<main>
+<header><b>ITC ABILITIES MCP</b><small>Private walkthrough · Synthetic WordPress site · 1 minute</small></header>
+<section>
+<div aria-live="polite" aria-atomic="true">
+<span id="step">01 / 04</span>
+<h1>One edit, two decisions.</h1>
+<p id="copy">An Editor can publish. Their assistant only needs to suggest a change. Choose selected pages. To let the app ask for access itself, separately enable the two request tools.</p>
+</div>
+<figure><img id="shot" src="../.wordpress-org/screenshot-1.png" alt="Guided setup with reading, suggestions and new drafts"></figure>
+</section>
+<progress id="progress" value="0" max="60" aria-label="Walkthrough seconds"></progress>
+<footer>
+<div class="controls"><button id="prev" disabled>Previous</button><button id="play">Play 60s</button><button id="next">Next</button><span id="time">0:00</span></div>
+<span>Captured screens · No live actions · <a id="zoom" href="../.wordpress-org/screenshot-1.png">Open full image</a></span>
+</footer>
+</main>
+<script>
+const frames=[
+  ['One edit, two decisions.',document.getElementById('copy').textContent,'Guided setup showing the three starting choices'],
+  ['Allow one suggestion.', 'The app asks about a known page. Check the person, connection and reason. Approve once lets it read and propose for up to 30 minutes. Reading ends when it submits.', 'Request for the Workshop page with Approve once, Approve for 30 minutes and Decline'],
+  ['Review the words.', 'The page is still unchanged. The editor can compare the suggestion with the original. Here an administrator can reject it or explicitly update a published page.', 'Workshop introduction before and after, with the live update warning'],
+  ['Keep a way back.', 'The approved change has been saved. Undo restores the original only if the page still matches the approved version. A later human change stays protected.', 'WordPress decision receipt with Undo this edit']
+];
+const el=id=>document.getElementById(id);
+let second=0,active=0,started=null,timer;
+function draw(t) {
+  second=Math.min(60,Math.max(0,t));
+  const i=Math.min(3,Math.floor(second/15));
+  if(i!==active){
+    active=i;
+    el('step').textContent='0'+(i+1)+' / 04';
+    document.querySelector('h1').textContent=frames[i][0];
+    el('copy').textContent=frames[i][1];
+    el('shot').alt=frames[i][2];
+    el('shot').src=el('zoom').href='../.wordpress-org/screenshot-'+(i+1)+'.png';
+    document.querySelector('figure').scrollLeft=0;
+  }
+  el('time').textContent=second===60?'1:00':'0:'+String(Math.floor(second)).padStart(2,'0');
+  el('progress').value=second;
+  el('prev').disabled=i===0;
+  el('next').disabled=i===3;
+  el('play').textContent=started!==null?'Pause':second===60?'Replay':second?'Play':'Play 60s';
+}
+function pause(){clearInterval(timer);started=null;draw(second)}
+el('play').onclick=()=>{
+  if(started!==null)return pause();
+  if(second===60)draw(0);
+  started=performance.now()-second*1000;
+  draw(second);
+  timer=setInterval(()=>{draw((performance.now()-started)/1000);if(second>=60)pause()},200);
+};
+el('prev').onclick=()=>{pause();draw((active-1)*15)};
+el('next').onclick=()=>{pause();draw((active+1)*15)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+</script>
+</html>

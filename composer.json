@@ -15,6 +15,7 @@
     "test": [
       "@php tests/connection-policy.php",
       "@php tests/adapter-policy.php",
+      "@php tests/ability-watch.php",
       "@php tests/multisite.php",
       "@php tests/editorial-scope.php",
       "@php tests/guided-setup.php",

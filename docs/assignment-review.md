@@ -17,11 +17,25 @@ On a fresh Apple silicon Mac, install the development dependencies with Composer
 ## Use the plugin on a test site
 
 1. Open **ITC MCP → Overview**. Resolve the checks for the adapter, site and sign-in route. Select a dedicated user with the normal WordPress rights to read and edit the chosen pages.
-2. Choose **Writer** for suggestions, **SEO** for checks, or **Agency** for checks and suggestions including integrations. Review additions and removals. **Draft-only writer** is different. It creates new draft posts directly. Applying a preset saves an individual override. Existing connections or a policy outside the guided selection require the normal access editor.
+2. Choose **Suggest edits to selected pages** for suggestions, **SEO** for checks, or **Agency** for checks and suggestions including integrations. Review additions and removals. **Create new drafts** is different. It creates new draft posts directly. Applying a preset saves an individual override. Existing connections or a policy outside the guided selection require the normal access editor.
 3. Sign in with the intended client and select its exact connection in the simulator. The simulator explains the saved restrictions. WordPress still checks each requested item when used.
-4. Open **Assignments** and select that session, a task description, one or more posts or pages and a duration. Add exact phrases to protect, one per line. Only include integration diagnostics if required. Granting the tools alone never selects any content.
+4. Open **Requests** and select that session, a task description, one or more posts or pages and a duration. Add exact phrases to protect, one per line. Only include integration diagnostics if required. Granting the tools alone never selects any content.
 5. Ask the assistant to find the assigned page, read the outline, improve one paragraph without changing the facts, and submit it for review. Review the visible wording and the exact source. Approval of an edit to a published page updates the live text immediately. For evaluation, use disposable drafts.
-6. If the page changed, start a fresh assignment. Undo only applies to the exact approved result. Reject an obsolete suggestion to remove it from the review list. Replacing, ending or expiring an assignment prevents further use of the former scope.
+6. If the page changed, start a fresh assignment. Undo only applies to the exact approved result. Superseded, changed and closed proposals move to history. Replacing, ending or expiring an assignment prevents further use of the former scope.
+
+## Ask before assigning
+
+This route is optional. On a dedicated, unassigned connection grant only Find, Inspect and **both** request tools. Include Propose only for suggestions. Use **Permissions** for a role or **Users → MCP access** for one person, then check the app’s connection restrictions. A separate direct action remains usable until that connection is assigned. Avoid combining direct actions with a request-only setup.
+
+With a known test ID, an example tool input for `itc-work/request-access` is `{"id":42,"mode":"propose","reason":"Clarify the workshop introduction"}`. Use `inspect` for reading. The call cannot look up titles. An administrator sees a local notice in Overview and a Requests badge. One pending request per connection expires after 24 hours. An unchanged retry returns the prior receipt. A different request has a 10-minute cooldown after a decision. A new request can replace the prior receipt.
+
+Use `itc-work/request-status` with `{"request":"<returned UUID>"}` on that same connection after review. Stop on decline, replacement, expiry or unknown outcome. On approval, refresh discovery. The 30-minute ceiling applies to both approval choices. Approve once allows one text proposal, closing reads after submission. The receipt remains available until the deadline unless access is revoked. Neither choice approves an edit, diagnostics or publishing.
+
+## Test AI access
+
+In **Connections**, choose the named app and select **Test AI access**. Ask the same client to refresh its full list within ten minutes. Reload the confirmation page. The comparison checks the filtered discovery response, independently of the visible preview. A client cache, a partial list or an inactive app can leave the check pending or cause a mismatch. Review current WordPress publishing capability and assigned item eligibility separately. Those are current policy checks. They do not execute actions. Use the private Playground for writes, expired access and revocation tests.
+
+When ending work, end the assignment or revoke the app. A reserved session keeps an empty legacy grant. End older experimental sessions explicitly before downgrading, especially those created before the rollback fix. Access controls apply to ITC sign-in only. A WordPress hook can trigger external effects outside a database rollback.
 
 ## What the tools do
 
@@ -39,6 +53,6 @@ Only eligible posts and pages up to 256 KiB are included, up to 20 per assignmen
 
 ## Comparing separate sites
 
-Use **Assignments → Agency overview** to download a summary on each site. A local operator can also run `wp itc-work summary` inside the intended site. Select the JSON files together on any one of the dashboards. The browser keeps the newest summary per site for that view. It prioritizes pending reviews, flags paused sites, and marks snapshots after 24 hours or the next active expiry. No background refresh, cross-site permissions, shared credentials or remote writes. Summary files are unverified, private and separate from optional product research.
+Use **Requests → Agency overview** to download a summary on each site. A local operator can also run `wp itc-work summary` inside the intended site. Select the JSON files together on any one of the dashboards. The browser keeps the newest summary per site for that view. It prioritizes pending reviews, flags paused sites, and marks snapshots after 24 hours or the next active expiry. No background refresh, cross-site permissions, shared credentials or remote writes. Summary files are unverified, private and separate from optional product research.
 
 The proposal store contains original and proposed text plus local review history. A receipt expires 30 days after submission. WordPress housekeeping clears expired receipts and minimizes expired assignment records when it runs. A disabled or delayed cron delays physical removal. Plan backups, access and content retention accordingly. An administrator can remove the plugin’s local data by uninstalling it.

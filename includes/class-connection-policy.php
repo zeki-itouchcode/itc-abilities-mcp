@@ -339,6 +339,10 @@ final class ConnectionPolicy {
 				add_user_meta( get_current_user_id(), $key, time(), true );
 			}
 		}
+		if ( '' !== $uuid && ! self::failed( $result ) ) {
+			/** A successful response for an authenticated ITC client. No tool arguments. */
+			do_action( 'itcabmc_catalog_observed', get_current_user_id(), $uuid, array_column( $result['abilities'], 'name' ) );
+		}
 		$result['message'] = SiteContext::label() . ' — ' . self::discovery_message( $allowed, $result['abilities'] );
 		return $result;
 	}

@@ -40,10 +40,15 @@ final class AdapterPolicy {
 	);
 
 	private const REVIEWED = array(
-		'c888bb55a707635616aa7652fbebd812bc15a5cdf63c34bbca684a098912af57',
-		'2a1ead8c7f8e7e707ca9c86cac2fa0f2e00321f8485f039becbf2afe2360c167',
-		'6193693e75ccfa3aec996d9dcde48c1789ce08c90ea17aa48beb7bf6feb94db6',
+		'0.7.4' => 'c888bb55a707635616aa7652fbebd812bc15a5cdf63c34bbca684a098912af57',
+		'0.7.3' => '6193693e75ccfa3aec996d9dcde48c1789ce08c90ea17aa48beb7bf6feb94db6',
+		'0.7.2' => '2a1ead8c7f8e7e707ca9c86cac2fa0f2e00321f8485f039becbf2afe2360c167',
 	);
+
+	/** Reviewed packages that are still eligible under this site's policy. */
+	public static function versions(): array {
+		return array_values( array_filter( array_keys( self::REVIEWED ), static fn ( string $version ): bool => '' === self::version_problem( $version ) ) );
+	}
 
 	/**
 	 * Return a reason code, or an empty string when the release is eligible.
@@ -63,15 +68,17 @@ final class AdapterPolicy {
 			( ! is_array( ITCABMC_BLOCKED_ADAPTER_VERSIONS ) || in_array( $version, ITCABMC_BLOCKED_ADAPTER_VERSIONS, true ) ) ) {
 			return 'security';
 		}
-		return str_starts_with( $version, '0.7.' ) && version_compare( $version, '0.7.2', '>=' ) ? '' : 'version';
+		return str_starts_with( $version, '0.7.' ) && version_compare( $version, '0.7.2', '>=' )
+			&& isset( self::REVIEWED[ $version ] ) ? '' : 'version';
 	}
 
 	/**
 	 * Verify the installed files without executing downloaded code.
 	 *
-	 * @param string $root Resolved adapter directory.
+	 * @param string $root    Resolved adapter directory.
+	 * @param string $version Installed adapter version.
 	 */
-	public static function reviewed( string $root ): bool {
+	public static function reviewed( string $root, string $version ): bool {
 		$hash = hash_init( 'sha256' );
 		foreach ( self::FILES as $name ) {
 			$file = $root . '/includes/' . $name . '.php';
@@ -84,7 +91,7 @@ final class AdapterPolicy {
 			}
 			hash_update( $hash, $digest );
 		}
-		return in_array( hash_final( $hash ), self::REVIEWED, true );
+		return hash_final( $hash ) === ( self::REVIEWED[ $version ] ?? null );
 	}
 
 	/**

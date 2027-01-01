@@ -11,9 +11,10 @@ namespace ItouchCode\AbilitiesMcp;
 
 use WP_Application_Passwords;
 
-/** The ITC MCP menu: Overview, Connections, Roles and Activity. */
+/** Manage the ITC MCP menu and screens. */
 final class Admin {
 	public const OVERVIEW    = 'itcabmc';
+	public const SETTINGS    = 'itcabmc-settings';
 	public const CONNECTIONS = 'itcabmc-connections';
 	public const ROLES       = 'itcabmc-roles';
 	public const ACTIVITY    = 'itcabmc-activity';
@@ -48,7 +49,7 @@ final class Admin {
 	 */
 	public static function current_page(): string {
 		$page = is_admin() ? sanitize_key( Request::query( 'page' ) ) : '';
-		return in_array( $page, array( self::OVERVIEW, self::CONNECTIONS, self::ROLES, AdapterScreen::PAGE, self::ACTIVITY, RepeatStudy::PAGE, WorkAdmin::PAGE ), true ) ? $page : '';
+		return in_array( $page, array( self::OVERVIEW, self::CONNECTIONS, self::ROLES, AdapterScreen::PAGE, self::ACTIVITY, self::SETTINGS, RepeatStudy::PAGE, WorkAdmin::PAGE ), true ) ? $page : '';
 	}
 
 	/**
@@ -67,9 +68,10 @@ final class Admin {
 		add_menu_page( __( 'ITC MCP: AI assistants', 'itc-abilities-mcp' ), 'ITC MCP' . $badge, 'manage_options', self::OVERVIEW, array( self::class, 'render_overview' ), 'dashicons-rest-api', 81 );
 		add_submenu_page( self::OVERVIEW, __( 'ITC MCP: AI assistants', 'itc-abilities-mcp' ), __( 'Overview', 'itc-abilities-mcp' ), 'manage_options', self::OVERVIEW, array( self::class, 'render_overview' ) );
 		add_submenu_page( self::OVERVIEW, __( 'Connections', 'itc-abilities-mcp' ), __( 'Connections', 'itc-abilities-mcp' ), 'manage_options', self::CONNECTIONS, array( self::class, 'render_connections' ) );
-		add_submenu_page( self::OVERVIEW, __( 'Roles', 'itc-abilities-mcp' ), __( 'Roles', 'itc-abilities-mcp' ), 'manage_options', self::ROLES, array( self::class, 'render_roles' ) );
+		add_submenu_page( self::OVERVIEW, __( 'Permissions', 'itc-abilities-mcp' ), __( 'Permissions', 'itc-abilities-mcp' ), 'manage_options', self::ROLES, array( self::class, 'render_roles' ) );
 		add_submenu_page( '', __( 'Default server limits', 'itc-abilities-mcp' ), __( 'Default server limits', 'itc-abilities-mcp' ), 'manage_options', AdapterScreen::PAGE, array( AdapterScreen::class, 'render' ) );
 		add_submenu_page( self::OVERVIEW, __( 'Activity', 'itc-abilities-mcp' ), __( 'Activity', 'itc-abilities-mcp' ), 'manage_options', self::ACTIVITY, array( self::class, 'render_activity' ) );
+		add_submenu_page( self::OVERVIEW, __( 'Settings', 'itc-abilities-mcp' ), __( 'Settings', 'itc-abilities-mcp' ), 'manage_options', self::SETTINGS, array( self::class, 'render_settings' ) );
 	}
 
 	/**
@@ -182,13 +184,14 @@ final class Admin {
 		$connected = (bool) get_option( ConnectionPolicy::ENABLED );
 		$problems  = Readiness::problems();
 		$ready     = ! $problems;
-		$new       = self::new_abilities();
 		?>
 		<div class="wrap itcabmc-admin">
 			<?php self::header( __( 'ITC MCP: AI assistants', 'itc-abilities-mcp' ) ); ?>
 			<p><?php esc_html_e( 'Choose what each person or role can do through an assistant.', 'itc-abilities-mcp' ); ?></p>
 			<div class="itcabmc-stack">
+				<?php WorkAdmin::notice(); ?>
 				<?php GuidedSetup::render(); ?>
+				<?php AbilityWatch::render(); ?>
 				<section id="itcabmc-connection-setup" class="itcabmc-card">
 					<h2><?php esc_html_e( 'Connection', 'itc-abilities-mcp' ); ?></h2>
 					<?php if ( ! $ready ) : ?>
@@ -228,6 +231,30 @@ final class Admin {
 					<?php endif; ?>
 				</section>
 				<?php RepeatStudy::invitation(); ?>
+				<p><a href="<?php echo esc_url( self::url( self::SETTINGS ) ); ?>"><?php esc_html_e( 'Advanced settings and provider controls', 'itc-abilities-mcp' ); ?></a></p>
+			</div>
+		</div>
+		<?php
+	}
+
+	/** Advanced controls affect more than a single connection. */
+	public static function render_settings(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$new = self::new_abilities();
+		?>
+		<div class="wrap itcabmc-admin">
+			<?php self::header( __( 'Settings', 'itc-abilities-mcp' ) ); ?>
+			<div class="itcabmc-stack">
+				<section class="itcabmc-card">
+					<h2><?php esc_html_e( 'Site and sign-in', 'itc-abilities-mcp' ); ?></h2>
+					<a href="<?php echo esc_url( self::url( self::OVERVIEW ) . '#itcabmc-connection-setup' ); ?>"><?php esc_html_e( 'Configure assistant connections', 'itc-abilities-mcp' ); ?></a>
+					<p><?php esc_html_e( 'Reviewed Adapter builds', 'itc-abilities-mcp' ); ?> · <?php echo esc_html( implode( ', ', AdapterPolicy::versions() ) ); ?></p>
+					<?php if ( ! is_multisite() ) : ?>
+						<a href="<?php echo esc_url( self::url( RepeatStudy::PAGE ) ); ?>"><?php esc_html_e( 'Product research and sharing preferences', 'itc-abilities-mcp' ); ?></a>
+					<?php endif; ?>
+				</section>
 
 				<section class="itcabmc-card">
 					<header class="itcabmc-card-header">
@@ -267,7 +294,7 @@ final class Admin {
 									</span>
 								</div>
 								<?php if ( in_array( $key, array( 'itcabmc-content', 'itc-work' ), true ) ) : ?>
-									<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Roles', 'itc-abilities-mcp' ); ?></a>
+									<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Permissions', 'itc-abilities-mcp' ); ?></a>
 								<?php elseif ( $fresh || ! $roles ) : ?>
 									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itcabmc-actions">
 										<input type="hidden" name="action" value="itcabmc_group">
@@ -316,7 +343,7 @@ final class Admin {
 			</div>
 			<?php if ( $pending ) : ?>
 				<div class="itcabmc-actions">
-					<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Roles', 'itc-abilities-mcp' ); ?></a>
+					<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Permissions', 'itc-abilities-mcp' ); ?></a>
 					<?php if ( is_string( $settings ) && preg_match( '/^options-[a-z]+\.php#[a-z0-9-]+$/D', $settings ) ) : ?>
 						<a class="button" href="<?php echo esc_url( admin_url( $settings ) ); ?>"><?php esc_html_e( 'Review settings', 'itc-abilities-mcp' ); ?></a>
 					<?php endif; ?>
@@ -328,7 +355,7 @@ final class Admin {
 				<input type="hidden" name="intent" value="<?php echo esc_attr( $intent ); ?>">
 				<?php wp_nonce_field( 'itcabmc_provider_' . $intent . '_' . $provider, 'itcabmc_nonce_' . $provider ); ?>
 				<?php submit_button( $off ? __( 'Turn on', 'itc-abilities-mcp' ) : __( 'Turn off', 'itc-abilities-mcp' ), 'secondary', '', false ); ?>
-				<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Roles', 'itc-abilities-mcp' ); ?></a>
+				<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Permissions', 'itc-abilities-mcp' ); ?></a>
 			</form>
 			<?php endif; ?>
 			<details class="itcabmc-provider-info">
@@ -368,7 +395,7 @@ final class Admin {
 		if ( AdapterLimits::providers() !== $next ) {
 			wp_die( esc_html__( 'Could not save this change.', 'itc-abilities-mcp' ) );
 		}
-		wp_safe_redirect( self::url( self::OVERVIEW, array( 'saved' => '1' ) ) );
+		wp_safe_redirect( self::url( self::SETTINGS, array( 'saved' => '1' ) ) );
 		exit;
 	}
 
@@ -396,7 +423,7 @@ final class Admin {
 			update_option( AbilityAccess::role_key( 'administrator' ), AbilityAccess::selection( array_unique( array_merge( $current, $names ) ) ), false );
 		}
 		self::mark_known( $names );
-		wp_safe_redirect( self::url( self::OVERVIEW, array( 'saved' => '1' ) ) );
+		wp_safe_redirect( self::url( self::SETTINGS, array( 'saved' => '1' ) ) );
 		exit;
 	}
 
@@ -411,7 +438,8 @@ final class Admin {
 			return;
 		}
 		echo '<div class="wrap itcabmc-admin">';
-		self::header( __( 'Roles', 'itc-abilities-mcp' ) );
+		self::header( __( 'Permissions', 'itc-abilities-mcp' ) );
+		echo '<p>' . esc_html__( 'Set defaults by role. Limit individual connections separately.', 'itc-abilities-mcp' ) . ' <a href="' . esc_url( self::url( self::CONNECTIONS ) ) . '">' . esc_html__( 'Connections', 'itc-abilities-mcp' ) . '</a></p>';
 		Settings::render_role_access();
 		echo '</div>';
 	}
@@ -455,6 +483,9 @@ final class Admin {
 		?>
 		<div class="wrap itcabmc-admin is-wide">
 			<?php self::header( __( 'Connections', 'itc-abilities-mcp' ) ); ?>
+			<?php AccessCheck::report( $rows ); ?>
+			<p><?php esc_html_e( 'Test AI access checks the next authenticated discovery response. Use the simulator for individual restrictions. Other clients and the default Adapter endpoint have separate permissions.', 'itc-abilities-mcp' ); ?></p>
+			<p><a class="button" href="<?php echo esc_url( self::url( WorkAdmin::PAGE ) . '#itc-assign' ); ?>"><?php esc_html_e( 'Assign selected content', 'itc-abilities-mcp' ); ?></a></p>
 			<?php if ( '' !== Request::query( 'ended' ) ) : ?>
 				<div class="notice notice-success inline"><p><?php esc_html_e( 'Connection ended on this site.', 'itc-abilities-mcp' ); ?></p></div>
 			<?php endif; ?>
@@ -495,7 +526,8 @@ final class Admin {
 							<td><a href="<?php echo esc_url( Settings::user_url( $row['user']->ID ) . '#itcabmc-connection-' . $item['uuid'] ); ?>"><?php echo esc_html( $row['user']->display_name ); ?></a></td>
 									<td><?php echo esc_html( wp_date( $format, (int) $item['created'] ) ); ?></td>
 									<td><?php echo $item['last_used'] ? esc_html( wp_date( $format, (int) $item['last_used'] ) ) : esc_html__( 'No recorded use', 'itc-abilities-mcp' ); ?></td>
-									<td><?php echo esc_html( Settings::ability_count( count( AbilityAccess::connection_abilities( $row['user']->ID, $item['uuid'] ) ) ) ); ?></td>
+									<td><?php echo esc_html( Settings::ability_count( count( AbilityAccess::connection_abilities( $row['user']->ID, $item['uuid'] ) ) ) ); ?>
+									<?php AccessCheck::button( $row['user']->ID, $item['uuid'] ); ?></td>
 								</tr>
 							<?php endforeach; ?>
 						</tbody>
@@ -528,11 +560,12 @@ final class Admin {
 		$entries  = array_reverse( Activity::entries() );
 		$format   = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
 		$outcomes = array(
-			'done'     => __( 'Done', 'itc-abilities-mcp' ),
-			'failed'   => __( 'Failed', 'itc-abilities-mcp' ),
-			'denied'   => __( 'Not allowed', 'itc-abilities-mcp' ),
-			'proposed' => __( 'Sent for review, page unchanged', 'itc-abilities-mcp' ),
-			'preview'  => __( 'Preview, nothing changed', 'itc-abilities-mcp' ),
+			'requested' => __( 'Access requested, no grant issued', 'itc-abilities-mcp' ),
+			'done'      => __( 'Done', 'itc-abilities-mcp' ),
+			'failed'    => __( 'Failed', 'itc-abilities-mcp' ),
+			'denied'    => __( 'Not allowed', 'itc-abilities-mcp' ),
+			'proposed'  => __( 'Sent for review, page unchanged', 'itc-abilities-mcp' ),
+			'preview'   => __( 'Preview, nothing changed', 'itc-abilities-mcp' ),
 		);
 		Activity::mark_seen();
 		?>

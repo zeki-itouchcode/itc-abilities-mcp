@@ -36,7 +36,7 @@ final class AbilityAccess {
 				array_filter(
 					$names,
 					static function ( mixed $name ): bool {
-						$ability = is_string( $name ) ? wp_get_ability( $name ) : null;
+						$ability = is_string( $name ) && ( ! function_exists( 'wp_has_ability' ) || wp_has_ability( $name ) ) ? wp_get_ability( $name ) : null;
 						return $ability && ConnectionPolicy::eligible( $ability );
 					}
 				)
@@ -206,6 +206,10 @@ final class AbilityAccess {
 		// Grants from the retired collection review (beta 6 and earlier) allow nothing until access is chosen again.
 		if ( ! is_array( $grant ) || isset( $grant['workflow'] ) ) {
 			return array();
+		}
+		if ( isset( $grant['assignment_v1'] ) ) {
+			$tools = is_array( $grant['assignment_v1'] ) ? $grant['assignment_v1'] : array();
+			return array_values( array_intersect( $policy, $tools, array_merge( WorkTools::names(), WorkTools::requests() ) ) );
 		}
 		return array_values( array_intersect( $policy, self::selected_names( $grant ) ) );
 	}

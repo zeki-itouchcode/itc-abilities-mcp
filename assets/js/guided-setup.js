@@ -7,6 +7,7 @@
 	const pending = setup.querySelector( '[data-setup-pending]' );
 	const panels = setup.querySelectorAll( '.itcabmc-person, #itcabmc-presets, #itcabmc-simulator' );
 	const choices = setup.querySelector( '[data-setup-choices]' );
+	const advanced = choices?.querySelector( '[data-setup-choice]' );
 	const custom = setup.querySelector( '[data-setup-custom]' );
 	const review = setup.querySelector( '[data-setup-review]' );
 	const session = setup.querySelector( '[data-setup-session] select' );
@@ -19,11 +20,13 @@
 		for ( const panel of panels ) panel.hidden = switching;
 
 		if ( choices && custom ) {
-			const changed = Array.from( choices.querySelectorAll( 'input' ) )
-				.some( input => input.checked !== input.defaultChecked );
 			custom.hidden = choices.elements.itcabmc_preset.value !== 'custom';
 			custom.disabled = custom.hidden;
+			const selected = choices.querySelector( '.itcabmc-advanced input[type=radio]:checked' );
+			if ( advanced ) advanced.textContent = selected ? ' · ' + selected.closest( 'label' ).querySelector( 'strong' ).textContent : '';
 			if ( review ) {
+				const changed = Array.from( choices.querySelectorAll( 'input:enabled' ) )
+					.some( input => input.checked !== input.defaultChecked );
 				review.hidden = changed;
 				const confirm = review.querySelector( '[name=itcabmc_confirm]' );
 				if ( ( changed || switching ) && confirm ) confirm.checked = false;

@@ -1,7 +1,7 @@
 <?php
 /** Disposable WP CLI only. Refuses real hosts and non-isolated installs. */
 use ItouchCode\AbilitiesMcp\{WorkQueue as Q, WorkTools, WorkAdmin, AbilityAccess as A, ConnectionPolicy as C, ClientRegistry, AccountAccess, ProviderChecks};
-use ItouchCode\AbilitiesMcp\Activity;
+use ItouchCode\AbilitiesMcp\{Activity, AccessCheck, AccessRequests};
 use WPMedia\MCP\OAuth\Auth\{JWT, SecretManager};
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || ! defined( 'WP_HTTP_BLOCK_EXTERNAL' ) || ! WP_HTTP_BLOCK_EXTERNAL || ! defined( 'DISABLE_WP_CRON' ) || ! DISABLE_WP_CRON || 'https://pilot.invalid' !== home_url() || 'local' !== wp_get_environment_type() || ! is_file( ABSPATH . '.itc-lab' ) ) {
 	throw new RuntimeException( 'Use a disposable local lab' );
@@ -17,6 +17,7 @@ $author = wp_insert_user(
 	array(
 		'user_login' => 'test-' . wp_generate_password( 9, false ),
 		'user_pass'  => wp_generate_password( 40 ),
+		'display_name' => 'Workshop Editor',
 		'role'       => 'editor',
 	)
 );
@@ -25,7 +26,7 @@ $client = ClientRegistry::site_client_id( 'mcp-remote' );
 $app    = WP_Application_Passwords::create_new_application_password(
 	$author,
 	array(
-		'name'   => 'QA',
+		'name'   => 'Demo assistant',
 		'app_id' => ClientRegistry::application_id( $client ),
 	)
 );
@@ -57,7 +58,7 @@ $outside     = wp_insert_post(
 );
 $bind        = static function ( $mode = 'propose' ) use ( $post, $author, $uuid ) {
 	wp_set_current_user( 1 );
-	$scope = Q::assign( $author, $uuid, array( $post ), $mode, 60, "summer workshop\nResearch & Development", 'Clarify the introduction', true );
+	$scope = Q::assign( $author, $uuid, array( $post ), $mode, 60, "summer workshop\nResearch & Development", 'Clarify the introduction', true, Q::revision( $author, $uuid ) );
 	expect_work( $scope, 'Assignment created' );
 	wp_set_current_user( $author );
 	return $scope;
@@ -80,20 +81,7 @@ $adminSubmit = static function ( array $form ) {
 		remove_filter( 'wp_redirect', $stop, -100 );
 		[$_POST, $_REQUEST, $_SERVER['REQUEST_METHOD']] = $before;}
 };
-$adminSubmit(
-	array(
-		'operation'  => 'assign',
-		'mode'       => 'inspect',
-		'connection' => $author . ':' . $uuid,
-		'items'      => '',
-		'pick'       => array( (string) $post ),
-		'brief'      => 'Check this page',
-		'duration'   => '30',
-		'confirm'    => '1',
-	)
-);
-expect_work( Q::scope( $author, $uuid )['ids'] === array( $post ), 'Admin form and selected content' );
-$scope = $bind();
+wp_set_current_user( $author );
 $token = JWT::encode(
 	array(
 		'iss'         => home_url(),
@@ -113,6 +101,83 @@ $req->set_body( '{}' );
 $run = static fn( $name, $input )=>wp_get_ability( 'itc-work/' . $name )->execute( $input );
 expect_work( is_wp_error( $run( 'find', array( 'query' => '' ) ) ), 'A direct call outside the authenticated connection is denied' );
 C::capture_request( null, array(), $req );
+expect_work( is_wp_error( $run( 'request-access', array( 'id' => $post, 'mode' => 'propose', 'reason' => 'test' ) ) ), 'Permission to request is opt-in' );
+$ask = array( 'id' => $post, 'mode' => 'propose', 'reason' => 'Clarify the introduction' );
+$withRequests = array_merge( $grant, WorkTools::requests() );
+A::save_user_override( $author, $withRequests );
+update_user_meta( $author, C::grant_key( $uuid ), A::selection( $withRequests ) );
+$requested = $run( 'request-access', $ask );
+expect_work( $requested, 'Submit request' );
+$receipt = array( 'request' => $requested['request'] );
+expect_work( $requested === $receipt + array( 'state' => 'pending' ) && $requested === $run( 'request-access', $ask ), 'Request deduplicates without returning content' );
+expect_work( is_wp_error( $run( 'request-access', array_replace( $ask, array( 'id' => $outside ) ) ) ) && is_wp_error( $run( 'request-status', array( 'request' => wp_generate_uuid4() ) ) ), 'Cannot displace an open request or guess another receipt' );
+expect_work( is_wp_error( AccessRequests::decide( $requested['request'], 'allow' ) ) && ! AccessCheck::begin( $author, $uuid ), 'Editor cannot grant access or initiate a verification' );
+wp_set_current_user( 1 );
+ob_start();
+AccessCheck::button( $author, $uuid );
+$form = ob_get_clean();
+expect_work( str_contains( $form, 'itcabmc_person=%23' . $author ) && str_contains( $form, 'itcabmc_session=' . wp_hash( $uuid ) ), 'Simulator selects the exact account and connection' );
+$pendingRequest = Q::records( false, true )->current();
+expect_work( $pendingRequest['id'] === $requested['request'] && 'expired' === AccessRequests::state( array_replace( $pendingRequest, array( 'at' => time() - DAY_IN_SECONDS ) ) ), 'Untouched requests expire after a day' );
+$oldRevision = Q::revision( $author, $uuid );
+if ( ( $args[0] ?? '' ) === 'preview' ) {
+	ob_start();
+	WorkAdmin::render();
+	$accessScreen = ob_get_clean();
+	expect_work( str_contains( $accessScreen, 'Approve once' ) && str_contains( $accessScreen, 'Approve for 30 minutes' ) && str_contains( $accessScreen, 'Decline' ), 'Admin request controls' );
+	file_put_contents( ABSPATH . '../request.html', $accessScreen );
+}
+$timed = ( $args[0] ?? '' ) === 'timed';
+$beforeDecision = time();
+$adminSubmit( array( 'operation' => $timed ? 'allow' : 'once', 'key' => $requested['request'], 'request_nonce' => wp_create_nonce( 'itcabmc_request_' . $requested['request'] ) ) );
+expect_work( is_wp_error( AccessRequests::decide( $requested['request'], 'allow' ) ) && is_wp_error( Q::assign( $author, $uuid, array( $outside ), 'inspect', 60, '', 'Obsolete form', false, $oldRevision ) ), 'Repeated approval and stale form refused' );
+expect_work( is_wp_error( Q::save_grant( $author, $uuid, A::selection( array() ), $oldRevision ) ), 'Permission form must match current assignment under lock' );
+expect_work( is_wp_error( Q::save_grant( $author, $uuid, A::selection( $grant ) ) ) && is_wp_error( Q::save_grant( $author, $uuid, A::FOLLOW_POLICY ) ), 'Old permission forms cannot restore direct actions' );
+wp_set_current_user( $author );
+if ( $timed ) {
+	$status = $run( 'request-status', $receipt );
+	$expiry = strtotime( $status['expires'] );
+	expect_work( ! $status['once'] && 'approved' === $status['state'] && $expiry >= $beforeDecision + 1800 && $expiry <= time() + 1800, 'Timed approval starts at the human decision and lasts 30 minutes' );
+	expect_work( $run( 'inspect', array( 'id' => $post ) ), 'Timed approval permits the selected page' );
+	expect_work( is_wp_error( $run( 'inspect', array( 'id' => $outside ) ) ) && get_post( $post )->post_content === $initial, 'Timed approval excludes the other page and makes no edit' );
+	wp_set_current_user( 1 );
+	expect_work( Q::revoke( Q::scope( $author, $uuid ) ), 'Revoke the timed assignment' );
+	wp_set_current_user( $author );
+	expect_work( is_wp_error( $run( 'inspect', array( 'id' => $post ) ) ), 'Revocation ends the 30-minute grant early' );
+	return;
+}
+expect_work( $run( 'request-status', $receipt )['once'] && ! $run( 'request-status', $receipt )['consumed'] && is_wp_error( $run( 'inspect', array( 'id' => $outside ) ) ) && is_wp_error( $run( 'analyze', array( 'id' => $post ) ) ), 'Only approved tools on one item' );
+$once = array( 'id' => $post, 'path' => '0', 'version' => $run( 'inspect', array( 'id' => $post ) )['version'], 'find' => 'Visit our studio for the summer workshop.', 'replacement' => 'Join our summer workshop at the studio.' );
+$first = $run( 'propose', $once );
+expect_work( $first, 'Submit one suggestion' );
+expect_work( $run( 'request-status', $receipt )['consumed'] && is_wp_error( $run( 'inspect', array( 'id' => $post ) ) ) && is_wp_error( $run( 'propose', $once ) ), 'One proposal closes content access' );
+wp_set_current_user( 1 );
+if ( ( $args[0] ?? '' ) === 'preview' ) {
+	ob_start();
+	WorkAdmin::render();
+	file_put_contents( ABSPATH . '../proposal.html', ob_get_clean() );
+}
+expect_work( Q::decide( $first['proposal'], 'approve' ), 'Human can still review the single suggestion' );
+if ( ( $args[0] ?? '' ) === 'preview' ) {
+	ob_start();
+	WorkAdmin::render();
+	file_put_contents( ABSPATH . '../approved.html', ob_get_clean() );
+}
+expect_work( Q::decide( $first['proposal'], 'undo' ), 'One-time suggestion is reversible' );
+$adminSubmit(
+	array(
+		'operation'  => 'assign',
+		'mode'       => 'inspect',
+		'connection' => $author . ':' . $uuid . ':' . Q::revision( $author, $uuid ),
+		'items'      => '',
+		'pick'       => array( (string) $post ),
+		'brief'      => 'Check this page',
+		'duration'   => '30',
+		'confirm'    => '1',
+	)
+);
+expect_work( Q::scope( $author, $uuid )['ids'] === array( $post ), 'Admin form and selected content' );
+$scope = $bind();
 expect_work( A::connection_abilities( $author, $uuid ) === WorkTools::names(), 'Scope blocks direct writes and publication' );
 expect_work( is_wp_error( $run( 'inspect', array( 'id' => $outside ) ) ), 'Unassigned post denied' );
 $found = $run( 'find', array( 'query' => 'studio' ) );
@@ -152,7 +217,20 @@ update_option( 'woocommerce_cart_page_id', $cart );
 $row = $proposal();
 expect_work( $row, 'Create pending proposal' );
 expect_work( $row === $proposal() && get_post( $post )->post_content === $initial, 'Idempotent replay, no page writes' );
+expect_work( $row === $run( 'propose', array_reverse( $input, true ) ), 'Property order does not change a retry' );
 $key = $row['proposal'];
+if ( ( $args[0] ?? '' ) === 'seed' ) {
+	wp_set_current_user( 1 );
+	$second = WP_Application_Passwords::create_new_application_password( $author, array( 'name' => 'Inherited', 'app_id' => ClientRegistry::application_id( $client ) ) );
+	$other = $second[1]['uuid'];
+	unset( $second );
+	AccountAccess::record_session( $author, $other, AccountAccess::authorization_state( $author ) );
+	update_user_meta( $author, C::grant_key( $other ), A::FOLLOW_POLICY );
+	expect_work( in_array( 'itcabmc-content/publish-post', A::connection_abilities( $author, $other ), true ), 'Second connection inherits publishing before assignment' );
+	expect_work( Q::assign( $author, $other, array( $post ), 'inspect', 5, '', 'Inherited case' ), 'Restrict inherited connection' );
+	update_option( 'itc_lab_race', compact( 'key', 'author', 'uuid', 'post', 'initial', 'other' ), false );
+	return;
+}
 expect_work( is_wp_error( $run( 'propose', array_replace( $input, array( 'replacement' => 'Try our studio' ) ) ) ) && $row === $proposal(), 'Second proposal never replaces original' );
 $summary = WorkAdmin::summary();
 expect_work( $summary['active'] > 0 && $summary['pending'] > 0 && $summary['nextExpiry'] > time() && ! str_contains( json_encode( $summary ), $uuid ) && ! str_contains( json_encode( $summary ), 'studio' ), 'Aggregate site summary' );
@@ -165,6 +243,20 @@ expect_work( str_contains( $screen, 'Approve and update live page' ) && str_cont
 if ( isset( $args[0] ) && $args[0] === 'preview' ) {
 	file_put_contents( ABSPATH . '../review.html', $screen );
 }
+$block = static fn( $new, $old ) => $old;
+add_filter( 'pre_update_option_itcabmc_change_' . $key, $block, 10, 2 );
+expect_work( is_wp_error( Q::decide( $key, 'approve' ) ) && get_post( $post )->post_content === $initial && 'pending' === get_option( 'itcabmc_change_' . $key )['state'], 'Failed receipt rolls back the edit' );
+remove_filter( 'pre_update_option_itcabmc_change_' . $key, $block );
+$lost = static function ( $sql ) use ( &$lost ) {
+	if ( 'COMMIT' === $sql ) {
+		global $wpdb;
+		remove_filter( 'query', $lost );
+		$wpdb->query( 'COMMIT' );
+		return '';
+	}
+	return $sql;
+};
+add_filter( 'query', $lost );
 Activity::record( $author, 'Local test', 'itc-work/propose', 'done' );
 $events = Activity::entries();
 expect_work( end( $events )['outcome'] === 'proposed', 'Proposal is not logged as an applied edit' );
@@ -175,7 +267,7 @@ $adminSubmit(
 		'proposal_nonce' => wp_create_nonce( 'itcabmc_decide_' . $key ),
 	)
 );
-expect_work( get_post( $post )->post_content !== $initial, 'Admin approval form' );
+expect_work( false === has_filter( 'query', $lost ) && get_post( $post )->post_content !== $initial, 'Admin reconciles a missed commit response' );
 expect_work( get_post( $post )->post_content === str_replace( $input['find'], $input['replacement'], $initial ) && 'publish' === get_post_status( $post ), 'Saved bytes and status' );
 expect_work( is_wp_error( Q::decide( $key, 'approve' ) ), 'No approval replay' );
 expect_work( Q::decide( $key, 'undo' ), 'Restore matching result' );
@@ -187,7 +279,10 @@ $make    = static function () use ( $post, $run, $input, $bind ) {
 	wp_set_current_user( 1 );
 	return array( $scope, $p['proposal'] );
 };
+$baseline = WorkAdmin::summary()['pending'];
+[$unused, $oldKey] = $make();
 [$s, $k] = $make();
+expect_work( $baseline + 1 === WorkAdmin::summary()['pending'] && is_wp_error( Q::decide( $oldKey, 'approve' ) ), 'Superseded proposals leave the active inbox' );
 expect_work( Q::decide( $k, 'reject' ) && is_wp_error( Q::decide( $k, 'approve' ) ), 'Rejection is terminal' );
 [$s, $k] = $make();
 expect_work( Q::revoke( $s ) && is_wp_error( Q::decide( $k, 'approve' ) ) && ! A::connection_abilities( $author, $uuid ), 'Revocation blocks access and saved approval' );
