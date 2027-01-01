@@ -81,7 +81,7 @@ final class Activity {
 	 * @param int    $user_id WordPress user ID.
 	 * @param string $app Connected client label.
 	 * @param string $ability Ability being evaluated.
-	 * @param string $outcome done, failed, preview or denied.
+	 * @param string $outcome done, failed, preview, correction or denied.
 	 */
 	public static function record( int $user_id, string $app, string $ability, string $outcome ): void {
 		if ( 'itc-work/propose' === $ability && 'done' === $outcome ) {

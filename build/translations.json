@@ -1,5 +1,5 @@
 {
-  "source": "6194ff991e2ce93b0743baea6523e0c5614dedee55eba65b698b82e328fd8096",
+  "source": "4aa873c208a18e3b3342d74a1bd2b5f08715eb0eae89a483f67546f2cf452124",
   "reviewed": {
     "itc-abilities-mcp-ar.po": "8ba6c8907dedb00d5072da80de2a8578e991cdd0efddee398b0d6cedc80ab114",
     "itc-abilities-mcp-de_DE.po": "0b104af400121346b2fa911137cf6a736a8b4d9791c15385f920a830d332a48d",
@@ -10,7 +10,7 @@
     "itc-abilities-mcp-it_IT.po": "80820ea282c33c158c14039220b9eb825902318dabea962124e5da3220a52061",
     "itc-abilities-mcp-ja.po": "e9ead4c98ad9d839d188bb0d6893d5d713a53b87690f06c41163387b157d32b1",
     "itc-abilities-mcp-nb_NO.po": "81199c04e021554bdec86726f708bb69372bf88198b6ff1ced1c77025e0d964a",
-    "itc-abilities-mcp-nl_NL.po": "369dcfff51fc933930dc2e90b92e672a0a9bd17b26a3320594f2175ad1b292e6",
+    "itc-abilities-mcp-nl_NL.po": "f2636d7fa3cac4ba11091b887f77321c870f7bef98f83701a727efef51ddef1c",
     "itc-abilities-mcp-pl_PL.po": "9ea1c630edecf546af2c33517235143fb1c97c5d045f1425219d3fb3f96045a3",
     "itc-abilities-mcp-pt_BR.po": "c78a0923bc7c6b80ad44e7ef61326781ff8b38dd609e48787e16a85044cc7f73",
     "itc-abilities-mcp-ru_RU.po": "4f49dc59d5294d52ec73542d86fd65c5b081ed2a3cce7922fc8de391e3e50af1",
@@ -28,7 +28,7 @@
     "itc-abilities-mcp-it_IT.mo": "fa835fe487f30980ad36ea59d5cef0094e42a47233b57cd27f66000f70709344",
     "itc-abilities-mcp-ja.mo": "2d44bf812a9d1456dc1acc01194ae537a94a175fd5dba1d492ba526b61d006f3",
     "itc-abilities-mcp-nb_NO.mo": "298593c4d951e96b8cb73aeedceb12a9e932b6a0310cc6b73d69670d60e11784",
-    "itc-abilities-mcp-nl_NL.mo": "b62c0ee9db5112d220dc1f6b80e3008197208c0ce00ef46b59e2eb58e86735df",
+    "itc-abilities-mcp-nl_NL.mo": "c555f7edec477d5894dc807b97dffe52285ba098f97850bc19cac4b70343e76b",
     "itc-abilities-mcp-pl_PL.mo": "3070f36da8f594e1250c8cdbd533795bbb82e55cea6d391b9a46d276c8883fce",
     "itc-abilities-mcp-pt_BR.mo": "152e7a2fe5d86d47bebdfe9b591c887aea48e191f9b0acf41d18da3f8f898733",
     "itc-abilities-mcp-ru_RU.mo": "c1a8e606c1e608e642227c3aa405186726d87db91da51ea009c9f7bf1d8d9eb1",

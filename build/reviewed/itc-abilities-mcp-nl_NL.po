@@ -14,8 +14,8 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: itc-abilities-mcp.php
-msgid "ITC Abilities MCP – AI Permissions & Access Control"
-msgstr "ITC Abilities MCP – AI Permissions & Access Control"
+msgid "ITC Abilities MCP"
+msgstr "ITC Abilities MCP"
 
 #. Plugin URI of the plugin
 #: itc-abilities-mcp.php

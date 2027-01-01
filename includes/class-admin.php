@@ -247,6 +247,7 @@ final class Admin {
 		<div class="wrap itcabmc-admin">
 			<?php self::header( __( 'Settings', 'itc-abilities-mcp' ) ); ?>
 			<div class="itcabmc-stack">
+				<?php ProtectionPolicy::render(); ?>
 				<section class="itcabmc-card">
 					<h2><?php esc_html_e( 'Site and sign-in', 'itc-abilities-mcp' ); ?></h2>
 					<a href="<?php echo esc_url( self::url( self::OVERVIEW ) . '#itcabmc-connection-setup' ); ?>"><?php esc_html_e( 'Configure assistant connections', 'itc-abilities-mcp' ); ?></a>
@@ -560,12 +561,13 @@ final class Admin {
 		$entries  = array_reverse( Activity::entries() );
 		$format   = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
 		$outcomes = array(
-			'requested' => __( 'Access requested, no grant issued', 'itc-abilities-mcp' ),
-			'done'      => __( 'Done', 'itc-abilities-mcp' ),
-			'failed'    => __( 'Failed', 'itc-abilities-mcp' ),
-			'denied'    => __( 'Not allowed', 'itc-abilities-mcp' ),
-			'proposed'  => __( 'Sent for review, page unchanged', 'itc-abilities-mcp' ),
-			'preview'   => __( 'Preview, nothing changed', 'itc-abilities-mcp' ),
+			'requested'  => __( 'Access requested, no grant issued', 'itc-abilities-mcp' ),
+			'done'       => __( 'Done', 'itc-abilities-mcp' ),
+			'failed'     => __( 'Failed', 'itc-abilities-mcp' ),
+			'denied'     => __( 'Not allowed', 'itc-abilities-mcp' ),
+			'correction' => __( 'Correction requested, nothing saved', 'itc-abilities-mcp' ),
+			'proposed'   => __( 'Sent for review, page unchanged', 'itc-abilities-mcp' ),
+			'preview'    => __( 'Preview, nothing changed', 'itc-abilities-mcp' ),
 		);
 		Activity::mark_seen();
 		?>

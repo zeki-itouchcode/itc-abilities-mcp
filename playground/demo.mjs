@@ -64,6 +64,7 @@ const evidence=()=>run(adminContext+String.raw`
 assert.match(await evidence(),/Waiting for discovery/);
 await discover(['itcabmc-content/create-draft-post']);
 assert.match(await evidence(),/Verified discovery of 1 permitted/);
+assert.match(await evidence(),/No direct ITC publishing or live editing tools are in scope/);
 const posts=[];
 async function demonstrate(){
   const title='Saturday pottery workshop · '+(posts.length+1);
@@ -141,6 +142,13 @@ async function requestTest(){
   assert.equal((await work('request-status',receipt)).consumed,false);
   await discover(['itc-work/request-status','itc-work/find','itc-work/inspect','itc-work/propose']);
   const {version}=await work('inspect',{id});
+  const bad=await rpc('tools/call',{name:'mcp-adapter-execute-ability',arguments:{ability_name:'itc-work/propose',parameters:{id,version,path:'0',find:'wheel throwing',replacement:'pottery for €20'}}});
+  assert.equal(bad.httpStatusCode,200);
+  const failure=JSON.parse(bad.text).result;
+  assert.equal(failure.isError,true);
+  assert.match(failure.content[0].text,/^\[itc-correction:protected_passage\].*Nothing saved/);
+  assert.equal((await work('request-status',receipt)).consumed,false);
+  assert.equal(await read(),content);
   const proposal=await work('propose',{id,version,path:'0',find:'wheel throwing',replacement:'pottery'});
   key=proposal.proposal;
   assert.equal(await read(),content);

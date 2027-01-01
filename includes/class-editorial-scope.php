@@ -94,13 +94,8 @@ final class EditorialScope {
 				&& array( $run[0], 'execute' ) === $run && array( $run[0], 'permitted' ) === $permit && in_array( $name, array_merge( WorkTools::names(), WorkTools::requests() ), true );
 		}
 		if ( str_starts_with( $name, 'itcabmc-content/' ) ) {
-			if ( is_array( $run ) && ( $run[0] ?? null ) instanceof ContentChange ) {
-				return array( $run[0], 'execute' ) === $run && array( $run[0], 'permitted' ) === $permit && $run[0]->ability_name() === $name;
-			}
-			$type = substr( $name, strlen( 'itcabmc-content/create-draft-' ) );
-			return DraftAbilities::name( 'create-draft', $type ) === $name
-				&& self::closure_matches( $run, DraftAbilities::class, __DIR__ . '/class-draft-abilities.php', array( 'type' => $type ) )
-				&& self::closure_matches( $permit, DraftAbilities::class, __DIR__ . '/class-draft-abilities.php', array( 'type' => $type ) );
+			return is_array( $run ) && ( $run[0] ?? null ) instanceof ContentChange && $run[0]->ability_name() === $name
+				&& array( $run[0], 'execute' ) === $run && array( $run[0], 'permitted' ) === $permit;
 		}
 		if ( str_starts_with( $name, 'itc-forms/' ) ) {
 			if ( ! self::provider_version( 'itc-forms', array( '0.15.6' ) ) ) {

@@ -187,7 +187,7 @@ final class AbilityAccess {
 	 * @param string $uuid Application Password UUID.
 	 */
 	public static function connection_abilities( int $user_id, string $uuid ): array {
-		$names = self::unscoped_abilities( $user_id, $uuid );
+		$names = array_values( array_diff( self::unscoped_abilities( $user_id, $uuid ), DraftAbilities::blocked() ) );
 		return WorkQueue::restrict( $user_id, $uuid, $names );
 	}
 

@@ -74,7 +74,7 @@ final class Settings {
 		$directory = dirname( __DIR__ );
 		$root      = $directory . '/itc-abilities-mcp.php';
 		wp_enqueue_style( 'itcabmc-admin', plugins_url( 'assets/settings.css', $root ), array(), (string) filemtime( $directory . '/assets/settings.css' ) );
-		if ( $personal || 'users_page_' . self::USER_PAGE === $hook || in_array( Admin::current_page(), array( Admin::OVERVIEW, Admin::ROLES, Admin::ACTIVITY ), true ) ) {
+		if ( $personal || 'users_page_' . self::USER_PAGE === $hook || in_array( Admin::current_page(), array( Admin::OVERVIEW, Admin::ROLES, Admin::ACTIVITY, Admin::SETTINGS ), true ) ) {
 			wp_enqueue_script( 'itcabmc-admin', plugins_url( 'assets/settings.js', $root ), array(), (string) filemtime( $directory . '/assets/settings.js' ), true );
 		}
 	}

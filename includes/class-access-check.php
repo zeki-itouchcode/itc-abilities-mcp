@@ -169,12 +169,34 @@ final class AccessCheck {
 	 * @param string $uuid Connection.
 	 */
 	private static function scope_details( int $user, string $uuid ): void {
-		$scope = WorkQueue::scope( $user, $uuid );
-		$names = AbilityAccess::connection_abilities( $user, $uuid );
+		$scope  = WorkQueue::scope( $user, $uuid );
+		$names  = AbilityAccess::connection_abilities( $user, $uuid );
+		$policy = ProtectionPolicy::current();
+		$live   = array();
+		foreach ( array( 'post', 'page' ) as $type ) {
+			$live[] = DraftAbilities::name( 'edit-published', $type );
+			$live[] = DraftAbilities::name( 'publish', $type );
+		}
+		$store = match ( $policy['store'] ) {
+			'read' => StoreProtection::reviewed_query() ? __( 'Only the reviewed product lookup can pass the store rule. Other permissions still apply.', 'itc-abilities-mcp' ) : __( 'The reviewed product lookup is unavailable. WooCommerce tools are blocked.', 'itc-abilities-mcp' ),
+			'block' => __( 'WooCommerce tools are blocked.', 'itc-abilities-mcp' ),
+			default => __( 'Existing permissions apply. No extra WooCommerce restriction is enabled.', 'itc-abilities-mcp' ),
+		};
 		?>
 		<section class="itcabmc-card">
 			<h2><?php esc_html_e( 'Current policy', 'itc-abilities-mcp' ); ?></h2>
 			<p><?php echo user_can( $user, 'publish_posts' ) ? esc_html__( 'The WordPress account can publish posts.', 'itc-abilities-mcp' ) : esc_html__( 'The WordPress account lacks the publish posts capability.', 'itc-abilities-mcp' ); ?></p>
+			<p><strong>
+				<?php
+				if ( $policy['review'] ) {
+					esc_html_e( 'Site protections prevent direct publishing and live edits through ITC.', 'itc-abilities-mcp' );
+				} elseif ( array_intersect( $names, $live ) ) {
+					esc_html_e( 'This connection includes a direct publishing or live editing tool. Check its scope below.', 'itc-abilities-mcp' );
+				} else {
+					esc_html_e( 'No direct ITC publishing or live editing tools are in scope.', 'itc-abilities-mcp' );
+				}
+				?>
+			</strong></p>
 			<?php if ( $scope && array_intersect( WorkTools::names(), $names ) ) : ?>
 				<p><?php esc_html_e( 'Assigned until', 'itc-abilities-mcp' ); ?> <?php echo esc_html( wp_date( 'Y-m-d H:i T', $scope['expires'] ) ); ?></p>
 				<ul>
@@ -187,6 +209,9 @@ final class AccessCheck {
 			<?php endif; ?>
 			<p><?php esc_html_e( 'Tools in scope', 'itc-abilities-mcp' ); ?> · <?php echo esc_html( $names ? implode( ', ', $names ) : __( 'None', 'itc-abilities-mcp' ) ); ?></p>
 			<p class="description"><?php esc_html_e( 'No content was fetched through MCP. Each action still checks the item and WordPress permissions. Verify writes, expiry and revocation on a disposable site.', 'itc-abilities-mcp' ); ?></p>
+			<p><strong><?php esc_html_e( 'Separate Adapter default server', 'itc-abilities-mcp' ); ?></strong> · <?php echo esc_html( $store ); ?>
+				<a href="<?php echo esc_url( Admin::url( Admin::SETTINGS ) . '#itcabmc-protections' ); ?>"><?php esc_html_e( 'Review site protections', 'itc-abilities-mcp' ); ?></a>
+			</p>
 		</section>
 		<?php
 	}

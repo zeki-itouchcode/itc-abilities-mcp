@@ -110,6 +110,7 @@ namespace {
 
 	function wp_unslash( mixed $value ): mixed { return $value; }
 	require dirname( __DIR__ ) . '/includes/class-editorial-scope.php';
+require dirname( __DIR__ ) . '/includes/class-protection-policy.php';
 require dirname( __DIR__ ) . '/includes/class-draft-abilities.php';
 require dirname( __DIR__ ) . '/includes/class-content-change.php';
 require dirname( __DIR__ ) . '/includes/class-request.php';

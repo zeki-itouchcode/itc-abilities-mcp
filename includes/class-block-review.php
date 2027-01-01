@@ -54,16 +54,18 @@ final class BlockReview {
 	 *
 	 * @param string $source Original post content.
 	 * @param string $path   Optional target path.
+	 * @param array  $reserved_types Block types reserved by the site.
 	 */
-	private function __construct( private string $source, private string $path = '' ) {}
+	private function __construct( private string $source, private string $path = '', private array $reserved_types = array() ) {}
 
 	/**
 	 * List zero-based block paths. Whitespace between siblings does not count.
 	 *
 	 * @param string $content Original post content.
+	 * @param array  $reserved_types Block types reserved by the site.
 	 */
-	public static function outline( string $content ): array {
-		$review = new self( $content );
+	public static function outline( string $content, array $reserved_types = array() ): array {
+		$review = new self( $content, '', $reserved_types );
 		return $review->read() ? $review->items : array();
 	}
 
@@ -127,7 +129,11 @@ final class BlockReview {
 			if ( ! $markup ) {
 				return false;
 			}
-			$editable      = $allowed && $markup['editable'] && ! isset( $block['attrs']['metadata']['bindings'] ) && empty( $block['attrs']['lock'] );
+			$classes       = $block['attrs']['className'] ?? '';
+			$locked        = ! $allowed || in_array( $type, $this->reserved_types, true ) || ! is_string( $classes ) ||
+				preg_match( '/(?:^|\s)itc-protect(?:\s|$)/', $classes ) || $markup['protected'] ||
+				isset( $block['attrs']['metadata']['bindings'] ) || ! empty( $block['attrs']['lock'] ) || isset( $block['attrs']['templateLock'] );
+			$editable      = ! $locked && $markup['editable'];
 			$this->items[] = array(
 				'path'     => $path,
 				'type'     => $type,
@@ -139,7 +145,7 @@ final class BlockReview {
 			$positions     = array();
 			foreach ( $block['innerContent'] as $fragment ) {
 				if ( null === $fragment ) {
-					$children = $allowed && $markup['container'] && empty( $block['attrs']['lock'] ) && ! isset( $block['attrs']['templateLock'] );
+					$children = ! $locked && $markup['container'];
 					if ( ! isset( $block['innerBlocks'][ $child ] ) || ! $this->walk( array( $block['innerBlocks'][ $child ] ), $path . '.', $children, $child ) ) {
 						return false;
 					}
@@ -188,6 +194,7 @@ final class BlockReview {
 		$children  = 0;
 		$text      = '';
 		$writable  = false;
+		$protected = false;
 		while ( $processor->next_token() ) {
 			$token = $processor->get_token_type();
 			if ( '#text' === $token ) {
@@ -219,6 +226,10 @@ final class BlockReview {
 				}
 				continue;
 			}
+			if ( $processor->has_class( 'itc-protect' ) || $processor->has_class( 'wp-element-button' ) ||
+				$processor->has_class( 'wp-block-button__link' ) || 'button' === strtolower( (string) $processor->get_attribute( 'role' ) ) ) {
+				$protected = true;
+			}
 			if ( ! $tags ) {
 				++$roots;
 				$editable = $editable && in_array( $tag, self::ROOTS[ $type ] ?? array(), true );
@@ -239,7 +250,7 @@ final class BlockReview {
 			return array();
 		}
 		$editable = $editable && $writable && ( $plain || 1 === $roots ) && ( ! $children || $container ) && ! strpbrk( $text, '[]{}<>' );
-		return compact( 'html', 'text', 'editable', 'container' );
+		return compact( 'html', 'text', 'editable', 'container', 'protected' );
 	}
 
 	/**
@@ -250,14 +261,15 @@ final class BlockReview {
 	 * @param string $path        Path returned by outline().
 	 * @param string $find        Exact visible text, without markup.
 	 * @param string $replacement Plain text to insert.
+	 * @param array  $reserved_types Block types reserved by the site.
 	 */
-	public static function replace( string $content, string $path, string $find, string $replacement ): string|WP_Error {
+	public static function replace( string $content, string $path, string $find, string $replacement, array $reserved_types = array() ): string|WP_Error {
 		if ( strlen( $path ) > 64 || strlen( $find ) > 2000 || strlen( $replacement ) > 2000 || '' === trim( $find ) ||
 			$find === $replacement || ! preg_match( '//u', $find ) || ! preg_match( '//u', $replacement ) ||
 			preg_match( '/[\x00-\x1f\x7f<>\[\]{}\x{202a}-\x{202e}\x{2066}-\x{2069}]/u', $replacement ) ) {
 			return new WP_Error( 'invalid_passage', __( 'Choose a short passage and provide different plain text without markup or shortcodes.', 'itc-abilities-mcp' ) );
 		}
-		$review = new self( $content, $path );
+		$review = new self( $content, $path, $reserved_types );
 		if ( ! $review->read() || ! $review->target ) {
 			return new WP_Error( 'block_unavailable', __( 'Choose an editable block from the current outline.', 'itc-abilities-mcp' ) );
 		}
@@ -353,7 +365,7 @@ final class BlockReview {
 	 * @param string $before Original visible text.
 	 * @param string $after  Proposed visible text.
 	 */
-	private static function preserved( string $before, string $after ): bool {
+	public static function preserved( string $before, string $after ): bool {
 		$number   = '[+−-]?\p{N}++(?:[.,\x{a0}\x{202f}\x27’ ]\p{N}++)*+';
 		$currency = '(?:\p{Sc}|(?<!\p{L})(?:USD|EUR|GBP|JPY|CAD|AUD|CHF|TRY|INR|dollars?|euros?|pounds?)(?!\p{L}))';
 		$patterns = array(

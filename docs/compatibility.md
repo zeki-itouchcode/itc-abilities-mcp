@@ -15,6 +15,10 @@
 | [Media Workspace](https://itouchcode.com/docs/media-workspace/changelog/) | Reviewed bindings retained | No installed-provider claim in this run |
 | [WooCommerce](https://wordpress.org/plugins/woocommerce/), [ACF](https://wordpress.org/plugins/advanced-custom-fields/), [Elementor](https://wordpress.org/plugins/elementor/), [Yoast](https://wordpress.org/plugins/wordpress-seo/) and [Rank Math](https://wordpress.org/plugins/seo-by-rank-math/) | [Recorded version-specific checks](field-review.md#integration-coverage) for page diagnostics and protected content | No general editing, SEO outcome or order access claim |
 
+### WooCommerce on the default Adapter server
+
+On WordPress 7.2 with Adapter 0.7.4, the isolated test covers WooCommerce 11.3.1 and 11.4.2. The optional lookup rule accepts only `woocommerce/products-query` with reviewed implementation files, callbacks, declarations and no additional query filters or product extension fields. A changed or unknown implementation is withheld. A permitted query can include private product information. This rule does not expose products through ITC sign-in.
+
 ## Client setup and proof
 
 Use a disposable HTTPS site with pretty permalinks. Open **ITC MCP → Overview**, choose a dedicated account, review the permission changes and copy the ITC sign-in URL. Select the app under connection instructions. The plugin generates the exact URL, alias and connection snippet for the site. Keep credentials and session tokens out of prompts and reports.

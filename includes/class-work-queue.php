@@ -382,29 +382,30 @@ final class WorkQueue {
 	 * @param array   $input One edit.
 	 * @param array   $scope Assignment.
 	 */
-	private static function change( WP_Post $post, array $input, array $scope ): string|WP_Error {
+	private static function change( WP_Post $post, array $input, array $scope ): array|WP_Error {
 		if ( self::version( $post ) !== $input['version'] || 'propose' !== $scope['mode'] ||
 			ProviderChecks::protected_page( $post ) ) {
 			return new WP_Error( 'conflict', __( 'Refresh the outline. Changed, checkout, cart or builder-managed pages cannot be edited here.', 'itc-abilities-mcp' ) );
 		}
 		$before = $post->post_content;
-		$after  = BlockReview::replace( $before, $input['path'], $input['find'], $input['replacement'] );
+		$after  = BlockReview::replace( $before, $input['path'], $input['find'], $input['replacement'], ProtectionPolicy::current()['blocks'] );
 		if ( is_wp_error( $after ) ) {
-			return $after;
+			return ContentProtection::correction( $after );
 		}
 		if ( $after === $before || strlen( $after ) > self::MAX_BYTES ) {
-			return new WP_Error( 'no_change', __( 'No eligible change.', 'itc-abilities-mcp' ) );
+			return ContentProtection::correction( new WP_Error( 'no_change', __( 'No eligible change.', 'itc-abilities-mcp' ) ) );
 		}
-		foreach ( $scope['terms'] as $term ) {
-			if ( substr_count( $before, $term ) !== substr_count( $after, $term ) ||
-				substr_count( html_entity_decode( wp_strip_all_tags( $before ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ), $term ) !== substr_count( html_entity_decode( wp_strip_all_tags( $after ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ), $term ) ) {
-				return new WP_Error( 'protected', __( 'A protected phrase would change.', 'itc-abilities-mcp' ) );
-			}
+		$checks = ContentProtection::check( $post, $after, $scope['terms'] );
+		if ( is_wp_error( $checks ) ) {
+			return $checks;
 		}
 		if ( array_diff( BlockReview::inspect( $after ), BlockReview::inspect( $before ) ) ) {
-			return new WP_Error( 'quality', __( 'The change introduces a new content issue.', 'itc-abilities-mcp' ) );
+			return ContentProtection::correction( new WP_Error( 'quality', __( 'The change introduces a new content issue.', 'itc-abilities-mcp' ) ) );
 		}
-		return $after;
+		return array(
+			'content' => $after,
+			'checks'  => $checks,
+		);
 	}
 
 	/**
@@ -437,11 +438,12 @@ final class WorkQueue {
 		if ( get_current_user_id() !== $scope['user'] || ! self::can_propose( $scope, $post->ID ) ) {
 			return self::denied();
 		}
-		$after = self::change( $post, $input, $scope );
-		if ( is_wp_error( $after ) ) {
-			return $after;
+		$change = self::change( $post, $input, $scope );
+		if ( is_wp_error( $change ) ) {
+			return $change;
 		}
-		$key = hash( 'sha256', $scope['id'] . ':' . $post->ID );
+		$after = $change['content'];
+		$key   = hash( 'sha256', $scope['id'] . ':' . $post->ID );
 		ksort( $input );
 		$entry = array(
 			'id'     => $key,
@@ -453,6 +455,7 @@ final class WorkQueue {
 			'input'  => $input,
 			'before' => $post->post_content,
 			'after'  => $after,
+			'checks' => $change['checks'],
 			'state'  => 'pending',
 		);
 		// WordPress add_option() upserts on collisions. A retry must never overwrite a reviewed change.
@@ -479,6 +482,7 @@ final class WorkQueue {
 			'status'        => 'pending',
 			'post'          => $post->ID,
 			'saved_to_page' => false,
+			'checks'        => $change['checks'],
 		);
 	}
 
@@ -560,6 +564,10 @@ final class WorkQueue {
 					return self::denied();
 				}
 				$post = new WP_Post( $raw );
+				require_once ABSPATH . 'wp-admin/includes/post.php';
+				if ( wp_check_post_lock( $post_id ) ) {
+					return new WP_Error( 'content_locked', __( 'Someone else is editing this item. Try again when they finish.', 'itc-abilities-mcp' ) );
+				}
 				if ( ProviderChecks::protected_page( $post ) || self::version( $post ) !== ( $undo ? $row['written'] : $row['input']['version'] ) ) {
 					return new WP_Error( 'conflict', __( 'The page changed. No overwrite was attempted.', 'itc-abilities-mcp' ) );
 				}
@@ -568,10 +576,14 @@ final class WorkQueue {
 					if ( ( $scope['id'] ?? '' ) !== $row['job'] || ! self::can_propose( $scope, $post_id, true ) ) {
 						return self::denied();
 					}
-					$content = self::change( $post, $row['input'], $scope );
-					if ( $content !== $row['after'] || time() >= $scope['expires'] ) {
+					$change = self::change( $post, $row['input'], $scope );
+					if ( is_wp_error( $change ) || $change['content'] !== $row['after'] || time() >= $scope['expires'] ) {
 						return self::denied();
 					}
+					$content       = $change['content'];
+					$row['checks'] = $change['checks'];
+				} elseif ( is_wp_error( ContentProtection::check( $post, $content ) ) ) {
+					return self::denied();
 				}
 				clean_post_cache( $post_id );
 				$result = wp_update_post(

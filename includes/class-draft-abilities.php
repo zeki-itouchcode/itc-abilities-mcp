@@ -56,8 +56,9 @@ final class DraftAbilities {
 			'page' => __( 'Create a draft page', 'itc-abilities-mcp' ),
 			default => sprintf( /* translators: %s: singular post type label. */ __( 'Create draft: %s', 'itc-abilities-mcp' ), $object->labels->singular_name ),
 		};
+		$create = new ContentChange( $type, 'create-draft' );
 		$registry->register(
-			self::name( 'create-draft', $type ),
+			$create->ability_name(),
 			array(
 				'label'               => $label,
 				'description'         => __( 'Save a new draft for the signed-in user and return its editor link. Each call creates a separate draft.', 'itc-abilities-mcp' ),
@@ -82,8 +83,8 @@ final class DraftAbilities {
 					),
 					'required'   => array( 'id', 'edit_url' ),
 				),
-				'permission_callback' => static fn (): bool => self::offered( $type ) && current_user_can( get_post_type_object( $type )->cap->create_posts ),
-				'execute_callback'    => static fn ( array $input ) => self::create( $type, $input ),
+				'permission_callback' => array( $create, 'permitted' ),
+				'execute_callback'    => array( $create, 'execute' ),
 				'meta'                => array(
 					'mcp'                   => array( 'public' => true ),
 					'itcabmc_post_type'     => $type,
@@ -125,6 +126,19 @@ final class DraftAbilities {
 		);
 	}
 
+	/** Site-wide veto for both MCP catalogs and execution. Keep the saved grants intact. */
+	public static function blocked(): array {
+		if ( ! ProtectionPolicy::current()['review'] ) {
+			return array();
+		}
+		$blocked = array();
+		foreach ( array( 'post', 'page' ) as $type ) {
+			$blocked[] = self::name( 'edit-published', $type );
+			$blocked[] = self::name( 'publish', $type );
+		}
+		return $blocked;
+	}
+
 	/**
 	 * Check whether this post type can use the editorial abilities.
 	 *
@@ -151,41 +165,5 @@ final class DraftAbilities {
 			)
 		);
 		return 'itcabmc-content/' . $action . '-' . $key;
-	}
-
-	/**
-	 * Create a draft after validating its type and fields.
-	 *
-	 * @param string $type WordPress post type.
-	 * @param array  $input Submitted operation fields.
-	 */
-	private static function create( string $type, array $input ): array|\WP_Error {
-		$title = sanitize_text_field( $input['title'] );
-		if ( '' === $title ) {
-			return new \WP_Error( 'empty_title', __( 'Enter a draft title.', 'itc-abilities-mcp' ) );
-		}
-		$activity = new EditorialActivity();
-		$id       = $activity->write(
-			static fn () => wp_insert_post(
-				wp_slash(
-					array(
-						'post_type'    => $type,
-						'post_status'  => 'draft',
-						'post_author'  => get_current_user_id(),
-						'post_title'   => $title,
-						'post_content' => wp_kses_post( $input['content'] ),
-					)
-				),
-				true
-			)
-		);
-		if ( is_wp_error( $id ) ) {
-			return $id;
-		}
-		$activity->committed( self::name( 'create-draft', $type ), $id );
-		return array(
-			'id'       => $id,
-			'edit_url' => (string) get_edit_post_link( $id, 'raw' ),
-		);
 	}
 }

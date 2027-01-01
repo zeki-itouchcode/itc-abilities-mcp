@@ -1,7 +1,7 @@
 <?php
 /** Disposable WP CLI only. Refuses real hosts and non-isolated installs. */
 use ItouchCode\AbilitiesMcp\{WorkQueue as Q, WorkTools, WorkAdmin, AbilityAccess as A, ConnectionPolicy as C, ClientRegistry, AccountAccess, ProviderChecks};
-use ItouchCode\AbilitiesMcp\{Activity, AccessCheck, AccessRequests};
+use ItouchCode\AbilitiesMcp\{Activity, AccessCheck, AccessRequests, ProtectionPolicy};
 use WPMedia\MCP\OAuth\Auth\{JWT, SecretManager};
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || ! defined( 'WP_HTTP_BLOCK_EXTERNAL' ) || ! WP_HTTP_BLOCK_EXTERNAL || ! defined( 'DISABLE_WP_CRON' ) || ! DISABLE_WP_CRON || 'https://pilot.invalid' !== home_url() || 'local' !== wp_get_environment_type() || ! is_file( ABSPATH . '.itc-lab' ) ) {
 	throw new RuntimeException( 'Use a disposable local lab' );
@@ -39,6 +39,8 @@ A::save_user_override( $author, $grant );
 update_user_meta( $author, C::grant_key( $uuid ), A::selection( $grant ) );
 expect_work( A::connection_abilities( $author, $uuid ) === array_slice( $grant, -2 ), 'No assignment grants by default' );
 $initial     = '<!-- wp:paragraph --><p>Visit our studio for the summer workshop. Research &amp; Development. €49</p><!-- /wp:paragraph -->';
+$initial .= '<!-- wp:buttons --><div class="wp-block-buttons"><!-- wp:button --><div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="/book">Book</a></div><!-- /wp:button --></div><!-- /wp:buttons -->';
+$initial .= '<!-- wp:shortcode -->[contact-form-7 id="5"]<!-- /wp:shortcode -->';
 $post        = wp_insert_post(
 	array(
 		'post_type'    => 'page',
@@ -148,8 +150,11 @@ if ( $timed ) {
 }
 expect_work( $run( 'request-status', $receipt )['once'] && ! $run( 'request-status', $receipt )['consumed'] && is_wp_error( $run( 'inspect', array( 'id' => $outside ) ) ) && is_wp_error( $run( 'analyze', array( 'id' => $post ) ) ), 'Only approved tools on one item' );
 $once = array( 'id' => $post, 'path' => '0', 'version' => $run( 'inspect', array( 'id' => $post ) )['version'], 'find' => 'Visit our studio for the summer workshop.', 'replacement' => 'Join our summer workshop at the studio.' );
+$bad = $run( 'propose', array_replace( $once, array( 'replacement' => 'Book for €50.' ) ) );
+expect_work( is_wp_error( $bad ) && 'revise' === $bad->get_error_data()['action'] && false === $bad->get_error_data()['saved_to_page'] && ! $run( 'request-status', $receipt )['consumed'] && get_post( $post )->post_content === $initial, 'Invalid price requests correction without using the grant or changing the page' );
 $first = $run( 'propose', $once );
 expect_work( $first, 'Submit one suggestion' );
+expect_work( 1 === $first['checks']['links'] && 1 === $first['checks']['buttons'] && 1 === $first['checks']['shortcodes'], 'Proposal reports protected sources' );
 expect_work( $run( 'request-status', $receipt )['consumed'] && is_wp_error( $run( 'inspect', array( 'id' => $post ) ) ) && is_wp_error( $run( 'propose', $once ) ), 'One proposal closes content access' );
 wp_set_current_user( 1 );
 if ( ( $args[0] ?? '' ) === 'preview' ) {
@@ -157,12 +162,26 @@ if ( ( $args[0] ?? '' ) === 'preview' ) {
 	WorkAdmin::render();
 	file_put_contents( ABSPATH . '../proposal.html', ob_get_clean() );
 }
+$originalPolicy = ProtectionPolicy::current();
+update_option( ProtectionPolicy::OPTION, 'damaged' );
+expect_work( is_wp_error( Q::decide( $first['proposal'], 'approve' ) ) && $initial === get_post( $post )->post_content, 'Unreadable policy pauses edits' );
+update_option( ProtectionPolicy::OPTION, $originalPolicy );
+update_post_meta( $post, '_edit_lock', time() . ':' . $author );
+expect_work( is_wp_error( Q::decide( $first['proposal'], 'approve' ) ) && $initial === get_post( $post )->post_content, 'Do not overwrite a colleague editing this post' );
+delete_post_meta( $post, '_edit_lock' );
+update_option( ProtectionPolicy::OPTION, array_replace( $originalPolicy, array( 'blocks' => array( 'core/paragraph' ) ) ) );
+expect_work( is_wp_error( Q::decide( $first['proposal'], 'approve' ) ) && $initial === get_post( $post )->post_content && ! WorkAdmin::summary()['pending'], 'Changed site policy stops a pending approval' );
+update_option( ProtectionPolicy::OPTION, $originalPolicy );
 expect_work( Q::decide( $first['proposal'], 'approve' ), 'Human can still review the single suggestion' );
 if ( ( $args[0] ?? '' ) === 'preview' ) {
 	ob_start();
 	WorkAdmin::render();
 	file_put_contents( ABSPATH . '../approved.html', ob_get_clean() );
 }
+$approvedContent = str_replace( $once['find'], $once['replacement'], $initial );
+update_option( ProtectionPolicy::OPTION, array_replace( $originalPolicy, array( 'terms' => array( 'Join our summer workshop' ) ) ) );
+expect_work( is_wp_error( Q::decide( $first['proposal'], 'undo' ) ) && $approvedContent === get_post( $post )->post_content, 'Approval preserved CTA and form, new wording rule blocks undo' );
+update_option( ProtectionPolicy::OPTION, $originalPolicy );
 expect_work( Q::decide( $first['proposal'], 'undo' ), 'One-time suggestion is reversible' );
 $adminSubmit(
 	array(

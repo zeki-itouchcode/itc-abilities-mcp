@@ -51,6 +51,19 @@ An assignment narrows one ITC OAuth session to the selected actions. The underly
 
 Only eligible posts and pages up to 256 KiB are included, up to 20 per assignment. Inspection is limited to 400 blocks. Supported edits include ordinary paragraph, heading and list-item text inside supported containers and plain classic text. Keep links, prices, numbers, protected phrases and markup intact. Checkout, cart and Elementor-managed pages require manual editing. The checks are aids to review. Verify factual claims, the final layout, links and accessibility yourself. Undo restores the stored content. It cannot reverse actions a third-party plugin already performed on save.
 
+## Site protections
+
+Open **ITC MCP → Settings → Site protections** as an administrator. Preview the changes, check the old and new values and confirm. These limits can narrow access. They never add an action to a grant.
+
+- **Require review in WordPress** hides ITC publishing and direct edits to published posts and pages on both catalogs and refuses those calls at execution. It does not convert an attempted direct edit to a proposal. For a live edit, choose the suggestion workflow. Publish new drafts from WordPress. Turning the rule off makes existing grants effective again.
+- **Block all WooCommerce tools** covers the WooCommerce provider on the Adapter default server. **Reviewed product lookup only** keeps one eligible query subject to all other limits. Strict default-server mode can still block it. Verify the permissions of other servers, custom tools and REST clients separately.
+- Select a paragraph or group in the block editor, choose **Protect from ITC edits** in the block sidebar and save. This writes the ordinary `itc-protect` CSS class. A protected parent reserves its children. The marker is visible in content and can be removed in WordPress. It survives deactivation. It provides no confidentiality.
+- Add block types such as `core/heading` or case-sensitive phrases, one per line. A phrase check compares occurrence counts in source and decoded plain text. Protect the whole block when wording must stay in the same context. **Reuse a protection policy** includes the phrases. Review the text before copying settings between clients.
+
+On an eligible change, ITC compares stored text and markup. The counts in Requests cover links, buttons, and recognized form references. A link styled as a button may count in both categories. The check never follows links, renders templates or submits a form. For a working booking flow, test the actual page separately.
+
+The Adapter forwards a rejected text edit as an error with a marker such as `[itc-correction:protected_passage]`. After this marker a client can submit a revised passage within the same assignment. A validation refusal does not consume the one-suggestion allowance. The tool asks clients to stop after one revision. Clients control retries. On a conflict or uncertain save, inspect the receipt and stored content before taking further action. The plugin never contacts a model to rewrite text.
+
 ## Comparing separate sites
 
 Use **Requests → Agency overview** to download a summary on each site. A local operator can also run `wp itc-work summary` inside the intended site. Select the JSON files together on any one of the dashboards. The browser keeps the newest summary per site for that view. It prioritizes pending reviews, flags paused sites, and marks snapshots after 24 hours or the next active expiry. No background refresh, cross-site permissions, shared credentials or remote writes. Summary files are unverified, private and separate from optional product research.

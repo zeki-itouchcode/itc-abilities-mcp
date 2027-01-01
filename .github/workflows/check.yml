@@ -15,6 +15,7 @@ jobs:
       - run: composer validate --strict
       - run: composer install --no-dev --no-plugins --no-interaction
       - run: git ls-files '*.php' -z | xargs -0 -n1 php -l
+      - run: git ls-files 'assets/*.js' -z | xargs -0 -n1 node --check
       - name: Check shipped PHP against WordPress Coding Standards
         run: |
           composer global config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true

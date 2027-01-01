@@ -37,6 +37,23 @@ $check( BlockReview::replace( $entities, '0', 'Tea &', 'Tea or' ) === str_replac
 $check( BlockReview::replace( 'Classic words', '0', 'words', 'text' ) === 'Classic text', 'Classic text failed.' );
 $check( BlockReview::replace( 'One &amp; two', '0', 'One & two', 'Both' ) === 'Both', 'Classic entities failed.' );
 
+// A reserved container prevents editing its descendants without locking a sibling.
+$group = '<!-- wp:group --><div class="wp-block-group">' . $paragraph( 'Book a call' ) . '</div><!-- /wp:group -->';
+foreach ( array(
+	str_replace( '<!-- wp:group -->', '<!-- wp:group {"className":"hero itc-protect light"} -->', $group ),
+	str_replace( 'wp-block-group', 'itc-protect wp-block-group', $group ),
+	str_replace( 'wp-block-group', 'wp-element-button', $group ),
+	str_replace( '<div ', '<div role="button" ', $group ),
+) as $locked ) {
+	$source = $locked . $paragraph( 'Open' );
+	$items = BlockReview::outline( $source );
+	$check( 3 === count( $items ) && ! $items[1]['editable'] && $items[2]['editable'], 'Only the marked subtree should be locked.' );
+	$check( is_wp_error( BlockReview::replace( $source, '0.0', 'Book', 'Cancel' ) ), 'Cannot edit nested CTA.' );
+	$check( str_ends_with( BlockReview::replace( $source, '1', 'Open', 'Next' ), $paragraph( 'Next' ) ), 'Sibling should remain editable.' );
+}
+$check( BlockReview::outline( $group )[1]['editable'] && ! BlockReview::outline( $group, array( 'core/group' ) )[1]['editable'], 'Reserved block types must cover nested text.' );
+$check( is_wp_error( BlockReview::replace( $group, '0.0', 'Book', 'Cancel', array( 'core/group' ) ) ), 'Direct replacement must use the same block policy.' );
+
 $denied = array(
 	array( $content, '0', 'news', 'guides' ),
 	array( $content, '0', 'old', 'new' ),

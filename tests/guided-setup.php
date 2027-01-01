@@ -16,7 +16,7 @@ namespace {
 	use ItouchCode\AbilitiesMcp\GuidedSetup;
 	use ItouchCode\AbilitiesMcp\WorkTools;
 
-	foreach ( [ 'content-change', 'draft-abilities', 'editorial-scope', 'ability-access', 'account-access', 'connection-policy', 'client-registry', 'levels', 'permission-hint', 'network-settings', 'admin', 'settings', 'request', 'work-queue', 'work-tools', 'work-admin', 'guided-setup' ] as $part ) {
+	foreach ( [ 'protection-policy', 'content-change', 'draft-abilities', 'editorial-scope', 'ability-access', 'account-access', 'connection-policy', 'client-registry', 'levels', 'permission-hint', 'network-settings', 'admin', 'settings', 'request', 'work-queue', 'work-tools', 'work-admin', 'guided-setup' ] as $part ) {
 		require dirname( __DIR__ ) . '/includes/class-' . $part . '.php';
 	}
 

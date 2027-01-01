@@ -237,7 +237,7 @@ final class WorkAdmin {
 			return 'superseded';
 		}
 		$post = get_post( $row['post'] );
-		if ( ! $post || WorkQueue::version( $post ) !== $row['input']['version'] || ProviderChecks::protected_page( $post ) ) {
+		if ( ! $post || WorkQueue::version( $post ) !== $row['input']['version'] || is_wp_error( ContentProtection::check( $post, $row['after'], $scope['terms'] ) ) ) {
 			return 'changed';
 		}
 		return WorkQueue::can_propose( $scope, $row['post'], true ) ? 'pending' : 'closed';
@@ -412,7 +412,7 @@ final class WorkAdmin {
 		$states = array(
 			'superseded' => __( 'Superseded', 'itc-abilities-mcp' ),
 			'closed'     => __( 'Access ended', 'itc-abilities-mcp' ),
-			'changed'    => __( 'Content changed', 'itc-abilities-mcp' ),
+			'changed'    => __( 'Content or protections changed', 'itc-abilities-mcp' ),
 			'pending'    => __( 'Pending', 'itc-abilities-mcp' ),
 			'approved'   => __( 'Approved', 'itc-abilities-mcp' ),
 			'rejected'   => __( 'Rejected', 'itc-abilities-mcp' ),
@@ -429,11 +429,32 @@ final class WorkAdmin {
 			</h3>
 			<div class="itc-work-diff"><div><b><?php esc_html_e( 'Before', 'itc-abilities-mcp' ); ?></b><p><?php echo esc_html( $row['input']['find'] ); ?></p></div>
 			<div><b><?php esc_html_e( 'Proposed', 'itc-abilities-mcp' ); ?></b><p><?php echo esc_html( $row['input']['replacement'] ); ?></p></div></div>
+			<?php if ( $valid && ( $pending || 'approved' === $row['state'] ) && isset( $row['checks'] ) ) : ?>
+				<p><strong><?php echo $pending ? esc_html__( 'Source checks passed', 'itc-abilities-mcp' ) : esc_html__( 'Saved text matches the approved change', 'itc-abilities-mcp' ); ?></strong>
+				<?php
+				$checks = $row['checks'];
+				$forms  = (int) $checks['forms'] + (int) $checks['shortcodes'];
+				echo ' · ' . esc_html(
+					implode(
+						' · ',
+						array(
+							/* translators: %d is the number of links in the stored source. */
+							sprintf( _n( '%d link', '%d links', $checks['links'], 'itc-abilities-mcp' ), $checks['links'] ),
+							/* translators: %d is the number of buttons in the stored source. */
+							sprintf( _n( '%d button', '%d buttons', $checks['buttons'], 'itc-abilities-mcp' ), $checks['buttons'] ),
+							/* translators: %d is the number of form references in the stored source. */
+							sprintf( _n( '%d form reference', '%d form references', $forms, 'itc-abilities-mcp' ), $forms ),
+						)
+					)
+				);
+				?>
+				</p>
+			<?php endif; ?>
 			<?php if ( $pending && $valid ) : ?>
 				<?php $issues = BlockReview::inspect( $row['after'] ); ?>
 				<details><summary><?php esc_html_e( 'Local checks and context', 'itc-abilities-mcp' ); ?></summary>
 				<p><?php echo esc_html( $scope['brief'] ); ?></p>
-				<p><?php esc_html_e( 'Review meaning, accuracy and tone. The automatic checks cover structure, protected values and some accessibility issues.', 'itc-abilities-mcp' ); ?></p>
+				<p><?php esc_html_e( 'Review meaning, accuracy and tone. These checks compare stored content. They do not open links, render blocks or submit forms.', 'itc-abilities-mcp' ); ?></p>
 				<?php foreach ( $issues as $issue ) : ?>
 					<p><?php echo esc_html( $issue ); ?></p>
 				<?php endforeach; ?>
@@ -457,7 +478,11 @@ final class WorkAdmin {
 					<?php endif; ?>
 					<button class="button" name="operation" value="reject"><?php esc_html_e( 'Reject', 'itc-abilities-mcp' ); ?></button>
 				<?php elseif ( $valid && 'approved' === $row['state'] ) : ?>
-					<button class="button" name="operation" value="undo"><?php esc_html_e( 'Undo this edit', 'itc-abilities-mcp' ); ?></button>
+					<?php if ( is_wp_error( ContentProtection::check( $post, $row['before'] ) ) ) : ?>
+						<p><?php esc_html_e( 'Current protections prevent undo. Review the saved version in WordPress.', 'itc-abilities-mcp' ); ?></p>
+					<?php else : ?>
+						<button class="button" name="operation" value="undo"><?php esc_html_e( 'Undo this edit', 'itc-abilities-mcp' ); ?></button>
+					<?php endif; ?>
 				<?php endif; ?>
 			</form>
 		</article>

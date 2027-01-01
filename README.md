@@ -1,4 +1,4 @@
-# ITC Abilities MCP – AI Permissions & Access Control
+# ITC Abilities MCP
 
 Keep your WordPress Editor’s normal publishing rights while giving an assistant one page to read or one change to propose. A person reviews the wording in WordPress before it changes the page.
 
@@ -6,7 +6,9 @@ ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins
 
 ## Unreleased work on this branch
 
-[Try the private Playground and review workflow](docs/assignment-review.md). The assignment tools, guided setup, access requests, discovery checks, ability monitoring and agency snapshots are in development. The public 1.4.0 package does not include them. See the [local test evidence](docs/field-review.md) and [draft privacy wording](docs/study-privacy.md).
+[Try the private Playground and review workflow](docs/assignment-review.md). The [directory readme](readme.txt) describes this development build. Public 1.4.0 predates the new guided setup, assignments, site protections, discovery checks, ability monitoring and agency snapshots. See the [local test evidence](docs/field-review.md) and [draft privacy wording](docs/study-privacy.md).
+
+For a client trial, choose **Suggest edits to selected pages** and assign a disposable draft. Under [Site protections](docs/assignment-review.md#site-protections), choose **Require review in WordPress** to stop direct ITC publishing and live edits. Choose **Block all WooCommerce tools** to restrict that provider on the separate Adapter default server. Neither restriction is enabled by default.
 
 [Watch the one-minute walkthrough](docs/walkthrough.html) locally · [Compare tested providers](docs/compatibility.md) · [Run the agency comparison](docs/agency-study.md) · [Review the Adapter watch](docs/adapter-policy.md)
 

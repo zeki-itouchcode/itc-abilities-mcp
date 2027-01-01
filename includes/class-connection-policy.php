@@ -313,7 +313,13 @@ final class ConnectionPolicy {
 			}
 		}
 		if ( 'mcp-adapter-execute-ability' === $tool && is_string( $args['ability_name'] ?? null ) ) {
-			Activity::record( get_current_user_id(), self::app_name(), $args['ability_name'], self::failed( $result ) ? 'failed' : ( self::preview( $result ) ? 'preview' : 'done' ) );
+			$outcome = self::failed( $result ) ? 'failed' : ( self::preview( $result ) ? 'preview' : 'done' );
+			if ( is_array( $result ) && false === ( $result['success'] ?? null ) && is_string( $result['error'] ?? null ) &&
+				( 'itc-work/propose' === $args['ability_name'] || str_starts_with( $args['ability_name'], 'itcabmc-content/edit-' ) ) &&
+				preg_match( '/^\[itc-correction:[a-z_]+\] /', $result['error'] ) ) {
+				$outcome = 'correction';
+			}
+			Activity::record( get_current_user_id(), self::app_name(), $args['ability_name'], $outcome );
 			/** Lets a provider limit what one connection receives from its ability. */
 			return apply_filters( 'itcabmc_tool_result', $result, $args['ability_name'], get_current_user_id(), self::connection_id() );
 		}
