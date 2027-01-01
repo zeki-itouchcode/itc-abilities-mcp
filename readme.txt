@@ -4,7 +4,7 @@ Tags: mcp, ai assistant, abilities api, permissions, multisite
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.3.1
+Stable tag: 1.4.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -90,6 +90,14 @@ Remove their membership or block their MCP access on that site. On a subdirector
 
 == External services ==
 
+**Optional draft study (off by default)**
+
+On single-site installations an authorized administrator can join under ITC MCP → Product research. The study covers all accounts on that site. It uses no earlier activity. For the first seven days it measures successful connections, authenticated discovery errors, failed draft creations and the first successfully created post or page draft. It measures another draft between 24 and 168 hours after that first draft. The 15-minute flag is measured from opting in and does not establish unaided use.
+
+For up to 15 days the site sends changed snapshots to https://itouchcode.com/wp-json/itc-observe/v1/draft over HTTPS. They contain a temporary random study code, UTC start and first-draft dates and yes/no indicators for connection, discovery and draft errors, first draft within 15 minutes, repeat and follow-up completion. No URL, post IDs, account details, prompts or draft contents are included. Network requests expose the sender IP to the server. The study retains a digest of the code with the flags for up to 35 days. Aggregate results help iTouchCode improve onboarding. Turn sharing off at any time on the same screen to stop further reporting and delete local study state. All plugin features work without joining.
+
+[iTouchCode terms](https://itouchcode.com/terms/) · [Privacy](https://itouchcode.com/privacy/)
+
 When a person starts connecting, WordPress may fetch that client's public OAuth metadata over HTTPS to validate its identity and allowed redirects. The publisher receives a request from the WordPress server. The document fetch carries no WordPress password or editorial content. Metadata for the plugin's site-hosted client profiles is served by the site itself.
 
 Supported external metadata publishers include Anthropic (claude.ai), OpenAI (chatgpt.com), Microsoft (vscode.dev), Cursor (cursor.com) and Google (antigravity.google). Connecting authorizes the chosen client to request the abilities assigned to that person. Content returned by an allowed ability goes to that client. Its handling depends on the client and the account settings.
@@ -101,6 +109,9 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 * Google: [terms](https://policies.google.com/terms) and [privacy](https://policies.google.com/privacy).
 
 == Changelog ==
+
+= 1.4.0 =
+* Add an optional, time-limited draft study for administrators. Sharing is off by default.
 
 = 1.3.1 =
 * Support MCP Adapter 0.7.4 while keeping existing access rules and connections.
@@ -139,6 +150,9 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 * Supports site-specific connections, membership removal and role templates on Multisite.
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+Participation in the draft study is optional. No reporting starts on upgrade.
 
 = 1.3.1 =
 MCP Adapter 0.7.4 is now supported. Existing permissions stay in place.

@@ -86,7 +86,14 @@ final class Activity {
 	public static function record( int $user_id, string $app, string $ability, string $outcome ): void {
 		$settings  = self::settings();
 		$reference = EditorialActivity::finish( $ability, $outcome );
-		$changes   = 'done' === $outcome && ! self::readonly( $ability );
+		if ( in_array( $ability, array( 'itcabmc-content/create-draft-post', 'itcabmc-content/create-draft-page' ), true ) ) {
+			if ( 'done' === $outcome && ! empty( $reference['post'] ) && 'draft' === get_post_status( $reference['post'] ) ) {
+				RepeatStudy::note( 'draft' );
+			} elseif ( 'failed' === $outcome ) {
+				RepeatStudy::note( 'failed' );
+			}
+		}
+		$changes = 'done' === $outcome && ! self::readonly( $ability );
 		if ( $settings['log'] ) {
 			self::append(
 				array(

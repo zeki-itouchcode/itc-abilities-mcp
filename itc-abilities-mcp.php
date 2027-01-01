@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ITC Abilities MCP
  * Description: Let AI assistants use reviewed WordPress editorial abilities, with browser sign-in, roles and an activity log.
- * Version: 1.3.1
+ * Version: 1.4.0
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Requires Plugins: mcp-adapter
@@ -33,6 +33,7 @@ require_once __DIR__ . '/includes/class-levels.php';
 require_once __DIR__ . '/includes/class-ability-picker.php';
 require_once __DIR__ . '/includes/class-editorial-activity.php';
 require_once __DIR__ . '/includes/class-activity.php';
+require_once __DIR__ . '/includes/class-repeat-study.php';
 require_once __DIR__ . '/includes/class-adapter-limits.php';
 require_once __DIR__ . '/includes/class-permission-hint.php';
 require_once __DIR__ . '/includes/class-adapter-screen.php';
@@ -55,3 +56,6 @@ add_action( 'plugins_loaded', array( \ItouchCode\AbilitiesMcp\ConnectionPolicy::
 \ItouchCode\AbilitiesMcp\DraftAbilities::register();
 \ItouchCode\AbilitiesMcp\AdapterLimits::register();
 \ItouchCode\AbilitiesMcp\AdapterScreen::register();
+
+\ItouchCode\AbilitiesMcp\RepeatStudy::register();
+register_deactivation_hook( __FILE__, array( \ItouchCode\AbilitiesMcp\RepeatStudy::class, 'stop' ) );

@@ -317,6 +317,9 @@ final class ConnectionPolicy {
 			/** Lets a provider limit what one connection receives from its ability. */
 			return apply_filters( 'itcabmc_tool_result', $result, $args['ability_name'], get_current_user_id(), self::connection_id() );
 		}
+		if ( 'mcp-adapter-discover-abilities' === $tool && self::failed( $result ) && '' !== self::authenticated_connection_id() ) {
+			RepeatStudy::note( 'discoveryerror' );
+		}
 		if ( ! is_array( $result ) || 'mcp-adapter-discover-abilities' !== $tool ) {
 			return $result;
 		}
@@ -330,6 +333,7 @@ final class ConnectionPolicy {
 			)
 		);
 		if ( '' !== $uuid && ! self::failed( $result ) ) {
+			RepeatStudy::note( 'connected' );
 			$key = self::discovery_key( $uuid );
 			if ( ! get_user_meta( get_current_user_id(), $key, true ) ) {
 				add_user_meta( get_current_user_id(), $key, time(), true );

@@ -118,6 +118,7 @@ require dirname( __DIR__ ) . '/includes/class-request.php';
 	require dirname( __DIR__ ) . '/includes/class-ability-access.php';
 	require dirname( __DIR__ ) . '/includes/class-levels.php';
 	require dirname( __DIR__ ) . '/includes/class-editorial-activity.php';
+	require dirname( __DIR__ ) . '/includes/class-repeat-study.php';
 	require dirname( __DIR__ ) . '/includes/class-activity.php';
 	require dirname( __DIR__ ) . '/includes/class-admin.php';
 	require dirname( __DIR__ ) . '/includes/class-client-registry.php';
