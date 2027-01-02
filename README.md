@@ -4,9 +4,11 @@ Start with a [new post draft](#connect) that your assistant can save without pub
 
 ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) for MCP and [WP Media MCP OAuth](https://github.com/wp-media/mcp-oauth) for browser authorization. It exposes reviewed editorial operations from supported implementations.
 
-## Unreleased work on this branch
+## New in 1.5.0
 
-[Try the private Playground and review workflow](docs/assignment-review.md). The [directory readme](readme.txt) describes this development build. Public 1.4.0 predates the new guided setup, assignments, site protections, discovery checks, ability monitoring and agency snapshots. See the [local test evidence](docs/field-review.md) and [draft privacy wording](docs/study-privacy.md).
+Guided setup checks what the selected WordPress account can do. Assign a page by title, review a suggestion in WordPress and check which tools a connection can see. Existing grants carry over. Review your site protections and WooCommerce controls before granting more access.
+
+[Try the private Playground and review workflow](docs/assignment-review.md) · [Read the changelog](readme.txt) · [Review the test evidence](docs/field-review.md) · [Read about the optional study](docs/study-privacy.md)
 
 [Open the local walkthrough for drafts and suggestions](docs/walkthrough.html) · [Compare tested providers](docs/compatibility.md) · [Run the agency comparison](docs/agency-study.md) · [Review the Adapter watch](docs/adapter-policy.md)
 

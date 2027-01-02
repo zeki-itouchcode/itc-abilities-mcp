@@ -4,7 +4,7 @@ Tags: mcp, ai assistant, abilities api, permissions, multisite
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -165,7 +165,7 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 
 == Changelog ==
 
-= Unreleased =
+= 1.5.0 =
 * Check the selected account’s WordPress permissions before suggesting a draft. Explain the sign-in deadline and recovery.
 * Keep personal tool restrictions intact if restoring a role fails. Record confirmed access changes in Activity.
 * Follow guided setup, assign pages by title and review suggestions in WordPress. An administrator can review on-time suggestions for 24 hours after assistant access expires.
@@ -213,7 +213,7 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 
 == Upgrade Notice ==
 
-= Unreleased =
+= 1.5.0 =
 Existing grants remain. Even draft edits must preserve protected content. Use WordPress for complex HTML, builder, cart and checkout pages. Review publishing grants before downgrading. New suggestions have a separate review deadline.
 
 = 1.4.0 =

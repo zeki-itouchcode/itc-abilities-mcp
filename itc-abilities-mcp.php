@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ITC Abilities MCP
  * Description: Control which WordPress actions AI assistants can use. Assign selected content, review proposed edits and revoke access.
- * Version: 1.4.0
+ * Version: 1.5.0
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Requires Plugins: mcp-adapter
