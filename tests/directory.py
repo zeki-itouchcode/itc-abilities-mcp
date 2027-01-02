@@ -20,9 +20,23 @@ class DirectoryTest(unittest.TestCase):
             url = repo.as_uri()
             subprocess.run(['svnadmin','create',repo],check=True)
             subprocess.run(['svn','mkdir',url+'/trunk',url+'/assets',url+'/tags','-m','Init'],check=True)
+            with self.assertRaisesRegex(ValueError,'existing release'):
+                wp.publish(payload,art,version,url,True,preview_only=True)
             wp.publish(payload,art,version,url)
             self.assertEqual(subprocess.check_output(['svn','ls',url+'/tags']),b'')
             wp.publish(payload,art,version,url,True)
+            subprocess.run(['svn','delete',url+'/assets/blueprints','-m','Simulate previous release'],check=True)
+            for changed in [dict(payload,extra=b'changed'),dict(payload,**{'readme.txt':b'wrong'})]:
+                with self.assertRaises(ValueError):
+                    wp.publish(changed,art,version,url,True,preview_only=True)
+            wp.publish(payload,art,version,url,False,preview_only=True)
+            self.assertEqual(subprocess.check_output(['svnlook','youngest',repo]).strip(),b'3')
+            for _ in range(2):
+                wp.publish(payload,art,version,url,True,preview_only=True)
+            with self.assertRaises(ValueError):
+                wp.publish(payload,{**art,wp.PREVIEW:b'changed'},version,url,True,preview_only=True)
+            self.assertEqual(subprocess.check_output(['svnlook','changed','-r','4',repo]).decode().splitlines(),
+                             ['A   assets/blueprints/', 'A   assets/blueprints/blueprint.json'])
             wp.publish(payload,art,version,url,True)
             with self.assertRaises(ValueError):
                 wp.publish(payload,art,'0.0.1',url,True)
@@ -33,7 +47,7 @@ class DirectoryTest(unittest.TestCase):
             updated['includes/added.php'] = b'new'
             updated['readme.txt'] = b'Stable tag: 99.0.0'
             wp.publish(updated,art,'99.0.0',url,True)
-            self.assertEqual(subprocess.check_output(['svnlook','youngest',repo]).strip(),b'3')
+            self.assertEqual(subprocess.check_output(['svnlook','youngest',repo]).strip(),b'5')
             self.assertEqual(subprocess.check_output(['svn','cat',url+'/tags/'+version+'/uninstall.php']),
                              payload['uninstall.php'])
             broken=Path(tmp)/archive.name

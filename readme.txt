@@ -1,6 +1,6 @@
 === ITC Abilities MCP ===
 Contributors: aytac
-Tags: mcp, ai assistant, abilities api, permissions, multisite
+Tags: mcp, mcp adapter, abilities api, ai assistant, permissions
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
@@ -8,11 +8,13 @@ Stable tag: 1.5.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Give an AI assistant access to selected WordPress pages, review edits before they go live, or let it create drafts without publishing.
+Set WordPress MCP permissions for AI assistants. Create drafts without publishing or review suggested changes to selected pages before they go live.
 
 == Description ==
 
 **ITC Abilities MCP** connects your AI app to WordPress through the Model Context Protocol (MCP). Let the assistant write a new post draft or suggest a change to one paragraph. You choose which actions the app can use without changing your editor’s WordPress role.
+
+[Try a page review in WordPress Playground](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/zeki-itouchcode/itc-abilities-mcp/main/.wordpress-org/blueprints/blueprint.json). A simulated assistant suggests a shorter opening for a workshop page. Approve and undo the edit, or reject it. The editor uses a real WordPress draft. No AI account required.
 
 **Choose how the assistant can help**
 
@@ -63,6 +65,10 @@ Use **ITC MCP → Settings → Site protections** to protect block types or exac
 * Require review for publishing and live edits to posts and pages, even with an existing publishing grant. Separate permissions can still allow direct changes to image alt text.
 * Preview a saved protection policy on another site before applying it. Accounts, connections and permissions stay separate.
 * Restrict WooCommerce tools on the MCP Adapter’s default server. This is a separate, optional setting. See the FAQ below.
+
+**Share your experience**
+
+If you’ve used the plugin, [leave an honest review](https://wordpress.org/support/plugin/itc-abilities-mcp/reviews/#new-post). Mention the client you tried and where you got stuck or what worked. Leave out site addresses, logs and sign-in details.
 
 == Installation ==
 

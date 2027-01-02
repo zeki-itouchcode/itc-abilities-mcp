@@ -14,7 +14,8 @@ URL = 'https://plugins.svn.wordpress.org/' + SLUG
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = r'(?:0|[1-9][0-9]*)'
 NUMBER = rf'{VERSION}\.{VERSION}\.{VERSION}'
-ART = {'icon-128x128.png', 'icon-256x256.png', 'banner-772x250.png',
+PREVIEW = 'blueprints/blueprint.json'
+ART = {PREVIEW, 'icon-128x128.png', 'icon-256x256.png', 'banner-772x250.png',
        'banner-1544x500.png', 'screenshot-1.png', 'screenshot-2.png',
        'screenshot-3.png', 'screenshot-4.png'}
 
@@ -77,7 +78,7 @@ def package(archive, version):
     return result
 
 
-def publish(payload, art, version, url, commit=False):
+def publish(payload, art, version, url, commit=False, preview_only=False):
     require(re.fullmatch(NUMBER, version), 'Invalid release')
     require(set(art) == ART, 'Unexpected directory media')
     require(url == URL or url.startswith('file:///'), 'Invalid SVN destination')
@@ -89,15 +90,43 @@ def publish(payload, art, version, url, commit=False):
                                   input=secret, text=True, stdout=subprocess.PIPE,
                                   check=True, timeout=180).stdout
 
-        def verify():
-            for src, expected in [('tags/'+version, payload), ('trunk',payload), ('assets',art)]:
-                dest = Path(work) / ('verify-' + src.split('/')[0])
+        def commit_wc(target, message):
+            auth = []
+            if url == URL:
+                require(password and os.environ.get('SVN_USERNAME') == 'aytac',
+                        'Configure the wordpress-org environment')
+                auth = ['--username','aytac','--password-from-stdin']
+            print(svn('commit',target,'-m',message,*auth,
+                      secret=password+'\n' if auth else None).splitlines()[-1])
+
+        def verify(media=art):
+            for src, expected in [('tags/'+version, payload), ('trunk',payload), ('assets',media)]:
+                dest = Path(work) / ('verify-' + str(len(media)) + '-' + src.split('/')[0])
                 svn('export','--ignore-externals',url+'/'+src,str(dest))
+                # Separate directories for preflight and post-commit readback.
                 require(files(dest) == expected, 'SVN readback differs at '+src)
 
         svn('checkout','--ignore-externals','--depth','immediates',url,'wc')
         svn('update','--ignore-externals','--set-depth','infinity','wc/trunk','wc/assets')
         tags = svn('list','wc/tags@HEAD').splitlines()
+        if preview_only:
+            require(version+'/' in tags, 'Preview needs an existing release')
+            before = files(Path(work)/'wc/assets')
+            if before != art:
+                require(before == {k:v for k,v in art.items() if k != PREVIEW},
+                        'Only the initial blueprint can be added here')
+                verify(before)
+                target = Path(work)/'wc/assets'/PREVIEW
+                target.parent.mkdir(exist_ok=True)
+                target.write_bytes(art[PREVIEW])
+                svn('add','--parents','--no-auto-props',str(target))
+                if not commit:
+                    print('Preview addition verified. No commit.')
+                    return
+                commit_wc('wc/assets/blueprints', 'Add Playground preview for ITC Abilities MCP '+version)
+            verify()
+            print('Verified directory preview with unchanged trunk and tag.')
+            return
         if version+'/' in tags:
             verify()
             print('Already published and verified. No changes.')
@@ -128,13 +157,7 @@ def publish(payload, art, version, url, commit=False):
         if not commit:
             print('Dry run passed. No commit.')
             return
-        auth = []
-        if url == URL:
-            require(password and os.environ.get('SVN_USERNAME') == 'aytac',
-                    'Configure the wordpress-org environment')
-            auth = ['--username','aytac','--password-from-stdin']
-        print(svn('commit','wc','-m','Release ITC Abilities MCP '+version,*auth,
-                  secret=password+'\n' if auth else None).splitlines()[-1])
+        commit_wc('wc', 'Release ITC Abilities MCP '+version)
         verify()
         print('Verified SVN trunk, tag and assets.')
 
@@ -144,5 +167,6 @@ if __name__ == '__main__':
     parser.add_argument('version')
     parser.add_argument('archive',type=Path)
     parser.add_argument('--commit',action='store_true')
+    parser.add_argument('--preview-only',action='store_true')
     args = parser.parse_args()
-    publish(package(args.archive,args.version),files(ROOT/'.wordpress-org'),args.version,URL,args.commit)
+    publish(package(args.archive,args.version),files(ROOT/'.wordpress-org'),args.version,URL,args.commit,args.preview_only)
