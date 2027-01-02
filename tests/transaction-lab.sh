@@ -1,10 +1,10 @@
 #!/bin/bash
-# Single-use, synthetic MySQL installation. Never uses the local database service.
+# Single-use, synthetic MySQL or MariaDB installation. Never uses the local database service.
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
 root=$PWD
-: "${MYSQL_BASE:?Set MYSQL_BASE to the isolated MySQL 8 software directory}"
+: "${MYSQL_BASE:?Set MYSQL_BASE to the MySQL 8 or MariaDB 11 software directory}"
 : "${WP_CLI_PHAR:?Set WP_CLI_PHAR to the approved wp-cli.phar}"
 test -f vendor/autoload.php
 (cd dist/lab && shasum -c "$root/playground/inputs.sha256")
@@ -20,15 +20,26 @@ cleanup() {
 }
 trap cleanup EXIT
 export WP_CLI_CONFIG_PATH=/dev/null
-db=( "$bin/mysqld" --no-defaults --basedir="$MYSQL_BASE" --datadir="$lab/data" --log-error="$lab/mysql.log" --secure-file-priv=NULL --skip-log-bin --skip-networking --mysqlx=OFF --tmpdir="$lab" )
-"${db[@]}" --initialize-insecure || { tail "$lab/mysql.log"; exit 1; }
+common=( --no-defaults --basedir="$MYSQL_BASE" --datadir="$lab/data" --log-error="$lab/mysql.log" --skip-log-bin --skip-networking --tmpdir="$lab" )
+if [[ -x "$bin/mariadbd" ]]; then
+  mkdir "$lab/files"
+  db=( "$bin/mariadbd" "${common[@]}" --secure-file-priv="$lab/files" )
+  "$bin/mariadb-install-db" "${common[@]}" --auth-root-authentication-method=normal --skip-test-db
+  admin="$bin/mariadb-admin"
+  client="$bin/mariadb"
+else
+  db=( "$bin/mysqld" "${common[@]}" --secure-file-priv=NULL --mysqlx=OFF )
+  "${db[@]}" --initialize-insecure || { tail "$lab/mysql.log"; exit 1; }
+  admin="$bin/mysqladmin"
+  client="$bin/mysql"
+fi
 "${db[@]}" --socket="$socket" --pid-file="$lab/pid" &
 server=$!
 for i in {1..120}; do
-  [[ -S "$socket" ]] && "$bin/mysqladmin" --no-defaults --socket="$socket" -uroot ping 2>/dev/null && break
+  [[ -S "$socket" ]] && "$admin" --no-defaults --socket="$socket" -uroot ping 2>/dev/null && break
   sleep .1
 done
-"$bin/mysql" --no-defaults --socket="$socket" -uroot -e 'CREATE DATABASE itclab; SELECT VERSION();'
+"$client" --no-defaults --socket="$socket" -uroot -e 'CREATE DATABASE itclab; SELECT VERSION();'
 unzip -qq dist/lab/wordpress.zip -d "$lab"
 wp="$lab/wordpress"
 plugins="$wp/wp-content/plugins"

@@ -2,6 +2,15 @@
 
 Development from upstream 1.4.0 at `6f00e4a`. No release or production change. The test data is synthetic. Runs were local unless explicitly marked as temporary HTTPS checks.
 
+## Independent recheck of `45f0f7f` and local corrections · 2 January 2027
+
+Claude Opus 5.6 confirmed all five fixes by static review and found no blocker for a supervised trial. Git contains the Editor image at that commit. The reviewer did not execute the tests or review the two subsequent corrections below.
+
+- A simulated 51-person role reproduced the missing confirmation prompt in Chrome. The editor now keeps new selections, focuses the checkbox and sends no request until confirmation. Removing access still works without confirmation. WordPress rejected an unconfirmed addition and accepted a confirmed one on both databases.
+- The WordPress protection test now registers its completion guard before bootstrap and marks completion after the last block editor assertion. Injecting a zero exit before bootstrap, before the Settings checks and during the editor checks failed the run in all three cases. The unmodified offline and WordPress runs passed.
+
+The corrected local ZIP has SHA-256 `53023725d71a6c81a7e086dfd9153833757b46b1c28bfcb0ba97892d3da6c38f`. Of its 111 files only `assets/settings.js` differs from the HTTPS trial package. The active trial kept its original build. Isolated MySQL 8.4.0 and MariaDB 11.4.14 each produced the same 220 passing assertions, including repeated scenarios. Both exercised MyISAM, InnoDB, rollback, concurrent decisions and downgrade. The old version still logged missing-ability notices on downgrade. Chrome admin views and walkthroughs passed at 320, 390, 768 and 1280 pixels. Offline Plugin Check, Playground, local SVN rehearsal, Composer, translation and coding checks passed.
+
 ## Follow-up to the independent review of `5229ad5` · 2 January 2027
 
 The private development ZIP keeps the 1.4.0 header. Its SHA-256 is `fba429cd1bed4d0e3575f079461f9eb15c76d61a1974dcf6f29dedbaec87b696`. The review covered the preceding commit. The following are the implementer's checks of the fixes.
@@ -117,7 +126,7 @@ The packaged workflow and UI runs used the local development ZIP with `--package
 
 On the prepared, offline Mac run `bash tests/protection-policy.sh`, `python3 -B tests/editor-protection.py`, `bash tests/direct-protection.sh` (with `WP_CLI_PHAR`) and `bash tests/store-protection.sh --with-11.3.1`. The latter requires both pinned WooCommerce fixtures.
 
-Run `bash tests/ability-watch.sh`, `python3 -B tests/test-monitor-adapter.py`, `python3 -B tests/test-agency-study.py` and `python3 -B tests/walkthrough.py`. The last check uses Chrome and a virtual clock. To repeat the MySQL test, prepare the pinned files in dist/lab, set `MYSQL_BASE` to an approved MySQL 8.4 installation and `WP_CLI_PHAR` to an approved local WP-CLI executable, then run `bash tests/transaction-lab.sh` on macOS. It creates a new database directory and removes only its own temporary tree. The fixture has no customer data.
+Run `bash tests/ability-watch.sh`, `python3 -B tests/test-monitor-adapter.py`, `python3 -B tests/test-agency-study.py` and `python3 -B tests/walkthrough.py`. The last check uses Chrome and a virtual clock. To repeat the database test, prepare the pinned files in dist/lab, set `MYSQL_BASE` to an approved MySQL 8.4 or MariaDB 11.4 installation and `WP_CLI_PHAR` to an approved local WP-CLI executable, then run `bash tests/transaction-lab.sh` on macOS. Set `ITC_TEST_ARCHIVE` to the absolute path of a matching ZIP with its checksum file to test the packaged plugin. The test creates a socket-only database and removes only its own temporary tree. The fixture has no customer data.
 
 ## How to measure the next trial
 

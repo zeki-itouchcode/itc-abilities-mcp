@@ -29,6 +29,13 @@ document.addEventListener( 'submit', async ( event ) => {
 	const screen = form.closest( '[data-user-access]' ) || form;
 	if ( screen.inert ) return;
 	const status = form.querySelector( '[data-save-status]' );
+	const confirmation = form.querySelector( '[name="confirm_large"]' );
+	if ( confirmation && ! confirmation.checked &&
+		Array.from( form.querySelectorAll( '[name="abilities[]"]:checked' ) ).some( input => ! input.defaultChecked ) ) {
+		status.textContent = confirmation.labels[ 0 ].textContent.trim();
+		confirmation.focus();
+		return;
+	}
 	const targets = [ form.closest( 'details.itcabmc-connection' ) || form ];
 	if ( form.dataset.accessEditor === 'user' ) {
 		const connections = document.getElementById( 'itcabmc-connections' );

@@ -24,13 +24,14 @@ $one = array( $both[0] );
 $other = array( $both[1] );
 $check( is_int( $id ) && current_user_can( 'manage_options' ) && isset( AdapterLimits::inventory( false, true )[ $draft ] ) && $both === AbilityAccess::eligible_names( $both ), 'Fresh account and eligible controls' );
 
-$submit = static function ( $grants, $blocked, $status, $for_role = false, $stale = false ) use ( $id, $role ) {
+$submit = static function ( $grants, $blocked, $status, $for_role = false, $stale = false, $confirm = false ) use ( $id, $role ) {
 	$data = array(
 		'adapter_complete' => 'yes',
 		'adapter_pass' => array_diff( array_keys( AdapterLimits::inventory( false, true ) ), $blocked ),
 		'abilities' => $grants ?? array(),
 	);
 	if ( $for_role ) {
+		if ( $confirm ) $data['confirm_large'] = '1';
 		$data['role'] = $role;
 		$data['_wpnonce'] = wp_create_nonce( 'itcabmc_role_policy_' . $role );
 		$data['baseline'] = ( new ReflectionMethod( Settings::class, 'role_baseline' ) )->invoke( null, $role );
@@ -56,7 +57,7 @@ $submit = static function ( $grants, $blocked, $status, $for_role = false, $stal
 		$for_role ? Settings::save_role_policy() : Settings::save_user_policy();
 		throw new RuntimeException( 'No response.' );
 	} catch ( RuntimeException $e ) {
-		$expected = array( 409 => 'changed', 422 => 'InnoDB', 500 => 'Could not confirm' );
+		$expected = array( 400 => 'Confirm new access for this large role.', 409 => 'changed', 422 => 'InnoDB', 500 => 'Could not confirm' );
 		if ( $e->getCode() !== $status || ( isset( $expected[ $status ] ) && ! str_contains( $e->getMessage(), $expected[ $status ] ) ) || ( 302 !== $status && $events !== Activity::entries() ) || wp_suspend_cache_addition() ) {
 			throw new RuntimeException( 'Unexpected response, activity entry or cache state: ' . $e->getMessage() );
 		}
@@ -114,6 +115,21 @@ if ( defined( 'ITC_TEST_SOCKET' ) ) {
 		}
 		return ob_get_clean();
 	};
+	$large = static fn() => array( 'total_users' => 51, 'avail_roles' => array( $role => 51 ) );
+	add_filter( 'pre_count_users', $large );
+	try {
+		$submit( $one, array(), 302, true );
+		$check( $one === AbilityAccess::defaults( $role ), 'Removing role access needs no large-role confirmation' );
+		$markup = $preview( true );
+		$check( str_contains( $markup, 'name="confirm_large"' ), 'Large role shows the confirmation checkbox' );
+		file_put_contents( dirname( ITC_TEST_SOCKET ) . '/large.html', $markup );
+		$submit( $both, array(), 400, true );
+		$check( $one === AbilityAccess::defaults( $role ), 'Unconfirmed grant leaves large-role access unchanged' );
+		$submit( $both, array(), 302, true, false, true );
+		$check( $both === AbilityAccess::defaults( $role ), 'Confirmed large-role grant is saved' );
+	} finally {
+		remove_filter( 'pre_count_users', $large );
+	}
 	foreach ( array( $wpdb->options, $wpdb->usermeta, $wpdb->users ) as $table ) {
 		$for_role = $wpdb->options === $table;
 		$change = static function ( $engine ) use ( $wpdb, $table ) {

@@ -14,6 +14,32 @@ probe = """
     const form = document.querySelector('[data-access-editor]');
     const role = form.dataset.accessEditor === 'role';
     const status = form.querySelector('[data-save-status]');
+    const confirmation = form.querySelector('[name=confirm_large]');
+    if (confirmation) {
+        const added = form.querySelector('[name="abilities[]"]:not(:checked)');
+        const saved = form.querySelector('[name="abilities[]"]:checked');
+        let calls = 0;
+        window.fetch = async (url, opts) => {
+            calls++;
+            return {status:500, ok:false, url};
+        };
+        const submit = async () => {
+            form.dispatchEvent(new Event('submit', {bubbles:true, cancelable:true}));
+            await new Promise(resolve => setTimeout(resolve, 0));
+        };
+        added.checked = true;
+        await submit();
+        if (calls || !added.checked || confirmation.checked || document.activeElement !== confirmation ||
+            status.textContent !== 'Confirm new access for this large role.') throw Error('missing confirmation prompt');
+        confirmation.checked = true;
+        await submit();
+        if (calls !== 1) throw Error('confirmed grant did not submit');
+        confirmation.checked = added.checked = saved.checked = false;
+        await submit();
+        if (calls !== 2) throw Error('removal should not require confirmation');
+        document.title = 'PASS large';
+        return;
+    }
     const warning = form.querySelector('.notice-warning');
     const problem = role ? 'options table' : 'usermeta tables';
     if (!warning.innerText.includes(problem) || !warning.innerText.includes('InnoDB')) throw Error('missing warning');
@@ -33,7 +59,7 @@ probe = """
     document.title = 'PASS';
 })().catch(err => document.title = 'FAIL ' + err.message);
 """
-for editor in ("role", "user"):
+for editor in ("role", "user", "large"):
     markup = (lab / (editor + ".html")).read_text()
     page = lab / "errors.html"
     page.write_text("""<!doctype html><meta charset="utf-8"><title>Pending</title>
@@ -45,6 +71,10 @@ for editor in ("role", "user"):
                             timeout=40, capture_output=True)
     if result.returncode:
         raise SystemExit(editor + " Chrome failed " + result.stderr.decode()[-900:])
-    if b"<title>PASS</title>" not in result.stdout:
+    expected = b"<title>PASS large</title>" if editor == "large" else b"<title>PASS</title>"
+    if expected not in result.stdout:
         raise SystemExit(editor + " editor failed " + result.stdout.decode().split("</title>")[0][:160])
+    if editor == "large":
+        print("PASS Chrome preserves the selection and focuses confirmation only for new grants.")
+        continue
     print("PASS Chrome", editor, "editor distinguishes unsupported tables, stale forms and failed saves.")

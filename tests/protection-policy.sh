@@ -16,6 +16,7 @@ cp -R includes assets vendor itc-abilities-mcp.php "$plugin/"
 touch "$wp/.itc-protection-test"
 export HOME="$lab"
 sandbox-exec -p '(version 1)(allow default)(deny network*)(deny process-fork)' "$(command -v php)" -d memory_limit=512M -r '
+require "tests/completion-guard.php";
 $_SERVER["HTTP_HOST"] = "pilot.invalid";
 $_SERVER["REQUEST_URI"] = "/wp-admin/admin.php?page=itcabmc-settings";
 $_SERVER["REQUEST_METHOD"] = "GET";
@@ -47,4 +48,5 @@ wp_set_current_user( $admin );
 \ItouchCode\AbilitiesMcp\ContentProtection::editor();
 check_protection( wp_script_is( $handle ) && str_contains( wp_scripts()->get_data( $handle, "data" ), "Protect from ITC edits" ), "Page editor loads localized toggle" );
 echo "PASS localized administrator control in the block editor.\n";
+$checks_finished = true;
 ' "$wp"
