@@ -1,13 +1,13 @@
 <?php
-/** WP-CLI only, run under a rollback guard on the test site or staging shop. */
+/** Disposable WP-CLI lab only. Paired permission writes manage their own transaction. */
 use ItouchCode\AbilitiesMcp\{Admin, Settings, AbilityAccess, AdapterLimits, AdapterScreen, ConnectionPolicy, PermissionHint, Readiness};
 use WP\MCP\Core\McpAdapter;
 
 $disposable = defined( 'WP_CLI' ) && WP_CLI && defined( 'WP_HTTP_BLOCK_EXTERNAL' ) && WP_HTTP_BLOCK_EXTERNAL &&
 	defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON && 'local' === wp_get_environment_type() &&
 	'https://pilot.invalid' === home_url() && is_file( ABSPATH . '.itc-lab' ) && is_file( ABSPATH . '.itc-limits-test' );
-if ( ! defined( 'WP_CLI' ) || ! current_user_can( 'manage_options' ) || ( ! $disposable && ( ! defined( 'ITCABMC_TRANSACTION_TEST' ) || ! in_array( home_url(), array( 'https://test.apps.itouchcode.be', 'https://shop-staging.apps.itouchcode.be' ), true ) ) ) ) {
-	throw new RuntimeException( 'Isolated test administrator required.' );
+if ( ! $disposable || ! current_user_can( 'manage_options' ) ) {
+	throw new RuntimeException( 'Disposable test administrator required.' );
 }
 $assert = static function ( $ok, $label ) {
 	if ( ! $ok ) {
@@ -39,7 +39,7 @@ $admin = wp_get_current_user();
 $tool = wp_get_ability( $first );
 foreach ( array_unique( array( $first, $second, 'itcabmc-content/create-draft-post', 'itcabmc-content/create-draft-page' ) ) as $name ) {
 	$registered = wp_get_ability( $name );
-	if ( is_callable( array( $registered, 'get_required_capabilities' ) ) && $registered->get_required_capabilities() ) {
+	if ( ! empty( $registered->get_meta()['itcabmc_create_capability'] ) || ( is_callable( array( $registered, 'get_required_capabilities' ) ) && $registered->get_required_capabilities() ) ) {
 		continue;
 	}
 	$hint = PermissionHint::describe( $registered, $subscriber );

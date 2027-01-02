@@ -19,7 +19,13 @@ final class PermissionHint {
 	 * @return array{message:string,missing:bool}
 	 */
 	public static function describe( \WP_Ability $ability, \WP_Role|\WP_User $subject ): array {
-		$caps    = is_callable( array( $ability, 'get_required_capabilities' ) ) ? $ability->get_required_capabilities() : array();
+		if ( is_callable( array( $ability, 'get_required_capabilities' ) ) ) {
+			$caps = $ability->get_required_capabilities();
+		} else {
+			// Older WordPress versions expose our draft requirement through registered metadata.
+			$cap  = $ability->get_meta()['itcabmc_create_capability'] ?? '';
+			$caps = is_string( $cap ) && '' !== $cap ? array( $cap ) : array();
+		}
 		$caps    = array_unique( $caps );
 		$missing = array();
 		foreach ( $caps as $cap ) {

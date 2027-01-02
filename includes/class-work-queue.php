@@ -673,11 +673,13 @@ final class WorkQueue {
 		// Never replay a write. WordPress hooks may have independent side effects.
 		$observed = self::read( $key );
 		if ( $written && $observed === $row ) {
-			if ( 'reject' === $action ) {
-				return true;
+			$confirmed = 'reject' === $action;
+			if ( ! $confirmed ) {
+				$fresh     = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->posts} WHERE ID = %d", $post_id ) );
+				$confirmed = $fresh && self::version( new WP_Post( $fresh ) ) === self::version( new WP_Post( $stored ) );
 			}
-			$fresh = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->posts} WHERE ID = %d", $post_id ) );
-			if ( $fresh && self::version( new WP_Post( $fresh ) ) === self::version( new WP_Post( $stored ) ) ) {
+			if ( $confirmed ) {
+				Activity::access_change( 'work_' . $action, $row['user'], $post_id );
 				return true;
 			}
 		}

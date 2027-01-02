@@ -63,25 +63,39 @@ final class AdapterScreen {
 			}
 		}
 		if ( $id ) {
-			$key = AdapterLimits::user_key();
-			if ( 'inherit' === Request::field( 'mode' ) ) {
+			$key     = AdapterLimits::user_key();
+			$inherit = 'inherit' === Request::field( 'mode' );
+			$before  = metadata_exists( 'user', $id, $key ) ? get_user_meta( $id, $key, true ) : null;
+			if ( $inherit ) {
 				delete_user_meta( $id, $key );
 				$ok = ! metadata_exists( 'user', $id, $key );
 			} else {
 				update_user_meta( $id, $key, $names );
 				$ok = get_user_meta( $id, $key, true ) === $names;
 			}
+			if ( $ok && ( $inherit ? null : $names ) !== $before ) {
+				Activity::access_change( 'limits_user', $id );
+			}
 			$url = Admin::url( self::PAGE, array( 'adapter_user' => $id ) );
 		} else {
-			$key = AdapterLimits::role_key( $role );
+			$key    = AdapterLimits::role_key( $role );
+			$before = AdapterLimits::role( $role );
+			$active = AdapterLimits::active();
 			update_option( $key, $names, false );
 			$ok = get_option( $key ) === $names;
+			// The role selection and the site switch are separate changes. A failed switch must not hide a saved role edit.
+			if ( $ok && $before !== $names ) {
+				Activity::access_change( 'limits_role', 0, 0, $role );
+			}
 			if ( $ok && '1' === Request::field( 'disable' ) && AdapterLimits::active() ) {
 				delete_option( AdapterLimits::OPTION );
 				$ok = ! AdapterLimits::active();
 			} elseif ( $ok && '1' === Request::field( 'enable' ) ) {
 				update_option( AdapterLimits::OPTION, '1', false );
 				$ok = AdapterLimits::active();
+			}
+			if ( $ok && AdapterLimits::active() !== $active ) {
+				Activity::access_change( $active ? 'limits_disabled' : 'limits_enabled', 0, 0, $role );
 			}
 			$url = Admin::url( self::PAGE, array( 'adapter_role' => $role ) );
 		}

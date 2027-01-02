@@ -51,52 +51,60 @@ final class DraftAbilities {
 	 */
 	private static function register_type( \WP_Abilities_Registry $registry, string $type ): void {
 		$object = get_post_type_object( $type );
-		$label  = match ( $type ) {
+		if ( empty( $object->cap->create_posts ) ) {
+			return;
+		}
+		$label = match ( $type ) {
 			'post' => __( 'Create a draft post', 'itc-abilities-mcp' ),
 			'page' => __( 'Create a draft page', 'itc-abilities-mcp' ),
 			default => sprintf( /* translators: %s: singular post type label. */ __( 'Create draft: %s', 'itc-abilities-mcp' ), $object->labels->singular_name ),
 		};
 		$create = new ContentChange( $type, 'create-draft' );
-		$registry->register(
-			$create->ability_name(),
-			array(
-				'label'               => $label,
-				'description'         => __( 'Save a new draft for the signed-in user and return its editor link. Use plain text, simple paragraphs or WordPress paragraph blocks for easy text edits later. Each call creates a separate draft. Check the editor before retrying an uncertain save.', 'itc-abilities-mcp' ),
-				'category'            => 'itcabmc-content',
-				'input_schema'        => array(
-					'type'                 => 'object',
-					'properties'           => array(
-						'title'   => array(
-							'type'      => 'string',
-							'minLength' => 1,
-						),
-						'content' => array( 'type' => 'string' ),
+		$args   = array(
+			'label'               => $label,
+			'description'         => __( 'Save a new draft for the signed-in user and return its editor link. Use plain text, simple paragraphs or WordPress paragraph blocks for easy text edits later. Each call creates a separate draft. Check the editor before retrying an uncertain save.', 'itc-abilities-mcp' ),
+			'category'            => 'itcabmc-content',
+			'input_schema'        => array(
+				'type'                 => 'object',
+				'properties'           => array(
+					'title'   => array(
+						'type'      => 'string',
+						'minLength' => 1,
 					),
-					'required'             => array( 'title', 'content' ),
-					'additionalProperties' => false,
+					'content' => array( 'type' => 'string' ),
 				),
-				'output_schema'       => array(
-					'type'       => 'object',
-					'properties' => array(
-						'id'       => array( 'type' => 'integer' ),
-						'edit_url' => array( 'type' => 'string' ),
-					),
-					'required'   => array( 'id', 'edit_url' ),
+				'required'             => array( 'title', 'content' ),
+				'additionalProperties' => false,
+			),
+			'output_schema'       => array(
+				'type'       => 'object',
+				'properties' => array(
+					'id'       => array( 'type' => 'integer' ),
+					'edit_url' => array( 'type' => 'string' ),
 				),
-				'permission_callback' => array( $create, 'permitted' ),
-				'execute_callback'    => array( $create, 'execute' ),
-				'meta'                => array(
-					'mcp'                   => array( 'public' => true ),
-					'itcabmc_post_type'     => $type,
-					'itcabmc_access_effect' => __( 'Creates an unpublished draft.', 'itc-abilities-mcp' ),
-					'annotations'           => array(
-						'readonly'    => false,
-						'destructive' => false,
-						'idempotent'  => false,
-					),
+				'required'   => array( 'id', 'edit_url' ),
+			),
+			'permission_callback' => array( $create, 'permitted' ),
+			'execute_callback'    => array( $create, 'execute' ),
+			'meta'                => array(
+				'mcp'                   => array( 'public' => true ),
+				'itcabmc_post_type'     => $type,
+				'itcabmc_access_effect' => __( 'Creates an unpublished draft.', 'itc-abilities-mcp' ),
+				'annotations'           => array(
+					'readonly'    => false,
+					'destructive' => false,
+					'idempotent'  => false,
 				),
-			)
+			),
 		);
+		// Declare the post type's actual minimum. The permission callback remains authoritative.
+		if ( method_exists( \WP_Ability::class, 'get_required_capabilities' ) ) {
+			$args['required_capabilities'] = array( $object->cap->create_posts );
+		} else {
+			// WordPress 6.9–7.1 has no native capability declaration.
+			$args['meta']['itcabmc_create_capability'] = $object->cap->create_posts;
+		}
+		$registry->register( $create->ability_name(), $args );
 		( new ContentChange( $type, 'edit-draft' ) )->register(
 			$registry,
 			match ( $type ) {

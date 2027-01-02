@@ -209,6 +209,12 @@ final class GuidedSetup {
 		if ( ! AccountAccess::can_connect( $user->ID ) ) {
 			return __( 'Review the account block or site membership before assigning access.', 'itc-abilities-mcp' );
 		}
+		foreach ( $names as $name ) {
+			if ( PermissionHint::describe( $tools[ $name ], $user )['missing'] ) {
+				/* translators: %s: name of the tool the selected WordPress account cannot use. */
+				return sprintf( __( 'WordPress does not let this account use “%s”. Choose another account or remove this tool.', 'itc-abilities-mcp' ), $tools[ $name ]->get_label() );
+			}
+		}
 		if ( Settings::connections( $user->ID ) ) {
 			return __( 'This person already has connected apps. Presets cannot change their access. Review each connection under Manage user access.', 'itc-abilities-mcp' );
 		}
@@ -737,13 +743,13 @@ final class GuidedSetup {
 				<p><a href="#itcabmc-presets"><?php esc_html_e( 'Choose a task in step 2.', 'itc-abilities-mcp' ); ?></a> <?php esc_html_e( 'This account has no tools yet.', 'itc-abilities-mcp' ); ?></p>
 			<?php elseif ( ! $uuid ) : ?>
 				<ol>
-					<li><a href="#itcabmc-app-guide"><?php esc_html_e( 'Copy the MCP URL and follow the instructions for your app.', 'itc-abilities-mcp' ); ?></a></li>
 					<li>
 						<?php
 						/* translators: %s: WordPress username. */
-						printf( esc_html__( 'Have %s sign in to WordPress when the app prompts them.', 'itc-abilities-mcp' ), esc_html( $user->user_login ) );
+						printf( esc_html__( 'Have %s sign in to WordPress in the browser their app opens before starting the connection.', 'itc-abilities-mcp' ), esc_html( $user->user_login ) );
 						?>
 					</li>
+					<li><a href="#itcabmc-app-guide"><?php esc_html_e( 'Copy the MCP URL and follow the instructions for your app.', 'itc-abilities-mcp' ); ?></a></li>
 					<?php if ( $work ) : ?>
 						<li><a href="<?php echo esc_url( Admin::url( WorkAdmin::PAGE ) . '#itc-assign' ); ?>"><?php esc_html_e( 'In Requests, assign posts or pages to this app and set a time limit.', 'itc-abilities-mcp' ); ?></a></li>
 					<?php endif; ?>

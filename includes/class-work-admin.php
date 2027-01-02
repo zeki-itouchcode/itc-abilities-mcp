@@ -165,7 +165,7 @@ final class WorkAdmin {
 		} elseif ( 'revoke' === $action ) {
 			foreach ( WorkQueue::records( true ) as $job ) {
 				if ( $job['id'] === $key && WorkQueue::revoke( $job ) ) {
-					$result = true;
+					$result = $job;
 					break;
 				}
 			}
@@ -183,7 +183,10 @@ final class WorkAdmin {
 				)
 			);
 		}
-		Activity::access_change( 'work_' . $action, is_array( $result ) ? ( $result['user'] ?? 0 ) : 0 );
+		// Review decisions log their verified account and item inside WorkQueue::decide().
+		if ( ! in_array( $action, array( 'approve', 'reject', 'undo' ), true ) ) {
+			Activity::access_change( 'work_' . $action, is_array( $result ) ? ( $result['user'] ?? 0 ) : 0 );
+		}
 		wp_safe_redirect( Admin::url( self::PAGE ) );
 		exit;
 	}

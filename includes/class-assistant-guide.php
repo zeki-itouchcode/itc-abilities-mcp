@@ -124,6 +124,7 @@ final class AssistantGuide {
 	 */
 	public static function setup(): void {
 		?>
+		<p><?php esc_html_e( 'First, sign in to WordPress in the browser your app opens. Use the account you chose for the assistant. If the app starts sign-in, you have 60 seconds to log in. If you see “Invalid or expired state”, finish signing in and start the connection again from your app.', 'itc-abilities-mcp' ); ?></p>
 		<p><label for="itcabmc-ability-url"><?php esc_html_e( 'MCP URL for your assistant', 'itc-abilities-mcp' ); ?></label></p>
 		<p class="itcabmc-actions" data-mcp-copy>
 			<input type="url" id="itcabmc-ability-url" class="large-text code" readonly value="<?php echo esc_url( ConnectionPolicy::endpoint() ); ?>">

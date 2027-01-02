@@ -17,6 +17,7 @@ use WPMedia\MCP\OAuth\Auth\RevokeEndpoint;
 use WPMedia\MCP\OAuth\Auth\SecretManager;
 use WPMedia\MCP\OAuth\Auth\TokenEndpoint;
 
+require __DIR__ . '/completion-guard.php';
 require dirname( __DIR__ ) . '/vendor/autoload.php';
 require dirname( __DIR__ ) . '/includes/class-editorial-scope.php';
 require dirname( __DIR__ ) . '/includes/class-protection-policy.php';
@@ -285,3 +286,4 @@ $GLOBALS['blog'] = 1;
 ( new \ItouchCode\AbilitiesMcp\EditorialActivity() )->committed( $name, 123 );
 $GLOBALS['blog'] = 2;
 check( [] === \ItouchCode\AbilitiesMcp\EditorialActivity::finish( $name, 'done' ), 'Editorial references stay on the site that saved the item.' );
+$checks_finished = true;

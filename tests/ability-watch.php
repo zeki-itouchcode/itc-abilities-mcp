@@ -14,11 +14,14 @@ namespace WP\MCP\Abilities {
 namespace {
 	use ItouchCode\AbilitiesMcp\{AbilityContract, AbilityWatch, DraftAbilities};
 
-	foreach ( [ 'content-change', 'draft-abilities', 'editorial-scope', 'connection-policy', 'adapter-limits', 'adapter-screen', 'request', 'admin', 'ability-contract', 'ability-watch' ] as $part ) {
+	foreach ( [ 'content-change', 'draft-abilities', 'permission-hint', 'editorial-scope', 'connection-policy', 'adapter-limits', 'adapter-screen', 'request', 'admin', 'ability-contract', 'ability-watch' ] as $part ) {
 		require dirname( __DIR__ ) . '/includes/class-' . $part . '.php';
 	}
 
 	// Simulate core before and after the declaration API became available.
+	final class WP_Role {
+		public function has_cap( string $name ): bool { return 'edit_posts' === $name; }
+	}
 	class WP_Ability {
 		private $execute_callback;
 		private $permission_callback;
@@ -40,7 +43,7 @@ namespace {
 		public function register( string $name, array $args ): void { $GLOBALS['tools'][ $name ] = new WP_Ability( $name, $args ); }
 	}
 	function wp_get_abilities() { return $GLOBALS['tools']; }
-	function get_post_type_object( $type ) { return (object) [ 'labels' => (object) [ 'singular_name' => $type ] ]; }
+	function get_post_type_object( $type ) { return (object) [ 'cap' => (object) [ 'create_posts' => 'post' === $type ? 'edit_posts' : 'edit_pages' ], 'labels' => (object) [ 'singular_name' => $type ] ]; }
 	function add_action( $hook, $callback ) { $GLOBALS['hooks'][ $hook ] = $callback; }
 	function current_user_can( $cap ) { return 'manage_options' === $cap && $GLOBALS['admin']; }
 	function wp_is_recovery_mode() { return $GLOBALS['recovery'] ?? false; }
@@ -106,7 +109,13 @@ namespace {
 	$draft = 'itcabmc-content/create-draft-post';
 	$builtIn = AbilityContract::inspect( $tools[ $draft ] );
 	verify( 1 === AbilityContract::VERSION && $builtIn['itc_eligible'] && $builtIn['adapter_public'], 'Reviewed tool can have both routes.' );
-	verify( null === $builtIn['required_capabilities'], 'No inferred capabilities for callback-only tools.' );
+	verify( null === $builtIn['required_capabilities'], 'Older WordPress lacks the native declaration API.' );
+	$contributor = new WP_Role();
+	$postHint = \ItouchCode\AbilitiesMcp\PermissionHint::describe( $tools[ $draft ], $contributor );
+	$pageHint = \ItouchCode\AbilitiesMcp\PermissionHint::describe( $tools['itcabmc-content/create-draft-page'], $contributor );
+	verify( ! $postHint['missing'] && str_contains( $postHint['message'], 'edit_posts' ), 'Older WordPress reads the declared post requirement from metadata.' );
+	verify( $pageHint['missing'] && str_contains( $pageHint['message'], 'edit_pages' ), 'Older WordPress still warns a Contributor about page drafts.' );
+	verify( '' === \ItouchCode\AbilitiesMcp\PermissionHint::describe( $tools['itcabmc-content/edit-draft-post'], $contributor )['message'], 'No inference for an undeclared ability.' );
 
 	$plugin = 'sample/search';
 	$item = new DeclaredAbility( $plugin, [

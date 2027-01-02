@@ -63,6 +63,10 @@ cli core install --url=https://pilot.invalid --title=Lab --admin_user=pilot --ad
 cli plugin activate mcp-adapter itc-abilities-mcp
 cli option update permalink_structure '/%postname%/'
 cli eval 'update_option(\ItouchCode\AbilitiesMcp\ConnectionPolicy::ENABLED,1);'
+cli eval-file "$root/tests/draft-access-live.php" | tee "$lab/draft-results"
+test "$(grep -c '^PASS .* draft preview and execution ' "$lab/draft-results")" = 6
+cli eval-file "$root/tests/access-save-live.php" | tee "$lab/save-results"
+grep -Fxq 'Access save checks passed.' "$lab/save-results"
 cli eval-file "$root/tests/work-live.php"
 cli eval-file "$root/tests/work-live.php" timed
 cli eval-file "$root/tests/work-live.php" seed

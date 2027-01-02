@@ -435,16 +435,8 @@ final class Settings {
 		if ( ! $user || ! in_array( $policy, array( 'inherit', 'override' ), true ) ) {
 			wp_die( esc_html__( 'Choose a valid user policy.', 'itc-abilities-mcp' ), '', array( 'response' => 400 ) );
 		}
-		self::check_access_baseline( self::access_baseline( $user_id, AbilityAccess::role_defaults( $user->roles ), AbilityAccess::user_override( $user_id ), AbilityAccess::legacy_override( $user_id ), self::adapter_state( $user ) ) );
-		self::save_blocks( $user, 'inherit' === $policy );
-		if ( 'inherit' === $policy ) {
-			delete_user_meta( $user_id, AbilityAccess::override_key() );
-			if ( metadata_exists( 'user', $user_id, AbilityAccess::override_key() ) ) {
-				wp_die( esc_html__( 'Could not restore role defaults for this user.', 'itc-abilities-mcp' ), '', array( 'response' => 409 ) );
-			}
-		} elseif ( ! AbilityAccess::save_user_override( $user_id, self::submitted_abilities() ) ) {
-			wp_die( esc_html__( 'The user policy could not be saved. Check that the person still has a role on this site.', 'itc-abilities-mcp' ), '', array( 'response' => 409 ) );
-		}
+		self::check_access_baseline( self::user_baseline( $user ) );
+		self::save_access( $user, 'inherit' === $policy ? null : self::submitted_abilities() );
 		Activity::access_change( 'user_access', $user_id );
 		self::redirect_to_account( $user_id, 'itcabmc-user-abilities' );
 	}
@@ -465,6 +457,15 @@ final class Settings {
 	 */
 	private static function role_baseline( string $role ): string {
 		return hash( 'sha256', wp_json_encode( array( RoleTemplate::document( $role ), self::adapter_state( $role ) ) ) );
+	}
+
+	/**
+	 * Bind the user form to both sets of permissions.
+	 *
+	 * @param \WP_User $user Selected user.
+	 */
+	private static function user_baseline( \WP_User $user ): string {
+		return self::access_baseline( $user->ID, AbilityAccess::role_defaults( $user->roles ), AbilityAccess::user_override( $user->ID ), AbilityAccess::legacy_override( $user->ID ), self::adapter_state( $user ) );
 	}
 
 	/**
@@ -526,12 +527,7 @@ final class Settings {
 				)
 			);
 		}
-		self::save_blocks( $role );
-		$selection = AbilityAccess::selection( $abilities );
-		update_option( AbilityAccess::role_key( $role ), $selection, false );
-		if ( get_option( AbilityAccess::role_key( $role ) ) !== $selection ) {
-			wp_die( esc_html__( 'Could not save this role’s abilities.', 'itc-abilities-mcp' ), '', array( 'response' => 409 ) );
-		}
+		self::save_access( $role, $abilities );
 		Activity::access_change( 'role_access' );
 		Admin::mark_known( $abilities );
 		wp_safe_redirect(
@@ -574,12 +570,12 @@ final class Settings {
 	}
 
 	/**
-	 * Apply only vetoes for editable registrations. Keep inactive or locked choices intact.
+	 * Validate the complete submission before starting either write.
 	 *
 	 * @param string|\WP_User $subject Role key or user.
-	 * @param bool            $inherit Remove personal vetoes.
+	 * @param array|null      $abilities OAuth selection, or null to restore a user's role defaults.
 	 */
-	private static function save_blocks( string|\WP_User $subject, bool $inherit = false ): void {
+	private static function save_access( string|\WP_User $subject, ?array $abilities ): void {
 		if ( 'yes' !== Request::field( 'adapter_complete' ) ) {
 			wp_die( esc_html__( 'Incomplete selection. Reload the page and try again.', 'itc-abilities-mcp' ), '', array( 'response' => 400 ) );
 		}
@@ -588,17 +584,125 @@ final class Settings {
 		$pass     = isset( $_POST['adapter_pass'] ) && is_array( $_POST['adapter_pass'] ) ? array_filter( wp_unslash( $_POST['adapter_pass'] ), 'is_string' ) : array();
 		$editable = array_diff_key( $state['tools'], $state['locked'] );
 		$keep     = array_diff_key( $state['blocked'], $editable );
-		$next     = $inherit ? array() : array_keys( $keep + array_diff_key( $editable, array_fill_keys( $pass, true ) ) );
+		$blocks   = null === $abilities ? array() : array_keys( $keep + array_diff_key( $editable, array_fill_keys( $pass, true ) ) );
+		if ( ! self::commit_access( $subject, $abilities, $blocks ) ) {
+			wp_die( esc_html__( 'Could not confirm all permission changes. Reload and verify access before trying again.', 'itc-abilities-mcp' ), '', array( 'response' => 409 ) );
+		}
+	}
+
+	/**
+	 * Discard stale reads before the locked check and tentative values after rollback or commit.
+	 *
+	 * @param string|\WP_User $subject Role key or user.
+	 */
+	private static function clear_access_cache( string|\WP_User $subject ): void {
 		if ( is_string( $subject ) ) {
-			update_option( AdapterLimits::BLOCKS . $subject, $next, false );
-			$ok = AdapterLimits::role_blocks( $subject ) === $next;
+			wp_cache_delete( AbilityAccess::role_key( $subject ), 'options' );
+			wp_cache_delete( AdapterLimits::BLOCKS . $subject, 'options' );
+			wp_cache_delete( 'notoptions', 'options' );
+			wp_cache_delete( 'alloptions', 'options' );
 		} else {
-			update_user_meta( $subject->ID, AdapterLimits::personal_key(), $next );
-			$ok = AdapterLimits::personal( $subject->ID ) === $next;
+			wp_cache_delete( $subject->ID, 'user_meta' );
 		}
-		if ( ! $ok ) {
-			wp_die( esc_html__( 'Could not save tool restrictions.', 'itc-abilities-mcp' ), '', array( 'response' => 409 ) );
+	}
+
+	/**
+	 * Verify both records together, including after commit. A hook can report a save without writing.
+	 *
+	 * @param string|\WP_User $subject   Role key or user.
+	 * @param array|null      $abilities Null restores role defaults.
+	 * @param array           $blocks    Personal or role restrictions.
+	 */
+	private static function access_matches( string|\WP_User $subject, ?array $abilities, array $blocks ): bool {
+		if ( is_string( $subject ) ) {
+			return get_option( AbilityAccess::role_key( $subject ) ) === AbilityAccess::selection( $abilities )
+				&& AdapterLimits::role_blocks( $subject ) === $blocks;
 		}
+		return ( null !== $abilities ) === metadata_exists( 'user', $subject->ID, AbilityAccess::override_key() )
+			&& AbilityAccess::user_override( $subject->ID ) === $abilities
+			&& null === AbilityAccess::legacy_override( $subject->ID )
+			&& AdapterLimits::personal( $subject->ID ) === $blocks;
+	}
+
+	/**
+	 * Keep OAuth grants and default-server restrictions separate, but commit them together.
+	 *
+	 * @param string|\WP_User $subject   Role key or user.
+	 * @param array|null      $abilities Null restores role defaults.
+	 * @param array           $blocks    Personal or role restrictions.
+	 */
+	private static function commit_access( string|\WP_User $subject, ?array $abilities, array $blocks ): bool {
+		global $wpdb;
+		$role  = is_string( $subject );
+		$table = $role ? $wpdb->options : $wpdb->usermeta;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- WordPress has no transaction or row-lock API. Refuse non-transactional storage.
+		if ( ! defined( 'DB_ENGINE' ) || 'sqlite' !== DB_ENGINE ) {
+			if ( 'InnoDB' !== $wpdb->get_var( $wpdb->prepare( 'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s', $table ) ) ) {
+				return false;
+			}
+			// A next-transaction setting fails inside an active transaction. Starting a new one there would commit the caller's work.
+			$previous = $wpdb->suppress_errors();
+			try {
+				if ( false === $wpdb->query( 'SET TRANSACTION ISOLATION LEVEL READ COMMITTED' ) ) {
+					return false;
+				}
+			} finally {
+				$wpdb->suppress_errors( $previous );
+			}
+		}
+		if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
+			return false;
+		}
+		$committed = false;
+		$suspended = wp_suspend_cache_addition();
+		wp_suspend_cache_addition( true );
+		try {
+			// Lock an existing identity even if neither setting has a row yet.
+			$locked = $role
+				? $wpdb->get_var( "SELECT option_id FROM {$wpdb->options} WHERE option_name = 'siteurl' FOR UPDATE" )
+				: $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->users} WHERE ID = %d FOR UPDATE", $subject->ID ) );
+			if ( ! $locked ) {
+				return false;
+			}
+			self::clear_access_cache( $subject );
+			if ( $role ) {
+				if ( self::role_baseline( $subject ) !== Request::field( 'baseline' ) ) {
+					return false;
+				}
+				$key       = AbilityAccess::role_key( $subject );
+				$selection = AbilityAccess::selection( $abilities );
+				update_option( $key, $selection, false );
+				if ( get_option( $key ) !== $selection ) {
+					return false;
+				}
+				update_option( AdapterLimits::BLOCKS . $subject, $blocks, false );
+			} else {
+				$id   = $subject->ID;
+				$user = self::account( $id );
+				if ( ! $user || self::user_baseline( $user ) !== Request::field( 'baseline' ) ) {
+					return false;
+				}
+				if ( null === $abilities ) {
+					delete_user_meta( $id, AbilityAccess::override_key() );
+					if ( metadata_exists( 'user', $id, AbilityAccess::override_key() ) ) {
+						return false;
+					}
+				} elseif ( ! AbilityAccess::save_user_override( $id, $abilities ) || AbilityAccess::user_override( $id ) !== $abilities ) {
+					return false;
+				}
+				update_user_meta( $id, AdapterLimits::personal_key(), $blocks );
+			}
+			self::clear_access_cache( $subject );
+			$committed = self::access_matches( $subject, $abilities, $blocks ) && false !== $wpdb->query( 'COMMIT' );
+		} finally {
+			if ( ! $committed ) {
+				$wpdb->query( 'ROLLBACK' );
+			}
+			wp_suspend_cache_addition( $suspended );
+			self::clear_access_cache( $subject );
+		}
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery
+		return $committed && self::access_matches( $subject, $abilities, $blocks );
 	}
 
 	/**
@@ -793,9 +897,13 @@ final class Settings {
 				wp_safe_redirect( Admin::url( Admin::OVERVIEW, $args ) . '#itcabmc-connection-setup' );
 				exit;
 			}
+			$changed = (bool) get_option( ConnectionPolicy::ENABLED ) !== $enable;
 			update_option( ConnectionPolicy::ENABLED, $enable, false );
 			if ( (bool) get_option( ConnectionPolicy::ENABLED ) !== $enable ) {
 				wp_die( esc_html__( 'Could not save this change.', 'itc-abilities-mcp' ), '', array( 'response' => 500 ) );
+			}
+			if ( $changed ) {
+				Activity::access_change( $enable ? 'site_enabled' : 'site_disabled' );
 			}
 			$args['saved'] = '1';
 			wp_safe_redirect( Admin::url( Admin::OVERVIEW, $args ) );

@@ -1403,14 +1403,6 @@ msgstr "Instellingen voor MCP-toegang opgeslagen."
 msgid "Choose a valid user policy."
 msgstr "Kies een geldig toegangsbeleid voor deze gebruiker."
 
-#: includes/class-settings.php:394
-msgid ""
-"The user policy could not be saved. Check that the person still has a role "
-"on this site."
-msgstr ""
-"Het toegangsbeleid kon niet worden opgeslagen. Controleer of de gebruiker "
-"nog een rol op deze site heeft."
-
 #: includes/class-settings.php:453
 msgid "Choose a valid WordPress role."
 msgstr "Kies een geldige WordPress-rol."

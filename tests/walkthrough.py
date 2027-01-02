@@ -22,7 +22,7 @@ probe = """<script>
    ['Contributor','draft-writer','Leave existing roles unchanged'],
    ['ITC MCP → Overview','Allow assistants to connect on this site','Save connection settings','Load user'],
    ['Create new drafts','Review selection','Create a draft post','Save individual access'],
-   ['MCP URL and app instructions','draft-writer','Test AI access','Tools in scope','itcabmc-content/create-draft-post'],
+   ['MCP URL and app instructions','draft-writer','60 seconds','Invalid or expired state','Test AI access','Tools in scope','itcabmc-content/create-draft-post'],
    ['My first MCP draft','Posts → All Posts','Draft'],
    ['ITC MCP → Connections','Require a new sign-in for this connection.','End connection','Other connections']
  ];

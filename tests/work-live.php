@@ -303,9 +303,11 @@ if ( isset( $args[0] ) && $args[0] === 'preview' ) {
 	file_put_contents( ABSPATH . '../review.html', $screen );
 }
 $block = static fn( $new, $old ) => $old;
+$priorActivity = Activity::entries();
 add_filter( 'pre_update_option_itcabmc_change_' . $key, $block, 10, 2 );
 expect_work( is_wp_error( Q::decide( $key, 'approve' ) ) && get_post( $post )->post_content === $initial && 'pending' === get_option( 'itcabmc_change_' . $key )['state'], 'Failed receipt rolls back the edit' );
 remove_filter( 'pre_update_option_itcabmc_change_' . $key, $block );
+expect_work( $priorActivity === Activity::entries(), 'Rolled-back approval does not log success' );
 $lost = static function ( $sql ) use ( &$lost ) {
 	if ( 'COMMIT' === $sql ) {
 		global $wpdb;
@@ -329,7 +331,12 @@ $adminSubmit(
 expect_work( false === has_filter( 'query', $lost ) && get_post( $post )->post_content !== $initial, 'Admin reconciles a missed commit response' );
 expect_work( get_post( $post )->post_content === str_replace( $input['find'], $input['replacement'], $initial ) && 'publish' === get_post_status( $post ), 'Saved bytes and status' );
 expect_work( is_wp_error( Q::decide( $key, 'approve' ) ), 'No approval replay' );
-expect_work( Q::decide( $key, 'undo' ), 'Restore matching result' );
+expect_work( true === Q::decide( $key, 'undo' ), 'Restore matching result' );
+$changes = array_slice( Activity::entries(), count( $events ) );
+expect_work( 2 === count( $changes ) && [ 'work_approve', 'work_undo' ] === array_column( $changes, 'event' ), 'Exactly one activity entry per confirmed decision, including after a lost response' );
+foreach ( $changes as $change ) {
+	expect_work( $change['user'] === $author && $change['post'] === $post && 1 === $change['actor'] && ! array_diff( array_keys( $change ), [ 'time', 'user', 'actor', 'post', 'event', 'outcome' ] ), 'Only reviewer, account, item and event metadata enter Activity' );
+}
 expect_work( $initial === get_post( $post )->post_content, 'Exact rollback' );
 $make    = static function () use ( $post, $run, $input, $bind ) {
 	$scope = $bind();
@@ -368,7 +375,10 @@ if ( is_multisite() ) {
 [$unused, $oldKey] = $make();
 [$s, $k] = $make();
 expect_work( $baseline + 1 === WorkAdmin::summary()['pending'] && is_wp_error( Q::decide( $oldKey, 'approve' ) ), 'Superseded proposals leave the active inbox' );
-expect_work( Q::decide( $k, 'reject' ) && is_wp_error( Q::decide( $k, 'approve' ) ), 'Rejection is terminal' );
+expect_work( true === Q::decide( $k, 'reject' ) && is_wp_error( Q::decide( $k, 'approve' ) ), 'Rejection is terminal' );
+$events = Activity::entries();
+$last = end( $events );
+expect_work( 'work_reject' === $last['event'] && $author === $last['user'] && $post === $last['post'], 'Rejected item and affected account are identifiable without proposal content' );
 [$s, $k] = $make();
 expect_work( Q::revoke( $s ) && is_wp_error( Q::decide( $k, 'approve' ) ) && ! A::connection_abilities( $author, $uuid ), 'Revocation blocks access and saved approval' );
 [$s, $k]      = $make();

@@ -354,6 +354,7 @@ final class Admin {
 		if ( AdapterLimits::providers() !== $next ) {
 			wp_die( esc_html__( 'Could not save this change.', 'itc-abilities-mcp' ) );
 		}
+		Activity::access_change( $off ? 'provider_restored' : 'provider_blocked', 0, 0, $provider );
 		wp_safe_redirect( self::url( self::SETTINGS, array( 'saved' => '1' ) ) );
 		exit;
 	}
@@ -379,7 +380,15 @@ final class Admin {
 		$names = array_keys( $groups[ $key ]['abilities'] );
 		if ( isset( $_POST['turn_on'] ) ) {
 			$current = AbilityAccess::defaults( 'administrator' );
-			update_option( AbilityAccess::role_key( 'administrator' ), AbilityAccess::selection( array_unique( array_merge( $current, $names ) ) ), false );
+			if ( array_diff( $names, $current ) ) {
+				$option    = AbilityAccess::role_key( 'administrator' );
+				$selection = AbilityAccess::selection( array_unique( array_merge( $current, $names ) ) );
+				update_option( $option, $selection, false );
+				if ( get_option( $option ) !== $selection ) {
+					wp_die( esc_html__( 'Could not save this change.', 'itc-abilities-mcp' ), '', array( 'response' => 500 ) );
+				}
+				Activity::access_change( 'admin_grant', 0, 0, $key );
+			}
 		}
 		self::mark_known( $names );
 		wp_safe_redirect( self::url( self::SETTINGS, array( 'saved' => '1' ) ) );
@@ -582,12 +591,15 @@ final class Admin {
 								<tr data-activity-actor="<?php echo esc_attr( (string) ( $entry['actor'] ?? '' ) ); ?>" data-activity-person="<?php echo esc_attr( (string) $entry['user'] ); ?>" data-minute="<?php echo esc_attr( wp_date( 'Y-m-d\TH:i', (int) $entry['time'] ) ); ?>">
 									<td><?php echo esc_html( wp_date( $format, (int) $entry['time'] ) ); ?></td>
 									<td><?php if ( $event ) : ?>
-										<?php echo esc_html( Activity::access_label( $entry['event'] ) ); ?><br>
+										<?php echo esc_html( Activity::access_label( $entry['event'] ) ); ?>
+										<?php if ( ! empty( $entry['subject'] ) ) : ?>
+											<code><?php echo esc_html( $entry['subject'] ); ?></code>
+										<?php endif; ?><br>
 										<span class="description"><?php printf( /* translators: %s: actor. */ esc_html__( 'By %s', 'itc-abilities-mcp' ), esc_html( $people[ $entry['actor'] ] ?? __( 'System', 'itc-abilities-mcp' ) ) ); ?></span>
 									<?php else : ?>
 										<?php echo esc_html( Activity::label( $entry['ability'] ) ); ?><br><code><?php echo esc_html( $entry['ability'] ); ?></code>
-										<?php EditorialActivity::render( $entry ); ?>
-									<?php endif; ?></td>
+									<?php endif; ?>
+									<?php EditorialActivity::render( $entry ); ?></td>
 									<td><?php echo esc_html( $people[ $entry['user'] ] ?? '—' ); ?></td>
 									<td><?php echo esc_html( $entry['app'] ?? '—' ); ?></td>
 									<td><?php echo esc_html( $outcomes[ $entry['outcome'] ] ?? (string) $entry['outcome'] ); ?></td>

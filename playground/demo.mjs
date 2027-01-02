@@ -63,7 +63,8 @@ const evidence=()=>run(adminContext+String.raw`
 `);
 assert.match(await evidence(),/Waiting for discovery/);
 await discover(['itcabmc-content/create-draft-post']);
-assert.match(await evidence(),/Verified discovery of 1 permitted/);
+assert.match(await evidence(),/Verified discovery of 1 tool at /);
+assert.match(await evidence(),/My first MCP draft/);
 assert.match(await evidence(),/This connection cannot publish or directly edit published posts or pages through ITC/);
 const posts=[];
 async function demonstrate(){

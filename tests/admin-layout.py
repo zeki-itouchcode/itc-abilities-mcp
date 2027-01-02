@@ -171,7 +171,10 @@ def capture(html, overview, directory):
     measure = """
     const setup=document.querySelector('#itcabmc-setup');
     const actions=setup.querySelectorAll('fieldset > .itcabmc-presets [type=radio]');
-    if(actions.length===3 && setup.querySelector('#itcabmc-presets').open &&
+    const account=setup.querySelector('.itcabmc-person');
+    if(account?.textContent.includes('draft-writer') && account.textContent.includes('Contributor') &&
+       setup.querySelector('#itcabmc-account-tip')?.textContent.includes('Contributor') &&
+       actions.length===3 && setup.querySelector('#itcabmc-presets').open &&
        !setup.querySelector('.itcabmc-advanced').open &&
        document.documentElement.scrollWidth<=document.documentElement.clientWidth){
         parent.document.title=String(Math.ceil(setup.getBoundingClientRect().bottom)+12);

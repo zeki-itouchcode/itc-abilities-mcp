@@ -152,15 +152,25 @@ final class AccessCheck {
 				$message = __( 'Waiting for discovery. Ask the assistant to refresh its full list of abilities, then reload this page within ten minutes.', 'itc-abilities-mcp' );
 			} elseif ( $check['matched'] ) {
 				/* translators: 1: Ability count, 2: Local discovery time. */
-				$message = sprintf( __( 'Verified discovery of %1$d permitted tools at %2$s. This check did not run any actions.', 'itc-abilities-mcp' ), $check['count'], wp_date( 'H:i:s', $check['observed'] ) );
+				$message = sprintf( _n( 'Verified discovery of %1$d tool at %2$s. This check did not run any actions.', 'Verified discovery of %1$d tools at %2$s. This check did not run any actions.', $check['count'], 'itc-abilities-mcp' ), $check['count'], wp_date( 'H:i:s', $check['observed'] ) );
 			} else {
 				$message = __( 'The returned list differs from the policy. Check filters, provider availability and grants before relying on this connection.', 'itc-abilities-mcp' );
 			}
 			echo '<div class="notice notice-info inline"><p><strong>' . esc_html( $row['item']['name'] ) . '</strong> — ' . esc_html( $message ) . '</p></div>';
-			if ( ! empty( $check['observed'] ) && ! empty( $check['matched'] ) && array( DraftAbilities::name( 'create-draft', 'post' ) ) === $names && AccountAccess::can_connect( $user ) ) {
-				$tool = wp_get_ability( $names[0] );
-				if ( $tool && ! PermissionHint::describe( $tool, $row['user'] )['missing'] ) {
-					AssistantGuide::first_draft( $row['user']->user_login, $uuid );
+			if ( ! empty( $check['observed'] ) && ! empty( $check['matched'] ) && AccountAccess::can_connect( $user ) ) {
+				foreach ( $names as $name ) {
+					$tool = wp_get_ability( $name );
+					if ( ! $tool ) {
+						continue;
+					}
+					$hint = PermissionHint::describe( $tool, $row['user'] );
+					if ( $hint['missing'] ) {
+						/* translators: %s: name of a discovered tool that needs additional WordPress capabilities. */
+						$warning = sprintf( __( 'WordPress blocks “%s” for this account.', 'itc-abilities-mcp' ), $tool->get_label() );
+						echo '<div class="notice notice-warning inline"><p>' . esc_html( $warning . ' ' . $hint['message'] ) . '</p></div>';
+					} elseif ( array( DraftAbilities::name( 'create-draft', 'post' ) ) === $names ) {
+						AssistantGuide::first_draft( $row['user']->user_login, $uuid );
+					}
 				}
 			}
 			self::scope_details( $user, $uuid );

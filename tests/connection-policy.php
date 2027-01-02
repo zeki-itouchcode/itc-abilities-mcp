@@ -113,13 +113,7 @@ namespace {
 	function wp_unslash( mixed $value ): mixed { return $value; }
 	// The guarded study module exits before the assertions outside the WordPress bootstrap.
 	define( 'ABSPATH', __DIR__ . '/' );
-	$complete = false;
-	register_shutdown_function( static function () use ( &$complete ): void {
-		if ( ! $complete ) {
-			fwrite( STDERR, "Connection policy checks exited before completion.\n" );
-			exit( 1 );
-		}
-	} );
+	require __DIR__ . '/completion-guard.php';
 	require dirname( __DIR__ ) . '/includes/class-editorial-scope.php';
 require dirname( __DIR__ ) . '/includes/class-protection-policy.php';
 require dirname( __DIR__ ) . '/includes/class-draft-abilities.php';
@@ -349,6 +343,6 @@ require dirname( __DIR__ ) . '/includes/class-request.php';
 	$page = sprintf( htmlspecialchars( $consent ), 'Test app', 'Test site', 'Test app' );
 	expect( str_contains( $page, 'Signed in as writer%2$s.' ) && str_contains( $page, 'choose Deny' ) && str_contains( $page, 'Connect Test app to Test site.' ), 'Consent identifies the signed-in user without interpreting username placeholders.' );
 	expect( 'unrelated' === $guard->consent_copy( 'unrelated', 'other copy' ), 'Other OAuth strings are unchanged.' );
-	$complete = true;
+	$checks_finished = true;
 	echo "Connection policy checks passed.\n";
 }

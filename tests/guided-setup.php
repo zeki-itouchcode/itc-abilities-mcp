@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace ItouchCode\AbilitiesMcp {
 	final class Readiness {
 		public static function problems(): array { return $GLOBALS['problems'] ?? []; }
+		public static function ready(): bool { return ! self::problems(); }
 	}
 }
 
 namespace {
 	use ItouchCode\AbilitiesMcp\AbilityAccess;
+	use ItouchCode\AbilitiesMcp\AccessCheck;
 	use ItouchCode\AbilitiesMcp\AccountAccess;
 	use ItouchCode\AbilitiesMcp\Activity;
 	use ItouchCode\AbilitiesMcp\AdapterLimits;
@@ -23,7 +25,9 @@ namespace {
 	use ItouchCode\AbilitiesMcp\WorkQueue;
 	use ItouchCode\AbilitiesMcp\WorkTools;
 
+	require __DIR__ . '/completion-guard.php';
 	const DAY_IN_SECONDS = 86400;
+	const MINUTE_IN_SECONDS = 60;
 	foreach ( [ 'activity', 'adapter-limits', 'role-template', 'protection-policy', 'content-change', 'draft-abilities', 'editorial-scope', 'ability-access', 'account-access', 'connection-policy', 'client-registry', 'levels', 'permission-hint', 'network-settings', 'admin', 'settings', 'site-context', 'assistant-guide', 'access-check', 'request', 'work-queue', 'work-tools', 'work-admin', 'guided-setup' ] as $part ) {
 		require dirname( __DIR__ ) . '/includes/class-' . $part . '.php';
 	}
@@ -31,9 +35,17 @@ namespace {
 	final class WP_User {
 		public string $user_login = 'editor';
 		public string $display_name = 'Editor <Example>';
-		public array $roles = [ 'editor' ];
+		public array $roles;
 		public int $ID = 7;
-		public function has_cap( string $name ): bool { return 'example_cap' === $name; }
+		public function __construct() { $this->roles = [ $GLOBALS['target_role'] ?? 'editor' ]; }
+		public function has_cap( string $name ): bool {
+			$grants = match ( $this->roles[0] ) {
+				'subscriber' => [ 'read' ],
+				'contributor' => [ 'read', 'edit_posts' ],
+				'editor' => [ 'read', 'edit_posts', 'edit_pages', 'publish_posts' ],
+			};
+			return in_array( $name, $grants, true ) && $name !== ( $GLOBALS['revoked_cap'] ?? '' );
+		}
 	}
 	final class WP_Ability {
 		private $execute_callback;
@@ -45,7 +57,8 @@ namespace {
 		public function get_name(): string { return $this->name; }
 		public function get_label(): string { return $this->args['label']; }
 		public function get_meta(): array { return $this->args['meta']; }
-		public function get_required_capabilities(): array { return $GLOBALS['caps'][ $this->name ] ?? []; }
+		public function get_required_capabilities(): array { return $this->args['required_capabilities'] ?? []; }
+		public function check_permissions(): bool { return ( $this->permission_callback )(); }
 	}
 	final class WP_Abilities_Registry {
 		public function register( string $name, array $args ): void { $GLOBALS['tools'][ $name ] = new WP_Ability( $name, $args ); }
@@ -57,11 +70,29 @@ namespace {
 	$wpdb = new class() {
 		public string $options = 'test_options';
 		public string $users = 'test_users';
+		public string $usermeta = 'test_usermeta';
+		public function suppress_errors( bool $suppress = true ): bool { return false; }
+		public string $engine = 'InnoDB';
+		public string $fail = '';
+		public ?array $transaction = null;
 		public string $last_error = '';
-		public function query( string $sql ): bool { return true; }
+		public function query( string $sql ): bool {
+			if ( $this->fail === $sql ) return false;
+			if ( 'START TRANSACTION' === $sql ) {
+				verify( null === $this->transaction, 'No nested transactions' );
+				$this->transaction = [ $GLOBALS['meta'], $GLOBALS['options'] ];
+			} elseif ( 'ROLLBACK' === $sql || 'COMMIT' === $sql ) {
+				verify( null !== $this->transaction, 'Expected transaction' );
+				if ( 'ROLLBACK' === $sql ) [ $GLOBALS['meta'], $GLOBALS['options'] ] = $this->transaction;
+				$this->transaction = null;
+			}
+			return true;
+		}
 		public function prepare( string $sql, string|int $key ): string|int { return $key; }
-		public function get_var( string|int $key ): array|int|null {
+		public function get_var( string|int $key ): array|string|int|null {
 			if ( is_int( $key ) ) return $key;
+			if ( in_array( $key, [ $this->options, $this->usermeta ], true ) ) return $this->engine;
+			if ( str_contains( $key, "option_name = 'siteurl' FOR UPDATE" ) ) return 1;
 			return str_starts_with( $key, 'itcabmc_change_' ) ? ( $GLOBALS['proposal'] ?? null ) : ( $GLOBALS['scope'] ?? null );
 		}
 	};
@@ -69,28 +100,48 @@ namespace {
 	function wp_get_abilities() { return $GLOBALS['tools']; }
 	function wp_get_ability( $name ) { return $GLOBALS['tools'][ $name ] ?? null; }
 	function wp_roles() { return new class() {
-		public function get_names() { return [ 'editor' => 'Editor' ]; }
+		public function get_names() { return [ 'editor' => 'Editor', 'subscriber' => 'Subscriber', 'contributor' => 'Contributor' ]; }
 		public function is_role( $role ) { return isset( $this->get_names()[ $role ] ); }
 	}; }
 	function wp_cache_delete( $key, $group ) {}
+	function wp_suspend_cache_addition( $suspend = null ) {
+		static $state = false;
+		if ( null !== $suspend ) $state = $suspend;
+		return $state;
+	}
 	function is_wp_error( $result ) { return $result instanceof WP_Error; }
-	function delete_user_meta( $id, $key ) { unset( $GLOBALS['meta'][ $id ][ $key ] ); }
+	function delete_user_meta( $id, $key ) {
+		if ( ( $GLOBALS['deny_delete'] ?? null ) === $key ) return false;
+		unset( $GLOBALS['meta'][ $id ][ $key ] );
+		return true;
+	}
 	function metadata_exists( $type, $id, $key ) { return isset( $GLOBALS['meta'][ $id ][ $key ] ); }
-	function get_post_type_object( $type ) { return (object) [ 'labels' => (object) [ 'singular_name' => $type ] ]; }
+	function get_post_type_object( $type ) { return (object) [ 'cap' => (object) [ 'create_posts' => 'post' === $type ? 'edit_posts' : 'edit_pages' ], 'labels' => (object) [ 'singular_name' => $type ] ]; }
 	function get_userdata( $id ) { return 7 === $id ? new WP_User() : false; }
 	function get_user_by( $type, $login ) { return 'editor' === $login ? new WP_User() : false; }
 	function get_user_meta( $id, $key, $single ) { return $GLOBALS['meta'][ $id ][ $key ] ?? ''; }
-	function update_user_meta( $id, $key, $value ) { $GLOBALS['meta'][ $id ][ $key ] = $value; return true; }
+	function update_user_meta( $id, $key, $value ) {
+		if ( ( $GLOBALS['deny_update'] ?? null ) === $key ) return false;
+		$GLOBALS['meta'][ $id ][ $key ] = $value;
+		return true;
+	}
 	function get_current_blog_id() { return 1; }
 	function get_users( $args ) { return [ new WP_User() ]; }
 	function absint( $value ) { return abs( (int) $value ); }
 	function get_bloginfo( $name ) { return 'Synthetic site'; }
 	function wp_specialchars_decode( $name, $flags ) { return htmlspecialchars_decode( $name, $flags ); }
 	function untrailingslashit( $url ) { return rtrim( $url, '/' ); }
-	function update_option( $key, $value, $autoload ) { $GLOBALS['options'][ $key ] = $value; return true; }
-	function get_current_user_id() { return 7; }
+	function update_option( $key, $value, $autoload ) {
+		if ( ( $GLOBALS['deny_update'] ?? null ) === $key ) return false;
+		$GLOBALS['options'][ $key ] = $value;
+		return true;
+	}
+	function get_current_user_id() { return $GLOBALS['actor'] ?? 7; }
 	function get_option( $key, $default = false ) { return $GLOBALS['options'][ $key ] ?? $default; }
-	function current_user_can( $cap ) { return 'manage_options' === $cap && ! empty( $GLOBALS['admin'] ); }
+	function current_user_can( $cap ) { return ! empty( $GLOBALS['admin'] ) ? in_array( $cap, [ 'manage_options', 'edit_posts', 'edit_pages' ], true ) : user_can( get_current_user_id(), $cap ); }
+	function user_can( $user, $cap ) { return ( $user instanceof WP_User ? $user : get_userdata( $user ) )->has_cap( $cap ); }
+	function set_transient( $key, $data, $ttl ) { $GLOBALS['transients'][ $key ] = $data; return true; }
+	function get_transient( $key ) { return $GLOBALS['transients'][ $key ] ?? false; }
 	function is_multisite() { return false; }
 	function home_url() { return 'https://test.example'; }
 	function wp_parse_url( $url, $component ) { return parse_url( $url, $component ); }
@@ -152,6 +203,9 @@ namespace {
 	WorkTools::abilities( new WP_Abilities_Registry() );
 	$admin = true;
 	$draft = 'itcabmc-content/create-draft-post';
+	$page_draft = 'itcabmc-content/create-draft-page';
+	verify( [ 'edit_posts' ] === wp_get_ability( $draft )->get_required_capabilities(), 'Post drafts declare the registered post creation capability.' );
+	verify( [ 'edit_pages' ] === wp_get_ability( $page_draft )->get_required_capabilities(), 'Page drafts declare the registered page creation capability.' );
 	$publish = 'itcabmc-content/publish-post';
 	$find = 'itc-work/find';
 	$inspect = 'itc-work/inspect';
@@ -207,6 +261,9 @@ namespace {
 	verify( ! get_option( ConnectionPolicy::ENABLED ) && ! str_contains( $redirect, 'saved=1' ), 'Stale enable request refused when a requirement fails.' );
 	unset( $problems );
 	submit( $enable, 302, $toggle );
+	submit( $enable, 302, $toggle );
+	verify( [ 'site_enabled', 'site_disabled', 'site_enabled' ] === array_column( Activity::entries(), 'event' ), 'Record only verified sign-in changes, including disabling when unready.' );
+	unset( $options['itcabmc_activity'] );
 	$routes['/mcp/mcp-oauth-server'][] = [ 'methods' => [ 'POST' => true ] ];
 	$start = render();
 	verify( str_contains( $start, 'Local checks passed' ) && str_contains( $start, ConnectionPolicy::endpoint() ), 'Registered local POST route offers app instructions.' );
@@ -222,6 +279,7 @@ namespace {
 	$html = render( $form );
 	if ( '--review-markup' === ( $argv[1] ?? '' ) ) {
 		echo $html;
+		$checks_finished = true;
 		exit;
 	}
 	verify( str_contains( $html, 'Editor &lt;Example&gt;' ), 'Escaped display name.' );
@@ -250,6 +308,24 @@ namespace {
 	$admin = false;
 	submit( $save, 403 );
 	$admin = true;
+	$actor = 8; // Administrator reviewing a different account.
+	$page_form = [ 'itcabmc_person' => 'editor', 'itcabmc_preset' => 'custom', 'itcabmc_pick_6' => $page_draft ];
+	foreach ( [ 'subscriber' => [ false, false ], 'contributor' => [ true, false ], 'editor' => [ true, true ] ] as $target_role => $allowed ) {
+		foreach ( [ $draft, $page_draft ] as $index => $name ) {
+			$review = render( $index ? $page_form : $form );
+			verify( str_contains( $review, 'name="itcabmc_review"' ) === $allowed[$index], "$target_role review of $name" );
+			verify( str_contains( $review, 'Choose another account or remove this tool' ) !== $allowed[$index], "$target_role has actionable guidance for unavailable $name" );
+			$admin = false;
+			$actor = 7;
+			verify( wp_get_ability( $name )->check_permissions() === $allowed[$index], "$target_role permission callback for $name" );
+			$admin = true;
+			$actor = 8;
+		}
+	}
+	// Recheck the target's capabilities even when role, policy and nonce still match.
+	$revoked_cap = 'edit_posts';
+	verify( str_contains( submit( $save, 409 ), 'Choose another account' ) && empty( $meta ), 'Revocation between review and save prevents any grant.' );
+	unset( $actor, $revoked_cap, $target_role );
 	submit( [ 'itcabmc_confirm' => '' ] + $save, 409 );
 	submit( [ 'itcabmc_selection' => $publish ] + $save, 409 );
 	submit( [ 'itcabmc_review' => 'invalid' ] + $save, 409 );
@@ -275,8 +351,11 @@ namespace {
 	$events = Activity::entries();
 	verify( 1 === count( $events ) && 'guided_access' === $events[0]['event'] && 7 === $events[0]['user'] && ! str_contains( wp_json_encode( $events ), $draft ), 'Record the successful grant without the selected tools.' );
 	$draft_guide = render();
+	verify( str_contains( $draft_guide, '60 seconds to log in' ) && str_contains( $draft_guide, 'Invalid or expired state' ) && str_contains( $draft_guide, 'start the connection again from your app' ), 'Describe the login deadline and expired-state recovery.' );
+	verify( str_contains( $draft_guide, 'Have editor sign in' ) && strpos( $draft_guide, 'Have editor sign in' ) < strpos( $draft_guide, 'Copy the MCP URL' ), 'Sign in as the selected account before starting the app connection.' );
 	if ( '--draft-markup' === ( $argv[1] ?? '' ) ) {
 		echo $draft_guide;
+		$checks_finished = true;
 		exit;
 	}
 	verify( str_contains( $draft_guide, 'My first MCP draft' ) && str_contains( $draft_guide, 'Copy prompt' ) && str_contains( $draft_guide, 'Posts → All Posts' ) && str_contains( $draft_guide, 'End connection' ), 'Test prompt, readback and disconnect follow a saved draft selection.' );
@@ -303,12 +382,28 @@ namespace {
 	verify( ! str_contains( render( $session ), 'My first MCP draft' ), 'No draft test while offline.' );
 	verify( str_contains( tool_row( render( $session ), $draft ), 'ITC sign-in is unavailable' ), 'Site readiness takes precedence over grants.' );
 	unset( $problems );
-	verify( str_contains( tool_row( render( $session ), $draft ), 'outcome unknown' ), 'No capability inference from a tool ID.' );
-	$caps[ $draft ] = [ 'unavailable_cap' ];
-	verify( ! str_contains( render( $session ), 'My first MCP draft' ), 'Do not ask someone to use a tool whose declared minimum they lack.' );
-	verify( str_contains( tool_row( render( $session ), $draft ), 'This user lacks unavailable_cap' ), 'Missing declared minimum.' );
-	$caps[ $draft ] = [ 'example_cap' ];
-	verify( str_contains( tool_row( render( $session ), $draft ), 'Requires example_cap' ) && str_contains( tool_row( render( $session ), $draft ), 'Meets declared minimum' ), 'Satisfied declared minimum.' );
+	$actor = 8;
+	foreach ( [ $draft, $page_draft ] as $name ) {
+		$meta[7][ AbilityAccess::override_key() ] = AbilityAccess::selection( [ $name ] );
+		verify( AccessCheck::begin( 7, $uuid ), 'Start a discovery check in the synthetic registry.' );
+		$key = array_key_last( $transients );
+		// Isolate reporting from OAuth. A matching list alone cannot prove write access.
+		$transients[$key] += [ 'observed' => time(), 'matched' => true ];
+		foreach ( [ 'subscriber', 'contributor', 'editor' ] as $target_role ) {
+			$allowed = 'editor' === $target_role || ( 'contributor' === $target_role && $draft === $name );
+			$prompt = $allowed && $draft === $name;
+			$simulation = render( [ 'itcabmc_person' => '#7' ] + $session );
+			verify( str_contains( tool_row( $simulation, $name ), $allowed ? 'Meets declared minimum' : 'This user lacks' ), "$target_role simulation of $name" );
+			verify( $prompt === str_contains( $simulation, 'My first MCP draft' ), "$target_role guided prompt for $name" );
+			$_GET = [ 'check' => $key ];
+			ob_start();
+			AccessCheck::report( [ [ 'user' => new WP_User(), 'item' => $app ] ] );
+			$report = ob_get_clean();
+			verify( str_contains( $report, 'Verified discovery of 1 tool' ) && $allowed !== str_contains( $report, 'WordPress blocks' ), "$target_role access check for $name" );
+			verify( $prompt === str_contains( $report, 'My first MCP draft' ), "$target_role verified discovery prompt for $name" );
+		}
+	}
+	unset( $actor, $target_role );
 	unset( $meta[7][ AbilityAccess::override_key() ] );
 	$options[ $role ] = AbilityAccess::selection( [ $find, $inspect ] );
 	unset( $apps[7][ $uuid ] );
@@ -358,6 +453,13 @@ namespace {
 		'baseline' => ( new ReflectionMethod( Settings::class, 'role_baseline' ) )->invoke( null, 'editor' ),
 	];
 	submit( [ 'baseline' => 'stale' ] + $role_save, 409, [ Settings::class, 'save_role_policy' ] );
+	$restricted_role = [ 'adapter_pass' => array_diff( $common['adapter_pass'], [ $draft ] ) ] + $role_save;
+	$original_role = [ AbilityAccess::defaults( 'editor' ), AdapterLimits::role_blocks( 'editor' ), Activity::entries() ];
+	foreach ( [ AbilityAccess::role_key( 'editor' ), AdapterLimits::BLOCKS . 'editor' ] as $deny_update ) {
+		submit( $restricted_role, 409, [ Settings::class, 'save_role_policy' ] );
+		verify( $original_role === [ AbilityAccess::defaults( 'editor' ), AdapterLimits::role_blocks( 'editor' ), Activity::entries() ], 'Failed role edit must not change grants, blocks or activity.' );
+	}
+	unset( $deny_update );
 	submit( $role_save, 302, [ Settings::class, 'save_role_policy' ] );
 	$user_save = $common + [
 		'user_id' => '7', 'policy' => 'override', 'abilities' => [ $find ], '_wpnonce' => wp_hash( 'itcabmc_user_policy_7' ),
@@ -375,10 +477,35 @@ namespace {
 	$events = Activity::entries();
 	verify( [ 'guided_access', 'role_access', 'user_access', 'connection_access' ] === array_column( $events, 'event' ), 'Log confirmed saves only.' );
 	verify( [ 7, 0, 7, 7 ] === array_column( $events, 'user' ) && ! str_contains( wp_json_encode( $events ), $find ), 'Log the affected person without tool selections.' );
-	$options[ Activity::SETTINGS ] = [ 'log' => false ];
+	// Resetting access would remove this block AND broaden the OAuth grant.
+	$meta[7][ AdapterLimits::personal_key() ] = [ $draft ];
 	$user_save['policy'] = 'inherit';
 	$user_save['baseline'] = $baseline->invoke( null, 7, AbilityAccess::defaults( 'editor' ), [ $find ], null, $adapter->invoke( null, new WP_User() ) );
+	$failed_save = static function ( array $data, int $status = 409 ) use ( $draft, $find, $events, $wpdb ) {
+		submit( $data, $status, [ Settings::class, 'save_user_policy' ] );
+		verify( [ $find ] === AbilityAccess::user_policy( 7 ) && [ $draft ] === AdapterLimits::personal( 7 ) && in_array( $draft, AdapterLimits::blocked( new WP_User() ), true ), 'A failed save must retain both the narrow grant and the effective personal block.' );
+		verify( Activity::entries() === $events && null === $wpdb->transaction && ! wp_suspend_cache_addition(), 'No success event, open transaction or leaked cache setting on failure.' );
+	};
+	$failed_save( [ 'adapter_complete' => 'no' ] + $user_save, 400 );
+	$deny_delete = AbilityAccess::override_key();
+	$failed_save( $user_save );
+	unset( $deny_delete );
+	$replacement = [ 'policy' => 'override', 'abilities' => [ $inspect ] ] + $user_save;
+	$deny_update = AbilityAccess::override_key();
+	$failed_save( $replacement );
+	$deny_update = AdapterLimits::personal_key();
+	$failed_save( $replacement );
+	$failed_save( $user_save );
+	unset( $deny_update );
+	$wpdb->engine = 'MyISAM';
+	$failed_save( $user_save );
+	$wpdb->engine = 'InnoDB';
+	$wpdb->fail = 'COMMIT';
+	$failed_save( $user_save );
+	$wpdb->fail = '';
+	$options[ Activity::SETTINGS ] = [ 'log' => false ];
 	submit( $user_save, 302, [ Settings::class, 'save_user_policy' ] );
-	verify( null === AbilityAccess::user_override( 7 ) && Activity::entries() === $events, 'Restoring defaults respects disabled activity logging.' );
+	verify( null === AbilityAccess::user_override( 7 ) && [] === AdapterLimits::personal( 7 ) && Activity::entries() === $events, 'A successful reset restores both defaults and respects disabled activity logging.' );
+	$checks_finished = true;
 	echo "Guided setup and permission simulator checks passed.\n";
 }

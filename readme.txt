@@ -29,7 +29,7 @@ On a test site, use a dedicated account such as `draft-writer` with the standard
 1. As an administrator, open **ITC MCP → Overview**. Resolve any setup warnings, check **Allow assistants to connect on this site** and click **Save connection settings**.
 2. Select the Contributor and click **Load user**. Under **Choose a task**, select **Create new drafts** and click **Review selection**.
 3. Check the username and the changes. Only **Create a draft post** should be allowed. Tick the box to replace this person’s MCP access, then click **Save individual access**.
-4. Open **MCP URL and app instructions** and follow the guide for your app. Use the site’s MCP URL or generated command. Sign in to WordPress as the same Contributor and check the account before approving the connection.
+4. In the browser your app opens, sign in to WordPress as the same Contributor first. Then follow **MCP URL and app instructions**. Check the account before approving. If you start from the app while signed out, you have 60 seconds to log in. If you see “Invalid or expired state”, finish signing in and reconnect from the app.
 5. As an administrator, open **ITC MCP → Connections** and click **Test AI access** for that app and person. Ask the app to refresh its full tool list, then reload the page within ten minutes. Check that WordPress verified one tool.
 6. Ask the assistant, “Create one new post draft titled ‘My first MCP draft’ with a one-sentence welcome. Leave it unpublished.”
 7. In **Posts → All Posts**, find the title and check the **Draft** label and author. Check here before retrying to avoid duplicate drafts.
@@ -127,7 +127,7 @@ ITC checks the Adapter version and files. An unreviewed build or security hold p
 
 = What does the activity log store? =
 
-When enabled, it records the account, client, action, time and outcome. Editorial saves may also record the post and revision IDs. The default retention is 90 days with a cap of 1,000 events per site. Administrators can adjust retention, disable logging or clear the log.
+When enabled, it records the account, client, action, time and outcome. Access changes include site sign-in, provider switches, tool limits and bulk grants. Network pause and resume events appear only on the network’s main site if logging is enabled there. Review decisions include the affected account and item ID. Editorial saves may also record the post and revision IDs. The default retention is 90 days with a cap of 1,000 events per site. Administrators can adjust retention, disable logging or clear the log.
 
 = Where are assignments and changes stored? =
 
@@ -164,6 +164,8 @@ Supported external metadata publishers include Anthropic (claude.ai), OpenAI (ch
 == Changelog ==
 
 = Unreleased =
+* Check the selected account’s WordPress permissions before suggesting a draft. Explain the sign-in deadline and recovery.
+* Keep personal tool restrictions intact if restoring a role fails. Record confirmed access changes in Activity.
 * Follow guided setup, assign pages by title and review suggestions in WordPress. An administrator can review on-time suggestions for 24 hours after assistant access expires.
 * Protect post and page edits, restrict WooCommerce tools separately and check the tools available to a connection.
 * Preserve WordPress title encoding for Authors and Contributors. Allow text edits in simple HTML paragraphs while keeping links, prices and formatting protected.

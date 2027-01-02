@@ -47,7 +47,7 @@ namespace {
 		$args = $GLOBALS['registrations'][$name] ?? null;
 		return $args ? new WP_Ability( $name, $args ) : null;
 	}
-	function get_post_type_object( $type ) { return (object) [ 'labels' => (object) [ 'singular_name' => $type ] ]; }
+	function get_post_type_object( $type ) { return (object) [ 'cap' => (object) [ 'create_posts' => 'post' === $type ? 'edit_posts' : 'edit_pages' ], 'labels' => (object) [ 'singular_name' => $type ] ]; }
 	function get_post_types( $args ) { return [ 'custom' => 'custom' ]; }
 	function add_action( ...$args ) {}
 	function get_post_status( $id ) { return 100 === $id ? 'draft' : 'publish'; }
