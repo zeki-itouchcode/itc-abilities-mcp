@@ -35,8 +35,8 @@ msgid "Connections"
 msgstr "连接"
 
 #: includes/class-admin.php:69 includes/class-admin.php:322
-msgid "Roles"
-msgstr "角色"
+msgid "Permissions"
+msgstr "权限"
 
 #: includes/class-admin.php:70 includes/class-admin.php:447
 msgid "Activity"

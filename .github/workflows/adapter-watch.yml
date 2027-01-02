@@ -8,12 +8,45 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -B tests/test-monitor-adapter.py
+      - run: composer install --no-dev --no-plugins --no-interaction --prefer-dist
+      - run: composer test
+      - name: Check official release, advisories, file contracts and isolated WordPress behavior
+        id: adapter
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B tests/monitor-adapter.py --verify "$RUNNER_TEMP/adapter-update.patch"
+          if [[ -f "$RUNNER_TEMP/adapter-update.patch" ]]; then
+            # Update the disposable checkout only. Never change a branch or customer site.
+            git apply "$RUNNER_TEMP/adapter-update.patch"
+            composer test
+            python3 -B tests/test-monitor-adapter.py
+            COMPOSER_DISABLE_NETWORK=1 bash build/package.sh
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Verified Adapter patch available for review. No repository or site changes applied." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: steps.adapter.outputs.changed == 'true'
+        with:
+          name: adapter-update
+          path: ${{ runner.temp }}/adapter-update.patch
+          if-no-files-found: error
+          retention-days: 7
+
+  metadata:
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - run: php tests/adapter-policy.php
-      - run: python3 -B tests/monitor-adapter.py
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Check client and provider release metadata
+        run: |
+          python3 -B tests/test-compatibility.py
+          python3 -B tests/compatibility.py

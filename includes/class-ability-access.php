@@ -36,7 +36,7 @@ final class AbilityAccess {
 				array_filter(
 					$names,
 					static function ( mixed $name ): bool {
-						$ability = is_string( $name ) ? wp_get_ability( $name ) : null;
+						$ability = is_string( $name ) && ( ! function_exists( 'wp_has_ability' ) || wp_has_ability( $name ) ) ? wp_get_ability( $name ) : null;
 						return $ability && ConnectionPolicy::eligible( $ability );
 					}
 				)
@@ -136,7 +136,10 @@ final class AbilityAccess {
 				'abilities'  => $value,
 			);
 		}
-		return (bool) update_user_meta( $user_id, self::override_key(), $value ) || get_user_meta( $user_id, self::override_key(), true ) === $value;
+		// A metadata filter can report success without writing, and unchanged values return false.
+		$key = self::override_key();
+		update_user_meta( $user_id, $key, $value );
+		return get_user_meta( $user_id, $key, true ) === $value;
 	}
 
 	/**
@@ -187,6 +190,17 @@ final class AbilityAccess {
 	 * @param string $uuid Application Password UUID.
 	 */
 	public static function connection_abilities( int $user_id, string $uuid ): array {
+		$names = array_values( array_diff( self::unscoped_abilities( $user_id, $uuid ), DraftAbilities::blocked() ) );
+		return WorkQueue::restrict( $user_id, $uuid, $names );
+	}
+
+	/**
+	 * Resolve policy before the last, assignment-specific restriction. Never use to dispatch.
+	 *
+	 * @param int    $user_id Subject.
+	 * @param string $uuid Connection.
+	 */
+	public static function unscoped_abilities( int $user_id, string $uuid ): array {
 		$grant  = get_user_meta( $user_id, ConnectionPolicy::grant_key( $uuid ), true );
 		$policy = self::user_policy( $user_id );
 		if ( self::follows_policy( $grant ) ) {
@@ -195,6 +209,10 @@ final class AbilityAccess {
 		// Grants from the retired collection review (beta 6 and earlier) allow nothing until access is chosen again.
 		if ( ! is_array( $grant ) || isset( $grant['workflow'] ) ) {
 			return array();
+		}
+		if ( isset( $grant['assignment_v1'] ) ) {
+			$tools = is_array( $grant['assignment_v1'] ) ? $grant['assignment_v1'] : array();
+			return array_values( array_intersect( $policy, $tools, array_merge( WorkTools::names(), WorkTools::requests() ) ) );
 		}
 		return array_values( array_intersect( $policy, self::selected_names( $grant ) ) );
 	}

@@ -25,12 +25,11 @@ msgstr "https://github.com/zeki-itouchcode/itc-abilities-mcp"
 #. Description of the plugin
 #: itc-abilities-mcp.php
 msgid ""
-"Let AI assistants use reviewed WordPress editorial abilities, with browser "
-"sign-in, roles and an activity log."
+"Control which WordPress actions AI assistants can use. Assign selected "
+"content, review proposed edits and revoke access."
 msgstr ""
-"Bepaal welke redactionele taken AI-assistenten in WordPress mogen uitvoeren."
-" Gebruikers loggen in via de browser. Beheer de toegang per rol en bekijk "
-"het activiteitenlogboek."
+"Bepaal welke WordPress-acties AI-assistenten mogen uitvoeren. Wijs inhoud "
+"toe, beoordeel voorstellen en trek toegang in."
 
 #. Author of the plugin
 #: itc-abilities-mcp.php
@@ -163,8 +162,8 @@ msgid "Connections"
 msgstr "Verbindingen"
 
 #: includes/class-admin.php:69 includes/class-admin.php:322
-msgid "Roles"
-msgstr "Rollen"
+msgid "Permissions"
+msgstr "Machtigingen"
 
 #: includes/class-admin.php:70 includes/class-admin.php:447
 msgid "Activity"
@@ -174,17 +173,9 @@ msgstr "Activiteit"
 msgid "Saved."
 msgstr "Opgeslagen."
 
-#: includes/class-admin.php:187
-msgid "Choose what each person or role can do through an assistant."
-msgstr "Kies per gebruiker of rol welke acties een assistent mag uitvoeren."
-
 #: includes/class-admin.php:190 includes/class-personal-access.php:83
 msgid "Connection"
 msgstr "Verbinding"
-
-#: includes/class-admin.php:193
-msgid "Assistants cannot connect yet:"
-msgstr "Assistenten kunnen nog geen verbinding maken:"
 
 #: includes/class-admin.php:213
 msgid "Allow assistants to connect on this site"
@@ -205,14 +196,6 @@ msgstr "Rechten per rol controleren"
 #: includes/class-admin.php:222
 msgid "Troubleshoot the connection"
 msgstr "Verbindingsproblemen oplossen"
-
-#: includes/class-admin.php:224
-msgid ""
-"Turning this site off pauses its assistants. Its connections and permissions"
-" are kept."
-msgstr ""
-"Als je de toegang op deze site uitschakelt, worden de assistenten "
-"gepauzeerd. De verbindingen en rechten blijven behouden."
 
 #: includes/class-admin.php:230
 msgid "Abilities on this site"
@@ -244,8 +227,8 @@ msgid "Off for all roles"
 msgstr "Uitgeschakeld voor alle rollen"
 
 #: includes/class-admin.php:262
-msgid "Manage in Roles"
-msgstr "Beheren via Rollen"
+msgid "Manage in Permissions"
+msgstr "Beheren onder Machtigingen"
 
 #: includes/class-admin.php:268
 msgid "Turn on for administrators"
@@ -266,19 +249,6 @@ msgstr "Verbinding op deze site beëindigd."
 #: includes/class-admin.php:370
 msgid "All connections on this site were ended."
 msgstr "Alle verbindingen op deze site zijn beëindigd."
-
-#: includes/class-admin.php:372
-msgid ""
-"Apps that people connected with their own WordPress account. Open a person "
-"to limit one connection or block their access."
-msgstr ""
-"Hier zie je welke apps gebruikers aan hun eigen WordPress-account hebben "
-"gekoppeld. Selecteer een gebruiker om een verbinding te beperken of de "
-"toegang te blokkeren."
-
-#: includes/class-admin.php:374
-msgid "No assistant is connected yet."
-msgstr "Er is nog geen assistent verbonden."
 
 #: includes/class-admin.php:380 includes/class-admin.php:485
 msgid "App"
@@ -791,14 +761,6 @@ msgstr "Conceptpagina maken"
 msgid "Create draft: %s"
 msgstr "Concept maken: %s"
 
-#: includes/class-draft-abilities.php:63
-msgid ""
-"Save a new draft for the signed-in user and return its editor link. Each "
-"call creates a separate draft."
-msgstr ""
-"Sla een nieuw concept op voor de ingelogde gebruiker en geef de link naar de"
-" editor terug. Elk verzoek maakt een apart concept aan."
-
 #: includes/class-draft-abilities.php:90
 msgid "Creates an unpublished draft."
 msgstr "Maakt een ongepubliceerd concept aan."
@@ -1064,11 +1026,11 @@ msgstr "Installeer en activeer MCP Adapter om een assistent te verbinden."
 #: includes/class-readiness.php:52
 msgid ""
 "This MCP Adapter version is unsupported. Check for an ITC Abilities MCP "
-"update. Supported versions start at 0.7.2 in the 0.7 series."
+"update. See ITC MCP → Settings for the list of reviewed builds."
 msgstr ""
 "Deze versie van MCP Adapter wordt niet ondersteund. Controleer of er een "
-"update voor ITC Abilities MCP is. Binnen de 0.7-reeks worden versies vanaf "
-"0.7.2 ondersteund."
+"update van ITC Abilities MCP beschikbaar is. Onder ITC MCP → Instellingen "
+"vind je de lijst met gecontroleerde versies."
 
 #: includes/class-readiness.php:53
 msgid ""
@@ -1441,14 +1403,6 @@ msgstr "Instellingen voor MCP-toegang opgeslagen."
 msgid "Choose a valid user policy."
 msgstr "Kies een geldig toegangsbeleid voor deze gebruiker."
 
-#: includes/class-settings.php:394
-msgid ""
-"The user policy could not be saved. Check that the person still has a role "
-"on this site."
-msgstr ""
-"Het toegangsbeleid kon niet worden opgeslagen. Controleer of de gebruiker "
-"nog een rol op deze site heeft."
-
 #: includes/class-settings.php:453
 msgid "Choose a valid WordPress role."
 msgstr "Kies een geldige WordPress-rol."
@@ -1585,3 +1539,421 @@ msgstr ""
 "De toegang voor assistenten is in het hele netwerk gepauzeerd. Zodra een "
 "netwerkbeheerder de toegang hervat, gelden de opgeslagen instellingen van "
 "elke site weer."
+
+msgid "Read selected pages"
+msgstr "Geselecteerde pagina’s lezen"
+
+msgid "Suggest edits to selected pages"
+msgstr "Wijzigingen aan geselecteerde pagina’s voorstellen"
+
+msgid "Create new drafts"
+msgstr "Nieuwe concepten maken"
+
+msgid "Requests"
+msgstr "Aanvragen"
+
+msgid "Settings"
+msgstr "Instellingen"
+
+msgid "Test AI access"
+msgstr "AI-toegang testen"
+
+msgid "Approve once"
+msgstr "Eenmalig toestaan"
+
+msgid "Approve for 30 minutes"
+msgstr "30 minuten toestaan"
+
+msgid "Decline"
+msgstr "Weigeren"
+
+msgid "Explain permissions"
+msgstr "Machtigingen uitleggen"
+
+msgid "Approve and update live page"
+msgstr "Goedkeuren en livepagina bijwerken"
+
+msgid "Undo this edit"
+msgstr "Deze wijziging ongedaan maken"
+
+msgid "Access requests"
+msgstr "Toegangsaanvragen"
+
+msgid "Current policy"
+msgstr "Huidig beleid"
+
+msgid "Your assistant proposes text. You decide what changes."
+msgstr "Je assistent stelt tekst voor. Jij beslist wat er verandert."
+
+msgid "Read and suggest a text change"
+msgstr "Lezen en een tekstwijziging voorstellen"
+
+msgid "Read only"
+msgstr "Alleen lezen"
+
+msgid "Assistant’s explanation"
+msgstr "Toelichting van de assistent"
+
+msgid "Approve and save edit"
+msgstr "Wijziging goedkeuren en opslaan"
+
+msgid "Reject"
+msgstr "Afwijzen"
+
+msgid "Proposal rejected"
+msgstr "Voorstel afgewezen"
+
+msgid "New assignment"
+msgstr "Nieuwe opdracht"
+
+msgid "Assign selected content"
+msgstr "Geselecteerde inhoud toewijzen"
+
+msgid "End assignment"
+msgstr "Opdracht beëindigen"
+
+msgid "Reviewed Adapter builds"
+msgstr "Gecontroleerde versies van de Adapter"
+
+msgid "Product research and sharing preferences"
+msgstr "Productonderzoek en voorkeuren voor delen"
+
+msgid "Guided setup"
+msgstr "Stapsgewijze installatie"
+
+msgid "ITC sign-in"
+msgstr "Aanmelden via ITC"
+
+msgid "Action needed"
+msgstr "Actie nodig"
+
+msgid "Off"
+msgstr "Uit"
+
+msgid "Local checks passed"
+msgstr "Lokale controles geslaagd"
+
+msgid "Set up assistant sign-in"
+msgstr "Aanmelden voor assistenten instellen"
+
+msgid "Save connection settings"
+msgstr "Verbindingsinstellingen opslaan"
+
+msgid "Turn off connections"
+msgstr "Verbindingen uitschakelen"
+
+msgid ""
+"Turn on sign-in and save. Existing connections can resume with their saved "
+"permissions. This adds no new tools."
+msgstr ""
+"Schakel aanmelden in en sla de wijziging op. Bestaande verbindingen kunnen "
+"hun opgeslagen rechten weer gebruiken. Er komen geen nieuwe hulpmiddelen "
+"bij."
+
+msgid ""
+"Turning off sign-in pauses existing connections and keeps their permissions."
+" Turn it back on to resume access."
+msgstr ""
+"Als je aanmelden uitschakelt, worden bestaande verbindingen gepauzeerd. Hun "
+"rechten blijven bewaard. Schakel aanmelden weer in om de toegang te "
+"hervatten."
+
+msgid ""
+"Set up one WordPress account at a time. Use a dedicated account with only "
+"the permissions needed for the task."
+msgstr ""
+"Stel één WordPress-account tegelijk in. Gebruik een apart account met alleen"
+" de rechten die nodig zijn voor de taak."
+
+msgid "MCP URL and app instructions"
+msgstr "MCP-URL en instructies per app"
+
+msgid "WordPress account"
+msgstr "WordPress-account"
+
+msgid "Username or #ID"
+msgstr "Gebruikersnaam of #ID"
+
+msgid "Load user"
+msgstr "Gebruiker laden"
+
+msgid "Manage user access"
+msgstr "Toegang beheren"
+
+msgid "Choose a task"
+msgstr "Taak kiezen"
+
+msgid "No access yet"
+msgstr "Nog geen toegang"
+
+msgid "Connect and check permissions"
+msgstr "Verbinden en rechten controleren"
+
+msgid "Choose one action to review"
+msgstr "Kies één actie om te controleren"
+
+msgid "Advanced options"
+msgstr "Geavanceerde opties"
+
+msgid "Review selection"
+msgstr "Selectie controleren"
+
+msgid "Save individual access"
+msgstr "Persoonlijke rechten opslaan"
+
+msgid ""
+"Find and read only the pages or posts you assign. No changes or suggestions."
+msgstr ""
+"Alleen toegewezen pagina’s of berichten zoeken en lezen. Geen wijzigingen of"
+" voorstellen."
+
+msgid ""
+"Read assigned pages or posts and suggest text changes. An administrator "
+"decides what to apply."
+msgstr ""
+"Toegewezen pagina’s of berichten lezen en tekstwijzigingen voorstellen. Een "
+"beheerder beslist wat er verandert."
+
+msgid ""
+"For reading or suggestions, assign content in Requests after sign-in. These "
+"tasks cannot publish or directly edit published posts or pages."
+msgstr ""
+"Wijs na het aanmelden inhoud toe via Aanvragen om te lezen of suggesties te "
+"doen. Met deze taken kan de assistent niets publiceren of rechtstreeks "
+"wijzigen op gepubliceerde pagina’s of berichten."
+
+msgid "Open guided setup"
+msgstr "Stapsgewijze installatie openen"
+
+msgid "Choose a connection"
+msgstr "Kies een verbinding"
+
+msgid "Pending review"
+msgstr "Wacht op controle"
+
+msgid "Approved"
+msgstr "Goedgekeurd"
+
+msgid "Rejected"
+msgstr "Afgewezen"
+
+msgid "Restored"
+msgstr "Hersteld"
+
+msgid "Page unavailable"
+msgstr "Pagina niet beschikbaar"
+
+msgid "Needs review"
+msgstr "Te beoordelen"
+
+msgid "History and undo"
+msgstr "Geschiedenis en ongedaan maken"
+
+msgid "No decisions yet."
+msgstr "Nog geen beslissingen."
+
+msgid "Connection limits"
+msgstr "Verbindingslimieten"
+
+msgid "Suggestions"
+msgstr "Suggesties"
+
+msgid "Suggestion received · reading closed"
+msgstr "Suggestie ontvangen · leestoegang beëindigd"
+
+msgid "Expired · access blocked"
+msgstr "Verlopen · toegang geblokkeerd"
+
+msgid "Ending this assignment cancels pending edits too."
+msgstr ""
+"Als je de opdracht beëindigt, vervallen ook de openstaande voorstellen."
+
+msgid "Access ended"
+msgstr "Toegang beëindigd"
+
+msgid "Review deadline passed"
+msgstr "Beoordelingstermijn verstreken"
+
+msgid "Review before"
+msgstr "Beoordeel vóór"
+
+msgid "Live page"
+msgstr "Gepubliceerde pagina"
+
+msgid "Pending"
+msgstr "In afwachting"
+
+msgid "Before"
+msgstr "Oorspronkelijke tekst"
+
+msgid "Proposed"
+msgstr "Voorstel"
+
+msgid "Source checks passed"
+msgstr "Broncontroles geslaagd"
+
+msgid "Saved text matches the approved change"
+msgstr "De opgeslagen tekst komt overeen met de goedgekeurde wijziging"
+
+msgid "Local checks and context"
+msgstr "Lokale controles en context"
+
+msgid "Compare exact source"
+msgstr "Broncode vergelijken"
+
+msgid "Untitled"
+msgstr "Zonder titel"
+
+msgid "Assistant"
+msgstr "Assistent"
+
+msgid "Read and check"
+msgstr "Lezen en controleren"
+
+msgid "Suggest text edits"
+msgstr "Tekstwijzigingen voorstellen"
+
+msgid "Select at least one post or page."
+msgstr "Selecteer minstens één bericht of pagina."
+
+msgid "Choose up to 20 items."
+msgstr "Kies maximaal 20 items."
+
+msgid "Select up to 20 posts or pages"
+msgstr "Kies maximaal 20 berichten of pagina’s"
+
+msgid "Search by title"
+msgstr "Zoeken op titel"
+
+msgid "Searching…"
+msgstr "Zoeken…"
+
+msgid "No matches. Try a shorter title."
+msgstr "Geen resultaten. Probeer een kortere titel."
+
+msgid "Recently edited"
+msgstr "Onlangs bewerkt"
+
+msgid "Instructions for your assistant"
+msgstr "Instructies voor je assistent"
+
+msgid "Check the introduction for clarity"
+msgstr "Controleer of de inleiding duidelijk is"
+
+msgid "Assistant access in minutes (5 to 10,080)"
+msgstr "Toegangsduur in minuten (5 tot 10.080)"
+
+msgid "Protected phrases, content IDs and extra checks"
+msgstr "Beschermde tekst, ID’s en extra controles"
+
+msgid "Keep these exact phrases unchanged, one per line"
+msgstr "Laat deze tekst letterlijk staan, één zin per regel"
+
+msgid "Add by ID, separated by commas"
+msgstr "Toevoegen op ID, gescheiden door komma’s"
+
+msgid "Include page integration checks when permitted."
+msgstr "Controleer ook pagina-integraties als dat is toegestaan."
+
+msgid "The assistant can no longer read this page through this assignment."
+msgstr "De assistent kan deze pagina via deze opdracht niet meer lezen."
+
+msgid ""
+"One suggestion per item. You have 24 hours after access expires to review "
+"it. Ending or replacing the assignment cancels pending edits."
+msgstr ""
+"Eén suggestie per item. Na het verlopen van de toegang heb je nog 24 uur om "
+"de suggestie te beoordelen. Als je de opdracht beëindigt of vervangt, "
+"vervallen openstaande voorstellen."
+
+msgid ""
+"Replace this connection’s current access and cancel any pending edits. "
+"Direct edits will need a new sign-in."
+msgstr ""
+"Vervang de huidige toegang van deze verbinding en annuleer openstaande "
+"voorstellen. Voor rechtstreekse wijzigingen moet je opnieuw aanmelden."
+
+msgid ""
+"This connection cannot suggest edits. To allow suggestions, review the "
+"person’s MCP access."
+msgstr ""
+"Deze verbinding kan geen wijzigingen voorstellen. Controleer de MCP-toegang "
+"van deze gebruiker om suggesties toe te staan."
+
+msgid "Suggested edits are waiting. Compare the wording before you approve."
+msgstr ""
+"Er zijn nieuwe voorstellen. Vergelijk de teksten voordat je goedkeurt."
+
+msgid ""
+"No edits waiting. To try it, assign a draft and ask your assistant to "
+"improve one paragraph."
+msgstr ""
+"Geen openstaande voorstellen. Wijs een concept toe en vraag je assistent om "
+"één alinea te verbeteren."
+
+msgid ""
+"This app will only have access to this item for up to 30 minutes. It needs a"
+" new sign-in for direct edits or another access request."
+msgstr ""
+"Deze app krijgt maximaal 30 minuten toegang tot alleen dit item. Voor "
+"rechtstreekse wijzigingen of een nieuwe toegangsaanvraag moet je opnieuw "
+"aanmelden."
+
+msgid ""
+"Both options allow one suggestion. Choose Approve once to end reading as "
+"soon as it arrives. You have an extra day to review it. Nothing changes "
+"until you approve the wording."
+msgstr ""
+"Beide opties staan één suggestie toe. Kies Eenmalig toestaan om de "
+"leestoegang te stoppen zodra de suggestie binnen is. Je hebt een extra dag "
+"voor de beoordeling. Er verandert niets tot je de tekst goedkeurt."
+
+msgid ""
+"Review meaning, accuracy and tone. These checks compare stored content. They"
+" do not open links, render blocks or submit forms."
+msgstr ""
+"Controleer betekenis, juistheid en toon. Deze controles vergelijken "
+"opgeslagen inhoud. Ze openen geen links, tonen geen blokken en versturen "
+"geen formulieren."
+
+msgid "%s connected app"
+msgid_plural "%s connected apps"
+msgstr[0] "%s verbonden app"
+msgstr[1] "%s verbonden apps"
+
+msgid "%d link"
+msgid_plural "%d links"
+msgstr[0] "%d link"
+msgstr[1] "%d links"
+
+msgid "%d button"
+msgid_plural "%d buttons"
+msgstr[0] "%d knop"
+msgstr[1] "%d knoppen"
+
+msgid "%d form reference"
+msgid_plural "%d form references"
+msgstr[0] "%d formulierverwijzing"
+msgstr[1] "%d formulierverwijzingen"
+
+msgid ""
+"Save new draft posts directly, without an assignment. Existing pages and "
+"posts stay unchanged."
+msgstr ""
+"Nieuwe berichten als concept opslaan zonder opdracht. Bestaande pagina’s en "
+"berichten blijven ongewijzigd."
+
+msgid "Live post"
+msgstr "Gepubliceerd bericht"
+
+msgid "Approved wording"
+msgstr "Goedgekeurde tekst"
+
+msgid "Approve and update live post"
+msgstr "Goedkeuren en gepubliceerd bericht bijwerken"
+
+msgid "Reviewed edit applied"
+msgstr "Wijziging toegepast"
+
+msgid "Reviewed edit restored"
+msgstr "Wijziging ongedaan gemaakt"

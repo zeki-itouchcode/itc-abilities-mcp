@@ -1,0 +1,10 @@
+{
+  "name":"private-itc-playground",
+  "private":true,
+  "dependencies":{
+    "@php-wasm/node":"3.1.73",
+    "@wp-playground/wordpress":"3.1.73",
+    "@wp-playground/cli":"3.1.73",
+    "node-bin-darwin-arm64":"24.24.0"
+  }
+}

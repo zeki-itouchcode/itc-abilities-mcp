@@ -116,7 +116,24 @@ final class NetworkSettings {
 			return;
 		}
 		check_admin_referer( 'itcabmc_network_pause', 'itcabmc_network_nonce' );
-		update_network_option( get_current_network_id(), self::PAUSED, '1' === Request::field( 'itcabmc_pause' ) );
+		$pause = '1' === Request::field( 'itcabmc_pause' );
+		if ( self::paused() === $pause ) {
+			return;
+		}
+		update_network_option( get_current_network_id(), self::PAUSED, $pause );
+		if ( self::paused() !== $pause ) {
+			wp_die( esc_html__( 'Could not save this change.', 'itc-abilities-mcp' ), '', array( 'response' => 500 ) );
+		}
+		// Record a single network decision under the main site's logging preferences.
+		$site = get_main_site_id( get_current_network_id() );
+		if ( $site ) {
+			switch_to_blog( $site );
+			try {
+				Activity::access_change( $pause ? 'network_paused' : 'network_resumed' );
+			} finally {
+				restore_current_blog();
+			}
+		}
 	}
 
 	/**

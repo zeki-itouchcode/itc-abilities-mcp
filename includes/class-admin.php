@@ -11,9 +11,10 @@ namespace ItouchCode\AbilitiesMcp;
 
 use WP_Application_Passwords;
 
-/** The ITC MCP menu: Overview, Connections, Roles and Activity. */
+/** Manage the ITC MCP menu and screens. */
 final class Admin {
 	public const OVERVIEW    = 'itcabmc';
+	public const SETTINGS    = 'itcabmc-settings';
 	public const CONNECTIONS = 'itcabmc-connections';
 	public const ROLES       = 'itcabmc-roles';
 	public const ACTIVITY    = 'itcabmc-activity';
@@ -48,7 +49,7 @@ final class Admin {
 	 */
 	public static function current_page(): string {
 		$page = is_admin() ? sanitize_key( Request::query( 'page' ) ) : '';
-		return in_array( $page, array( self::OVERVIEW, self::CONNECTIONS, self::ROLES, AdapterScreen::PAGE, self::ACTIVITY ), true ) ? $page : '';
+		return in_array( $page, array( self::OVERVIEW, self::CONNECTIONS, self::ROLES, AdapterScreen::PAGE, self::ACTIVITY, self::SETTINGS, RepeatStudy::PAGE, WorkAdmin::PAGE ), true ) ? $page : '';
 	}
 
 	/**
@@ -67,9 +68,10 @@ final class Admin {
 		add_menu_page( __( 'ITC MCP: AI assistants', 'itc-abilities-mcp' ), 'ITC MCP' . $badge, 'manage_options', self::OVERVIEW, array( self::class, 'render_overview' ), 'dashicons-rest-api', 81 );
 		add_submenu_page( self::OVERVIEW, __( 'ITC MCP: AI assistants', 'itc-abilities-mcp' ), __( 'Overview', 'itc-abilities-mcp' ), 'manage_options', self::OVERVIEW, array( self::class, 'render_overview' ) );
 		add_submenu_page( self::OVERVIEW, __( 'Connections', 'itc-abilities-mcp' ), __( 'Connections', 'itc-abilities-mcp' ), 'manage_options', self::CONNECTIONS, array( self::class, 'render_connections' ) );
-		add_submenu_page( self::OVERVIEW, __( 'Roles', 'itc-abilities-mcp' ), __( 'Roles', 'itc-abilities-mcp' ), 'manage_options', self::ROLES, array( self::class, 'render_roles' ) );
+		add_submenu_page( self::OVERVIEW, __( 'Permissions', 'itc-abilities-mcp' ), __( 'Permissions', 'itc-abilities-mcp' ), 'manage_options', self::ROLES, array( self::class, 'render_roles' ) );
 		add_submenu_page( '', __( 'Default server limits', 'itc-abilities-mcp' ), __( 'Default server limits', 'itc-abilities-mcp' ), 'manage_options', AdapterScreen::PAGE, array( AdapterScreen::class, 'render' ) );
 		add_submenu_page( self::OVERVIEW, __( 'Activity', 'itc-abilities-mcp' ), __( 'Activity', 'itc-abilities-mcp' ), 'manage_options', self::ACTIVITY, array( self::class, 'render_activity' ) );
+		add_submenu_page( self::OVERVIEW, __( 'Settings', 'itc-abilities-mcp' ), __( 'Settings', 'itc-abilities-mcp' ), 'manage_options', self::SETTINGS, array( self::class, 'render_settings' ) );
 	}
 
 	/**
@@ -179,51 +181,37 @@ final class Admin {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		$connected = (bool) get_option( ConnectionPolicy::ENABLED );
-		$problems  = Readiness::problems();
-		$ready     = ! $problems;
-		$new       = self::new_abilities();
 		?>
 		<div class="wrap itcabmc-admin">
 			<?php self::header( __( 'ITC MCP: AI assistants', 'itc-abilities-mcp' ) ); ?>
-			<p><?php esc_html_e( 'Choose what each person or role can do through an assistant.', 'itc-abilities-mcp' ); ?></p>
 			<div class="itcabmc-stack">
+				<?php WorkAdmin::notice(); ?>
+				<?php GuidedSetup::render(); ?>
+				<?php AbilityWatch::render(); ?>
+				<?php RepeatStudy::invitation(); ?>
+				<p><a href="<?php echo esc_url( self::url( self::SETTINGS ) ); ?>"><?php esc_html_e( 'Advanced settings and provider controls', 'itc-abilities-mcp' ); ?></a></p>
+			</div>
+		</div>
+		<?php
+	}
+
+	/** Advanced controls affect more than a single connection. */
+	public static function render_settings(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$new = self::new_abilities();
+		?>
+		<div class="wrap itcabmc-admin">
+			<?php self::header( __( 'Settings', 'itc-abilities-mcp' ) ); ?>
+			<div class="itcabmc-stack">
+				<?php ProtectionPolicy::render(); ?>
 				<section class="itcabmc-card">
-					<h2><?php esc_html_e( 'Connection', 'itc-abilities-mcp' ); ?></h2>
-					<?php if ( ! $ready ) : ?>
-						<div class="notice notice-error inline">
-							<p><?php esc_html_e( 'Assistants cannot connect yet:', 'itc-abilities-mcp' ); ?></p>
-							<ul>
-								<?php foreach ( $problems as $problem ) : ?>
-									<li><?php echo esc_html( $problem ); ?></li>
-								<?php endforeach; ?>
-							</ul>
-						</div>
-					<?php endif; ?>
-					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itcabmc-actions">
-						<input type="hidden" name="action" value="itcabmc_save">
-						<?php wp_nonce_field( 'itcabmc_toggle' ); ?>
-						<?php
-						if ( $ready ) :
-							?>
-							<input type="hidden" name="edit_site_preference" value="1"><?php endif; ?>
-						<label><input type="checkbox" name="enabled" value="1"
-						<?php
-						checked( $connected );
-						disabled( ! $ready );
-						?>
-						> <?php esc_html_e( 'Allow assistants to connect on this site', 'itc-abilities-mcp' ); ?></label>
-						<?php if ( $ready ) : ?>
-							<?php submit_button( __( 'Save', 'itc-abilities-mcp' ), 'secondary', 'submit', false ); ?>
-						<?php endif; ?>
-					</form>
-					<?php if ( $connected && $ready && ! NetworkSettings::paused() ) : ?>
-						<?php AssistantGuide::setup(); ?>
-						<p><a href="<?php echo esc_url( self::url( self::CONNECTIONS ) ); ?>"><?php esc_html_e( 'Check who connected', 'itc-abilities-mcp' ); ?></a> ·
-							<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Review role permissions', 'itc-abilities-mcp' ); ?></a> ·
-							<a href="<?php echo esc_url( admin_url( 'site-health.php' ) ); ?>"><?php esc_html_e( 'Troubleshoot the connection', 'itc-abilities-mcp' ); ?></a></p>
-					<?php else : ?>
-						<p class="description"><?php esc_html_e( 'Turning this site off pauses its assistants. Its connections and permissions are kept.', 'itc-abilities-mcp' ); ?></p>
+					<h2><?php esc_html_e( 'Site and sign-in', 'itc-abilities-mcp' ); ?></h2>
+					<a href="<?php echo esc_url( self::url( self::OVERVIEW ) . '#itcabmc-connection-setup' ); ?>"><?php esc_html_e( 'Configure assistant connections', 'itc-abilities-mcp' ); ?></a>
+					<p><?php esc_html_e( 'Reviewed Adapter builds', 'itc-abilities-mcp' ); ?> · <?php echo esc_html( implode( ', ', AdapterPolicy::versions() ) ); ?></p>
+					<?php if ( ! is_multisite() ) : ?>
+						<a href="<?php echo esc_url( self::url( RepeatStudy::PAGE ) ); ?>"><?php esc_html_e( 'Product research and sharing preferences', 'itc-abilities-mcp' ); ?></a>
 					<?php endif; ?>
 				</section>
 
@@ -264,8 +252,8 @@ final class Admin {
 										?>
 									</span>
 								</div>
-								<?php if ( 'itcabmc-content' === $key ) : ?>
-									<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Roles', 'itc-abilities-mcp' ); ?></a>
+								<?php if ( in_array( $key, array( 'itcabmc-content', 'itc-work' ), true ) ) : ?>
+									<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Permissions', 'itc-abilities-mcp' ); ?></a>
 								<?php elseif ( $fresh || ! $roles ) : ?>
 									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itcabmc-actions">
 										<input type="hidden" name="action" value="itcabmc_group">
@@ -314,7 +302,7 @@ final class Admin {
 			</div>
 			<?php if ( $pending ) : ?>
 				<div class="itcabmc-actions">
-					<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Roles', 'itc-abilities-mcp' ); ?></a>
+					<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Permissions', 'itc-abilities-mcp' ); ?></a>
 					<?php if ( is_string( $settings ) && preg_match( '/^options-[a-z]+\.php#[a-z0-9-]+$/D', $settings ) ) : ?>
 						<a class="button" href="<?php echo esc_url( admin_url( $settings ) ); ?>"><?php esc_html_e( 'Review settings', 'itc-abilities-mcp' ); ?></a>
 					<?php endif; ?>
@@ -326,7 +314,7 @@ final class Admin {
 				<input type="hidden" name="intent" value="<?php echo esc_attr( $intent ); ?>">
 				<?php wp_nonce_field( 'itcabmc_provider_' . $intent . '_' . $provider, 'itcabmc_nonce_' . $provider ); ?>
 				<?php submit_button( $off ? __( 'Turn on', 'itc-abilities-mcp' ) : __( 'Turn off', 'itc-abilities-mcp' ), 'secondary', '', false ); ?>
-				<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Roles', 'itc-abilities-mcp' ); ?></a>
+				<a href="<?php echo esc_url( self::url( self::ROLES ) ); ?>"><?php esc_html_e( 'Manage in Permissions', 'itc-abilities-mcp' ); ?></a>
 			</form>
 			<?php endif; ?>
 			<details class="itcabmc-provider-info">
@@ -366,7 +354,8 @@ final class Admin {
 		if ( AdapterLimits::providers() !== $next ) {
 			wp_die( esc_html__( 'Could not save this change.', 'itc-abilities-mcp' ) );
 		}
-		wp_safe_redirect( self::url( self::OVERVIEW, array( 'saved' => '1' ) ) );
+		Activity::access_change( $off ? 'provider_restored' : 'provider_blocked', 0, 0, $provider );
+		wp_safe_redirect( self::url( self::SETTINGS, array( 'saved' => '1' ) ) );
 		exit;
 	}
 
@@ -391,10 +380,18 @@ final class Admin {
 		$names = array_keys( $groups[ $key ]['abilities'] );
 		if ( isset( $_POST['turn_on'] ) ) {
 			$current = AbilityAccess::defaults( 'administrator' );
-			update_option( AbilityAccess::role_key( 'administrator' ), AbilityAccess::selection( array_unique( array_merge( $current, $names ) ) ), false );
+			if ( array_diff( $names, $current ) ) {
+				$option    = AbilityAccess::role_key( 'administrator' );
+				$selection = AbilityAccess::selection( array_unique( array_merge( $current, $names ) ) );
+				update_option( $option, $selection, false );
+				if ( get_option( $option ) !== $selection ) {
+					wp_die( esc_html__( 'Could not save this change.', 'itc-abilities-mcp' ), '', array( 'response' => 500 ) );
+				}
+				Activity::access_change( 'admin_grant', 0, 0, $key );
+			}
 		}
 		self::mark_known( $names );
-		wp_safe_redirect( self::url( self::OVERVIEW, array( 'saved' => '1' ) ) );
+		wp_safe_redirect( self::url( self::SETTINGS, array( 'saved' => '1' ) ) );
 		exit;
 	}
 
@@ -409,7 +406,8 @@ final class Admin {
 			return;
 		}
 		echo '<div class="wrap itcabmc-admin">';
-		self::header( __( 'Roles', 'itc-abilities-mcp' ) );
+		self::header( __( 'Permissions', 'itc-abilities-mcp' ) );
+		echo '<p>' . esc_html__( 'Set defaults by role. Limit individual connections separately.', 'itc-abilities-mcp' ) . ' <a href="' . esc_url( self::url( self::CONNECTIONS ) ) . '">' . esc_html__( 'Connections', 'itc-abilities-mcp' ) . '</a></p>';
 		Settings::render_role_access();
 		echo '</div>';
 	}
@@ -419,7 +417,7 @@ final class Admin {
 	 *
 	 * @return list<array{user:\WP_User, item:array}> Assistant connections on this site, newest first.
 	 */
-	private static function all_connections(): array {
+	public static function all_connections(): array {
 		$rows  = array();
 		$users = get_users(
 			array(
@@ -453,17 +451,19 @@ final class Admin {
 		?>
 		<div class="wrap itcabmc-admin is-wide">
 			<?php self::header( __( 'Connections', 'itc-abilities-mcp' ) ); ?>
-			<?php if ( '' !== Request::query( 'ended' ) ) : ?>
-				<div class="notice notice-success inline"><p><?php esc_html_e( 'Connection ended on this site.', 'itc-abilities-mcp' ); ?></p></div>
-			<?php endif; ?>
-			<?php if ( '1' === Request::query( 'revoked' ) ) : ?>
-				<div class="notice notice-success inline"><p><?php esc_html_e( 'All connections on this site were ended.', 'itc-abilities-mcp' ); ?></p></div>
-			<?php endif; ?>
-			<p><?php esc_html_e( 'Apps that people connected with their own WordPress account. Open a person to limit one connection or block their access.', 'itc-abilities-mcp' ); ?></p>
+			<?php AccessCheck::report( $rows ); ?>
+			<?php Settings::ended_notice( array_column( $rows, 'item' ) ); ?>
 			<?php if ( ! $rows ) : ?>
-				<p><?php esc_html_e( 'No assistant is connected yet.', 'itc-abilities-mcp' ); ?></p>
+				<p><?php esc_html_e( 'No ITC assistants are connected on this site.', 'itc-abilities-mcp' ); ?></p>
+				<p><a class="button button-primary" href="<?php echo esc_url( self::url( self::OVERVIEW ) . '#itcabmc-setup' ); ?>"><?php esc_html_e( 'Open guided setup', 'itc-abilities-mcp' ); ?></a></p>
 			<?php else : ?>
-				<div class="itcabmc-table-wrap">
+				<p><?php esc_html_e( 'Choose a person to limit an app or block access. Use Explain permissions to see why a tool is available or blocked.', 'itc-abilities-mcp' ); ?></p>
+				<p><?php esc_html_e( 'To check one app, select Test AI access. Ask the assistant to refresh its full tool list, then reload this page within 10 minutes. This checks the list without running a tool.', 'itc-abilities-mcp' ); ?></p>
+				<p class="description"><?php esc_html_e( 'These checks cover ITC sign-in only. Other connections and the default Adapter server have separate permissions.', 'itc-abilities-mcp' ); ?></p>
+				<?php if ( WorkAdmin::assignment_options( $rows ) ) : ?>
+					<p><a class="button" href="<?php echo esc_url( self::url( WorkAdmin::PAGE ) . '#itc-assign' ); ?>"><?php esc_html_e( 'Assign selected content', 'itc-abilities-mcp' ); ?></a></p>
+				<?php endif; ?>
+				<div class="itcabmc-table-wrap itcabmc-app-list">
 					<table class="widefat striped">
 						<thead>
 							<tr>
@@ -478,39 +478,45 @@ final class Admin {
 							<?php foreach ( $rows as $row ) : ?>
 								<?php $item = $row['item']; ?>
 								<tr>
-									<td><strong><?php echo esc_html( $item['name'] ); ?></strong><br><?php echo esc_html( ConnectionPolicy::discovery_status( $row['user']->ID, $item['uuid'] ) ); ?>
-									<details class="itcabmc-connection"><summary><?php esc_html_e( 'End connection', 'itc-abilities-mcp' ); ?></summary>
+									<td><strong><?php echo esc_html( $item['name'] . ' · ' . substr( $item['uuid'], -6 ) ); ?></strong><br><?php echo esc_html( ConnectionPolicy::discovery_status( $row['user']->ID, $item['uuid'] ) ); ?>
+									<details class="itcabmc-connection" id="<?php echo esc_attr( 'itcabmc-end-' . $item['uuid'] ); ?>"><summary><?php esc_html_e( 'End connection', 'itc-abilities-mcp' ); ?></summary>
 										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 											<input type="hidden" name="action" value="itcabmc_save">
 											<input type="hidden" name="connection" value="<?php echo esc_attr( $item['uuid'] ); ?>">
 											<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $row['user']->ID ); ?>">
 											<input type="hidden" name="from_connections" value="1">
 											<?php wp_nonce_field( 'itcabmc_' . $item['uuid'] ); ?>
+											<p><?php esc_html_e( 'This ends only this connection. The app will need a new sign-in. Pending edits for this connection can no longer be approved.', 'itc-abilities-mcp' ); ?></p>
 											<label><input required type="checkbox" name="confirm_revoke" value="1"> <?php esc_html_e( 'Require a new sign-in for this connection.', 'itc-abilities-mcp' ); ?></label>
 											<?php submit_button( __( 'End connection', 'itc-abilities-mcp' ), 'delete', 'revoke', false, array( 'id' => '' ) ); ?>
 										</form>
 									</details></td>
-							<td><a href="<?php echo esc_url( Settings::user_url( $row['user']->ID ) . '#itcabmc-connection-' . $item['uuid'] ); ?>"><?php echo esc_html( $row['user']->display_name ); ?></a></td>
-									<td><?php echo esc_html( wp_date( $format, (int) $item['created'] ) ); ?></td>
-									<td><?php echo $item['last_used'] ? esc_html( wp_date( $format, (int) $item['last_used'] ) ) : esc_html__( 'No recorded use', 'itc-abilities-mcp' ); ?></td>
-									<td><?php echo esc_html( Settings::ability_count( count( AbilityAccess::connection_abilities( $row['user']->ID, $item['uuid'] ) ) ) ); ?></td>
+									<td><a href="<?php echo esc_url( Settings::user_url( $row['user']->ID ) . '#itcabmc-connection-' . $item['uuid'] ); ?>"><?php echo esc_html( $row['user']->display_name ); ?></a>
+										<?php if ( $row['user']->user_login !== $row['user']->display_name ) : ?>
+											<code><?php echo esc_html( $row['user']->user_login ); ?></code>
+										<?php endif; ?>
+									</td>
+									<td data-label="<?php esc_attr_e( 'Connected', 'itc-abilities-mcp' ); ?>"><?php echo esc_html( wp_date( $format, (int) $item['created'] ) ); ?></td>
+									<td data-label="<?php esc_attr_e( 'Last used', 'itc-abilities-mcp' ); ?>"><?php echo $item['last_used'] ? esc_html( wp_date( $format, (int) $item['last_used'] ) ) : esc_html__( 'No recorded use', 'itc-abilities-mcp' ); ?></td>
+									<td><?php echo esc_html( Settings::ability_count( count( AbilityAccess::connection_abilities( $row['user']->ID, $item['uuid'] ) ) ) ); ?>
+									<?php AccessCheck::button( $row['user']->ID, $item['uuid'] ); ?></td>
 								</tr>
 							<?php endforeach; ?>
 						</tbody>
 					</table>
 				</div>
+				<details class="itcabmc-card itcabmc-danger">
+					<summary><strong><?php esc_html_e( 'End all connections', 'itc-abilities-mcp' ); ?></strong></summary>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<input type="hidden" name="action" value="itcabmc_revoke_all">
+						<?php wp_nonce_field( 'itcabmc_revoke_all' ); ?>
+						<p><label><input type="checkbox" name="confirm" value="1" required>
+							<?php esc_html_e( 'End every assistant connection on this site. People need to connect again.', 'itc-abilities-mcp' ); ?>
+						</label></p>
+						<?php submit_button( __( 'End all connections', 'itc-abilities-mcp' ), 'delete', 'submit', false ); ?>
+					</form>
+				</details>
 			<?php endif; ?>
-			<section class="itcabmc-card itcabmc-danger">
-				<h2><?php esc_html_e( 'End all connections', 'itc-abilities-mcp' ); ?></h2>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-					<input type="hidden" name="action" value="itcabmc_revoke_all">
-					<?php wp_nonce_field( 'itcabmc_revoke_all' ); ?>
-					<p><label><input type="checkbox" name="confirm" value="1" required>
-						<?php esc_html_e( 'End every assistant connection on this site. People need to connect again.', 'itc-abilities-mcp' ); ?>
-					</label></p>
-					<?php submit_button( __( 'End all connections', 'itc-abilities-mcp' ), 'delete', 'submit', false ); ?>
-				</form>
-			</section>
 		</div>
 		<?php
 	}
@@ -526,10 +532,13 @@ final class Admin {
 		$entries  = array_reverse( Activity::entries() );
 		$format   = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
 		$outcomes = array(
-			'done'    => __( 'Done', 'itc-abilities-mcp' ),
-			'failed'  => __( 'Failed', 'itc-abilities-mcp' ),
-			'denied'  => __( 'Not allowed', 'itc-abilities-mcp' ),
-			'preview' => __( 'Preview, nothing changed', 'itc-abilities-mcp' ),
+			'requested'  => __( 'Access requested, no grant issued', 'itc-abilities-mcp' ),
+			'done'       => __( 'Done', 'itc-abilities-mcp' ),
+			'failed'     => __( 'Failed', 'itc-abilities-mcp' ),
+			'denied'     => __( 'Not allowed', 'itc-abilities-mcp' ),
+			'correction' => __( 'Correction requested, nothing saved', 'itc-abilities-mcp' ),
+			'proposed'   => __( 'Sent for review, page unchanged', 'itc-abilities-mcp' ),
+			'preview'    => __( 'Preview, nothing changed', 'itc-abilities-mcp' ),
 		);
 		Activity::mark_seen();
 		?>
@@ -582,12 +591,15 @@ final class Admin {
 								<tr data-activity-actor="<?php echo esc_attr( (string) ( $entry['actor'] ?? '' ) ); ?>" data-activity-person="<?php echo esc_attr( (string) $entry['user'] ); ?>" data-minute="<?php echo esc_attr( wp_date( 'Y-m-d\TH:i', (int) $entry['time'] ) ); ?>">
 									<td><?php echo esc_html( wp_date( $format, (int) $entry['time'] ) ); ?></td>
 									<td><?php if ( $event ) : ?>
-										<?php echo esc_html( Activity::access_label( $entry['event'] ) ); ?><br>
+										<?php echo esc_html( Activity::access_label( $entry['event'] ) ); ?>
+										<?php if ( ! empty( $entry['subject'] ) ) : ?>
+											<code><?php echo esc_html( $entry['subject'] ); ?></code>
+										<?php endif; ?><br>
 										<span class="description"><?php printf( /* translators: %s: actor. */ esc_html__( 'By %s', 'itc-abilities-mcp' ), esc_html( $people[ $entry['actor'] ] ?? __( 'System', 'itc-abilities-mcp' ) ) ); ?></span>
 									<?php else : ?>
 										<?php echo esc_html( Activity::label( $entry['ability'] ) ); ?><br><code><?php echo esc_html( $entry['ability'] ); ?></code>
-										<?php EditorialActivity::render( $entry ); ?>
-									<?php endif; ?></td>
+									<?php endif; ?>
+									<?php EditorialActivity::render( $entry ); ?></td>
 									<td><?php echo esc_html( $people[ $entry['user'] ] ?? '—' ); ?></td>
 									<td><?php echo esc_html( $entry['app'] ?? '—' ); ?></td>
 									<td><?php echo esc_html( $outcomes[ $entry['outcome'] ] ?? (string) $entry['outcome'] ); ?></td>

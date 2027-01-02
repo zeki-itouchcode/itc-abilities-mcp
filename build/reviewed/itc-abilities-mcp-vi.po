@@ -35,8 +35,8 @@ msgid "Connections"
 msgstr "Kết nối"
 
 #: includes/class-admin.php:69 includes/class-admin.php:322
-msgid "Roles"
-msgstr "Vai trò"
+msgid "Permissions"
+msgstr "Quyền"
 
 #: includes/class-admin.php:70 includes/class-admin.php:447
 msgid "Activity"

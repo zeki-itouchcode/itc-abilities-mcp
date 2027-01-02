@@ -68,6 +68,7 @@ namespace {
 	}
 
 	function get_userdata( int $id ): object { return (object) [ 'roles' => [ 'editor', 'author' ], 'display_name' => 'Test editor' ]; }
+	function wp_get_current_user(): object { return (object) [ 'user_login' => 'writer%2$s' ]; }
 	function wp_specialchars_decode( string $text, int $quotes ): string { return $text; }
 	function get_bloginfo( string $show ): string { return 'Test site'; }
 	function admin_url( string $path ): string { return home_url() . '/wp-admin/' . $path; }
@@ -108,14 +109,27 @@ namespace {
 	function nocache_headers(): void {}
 	function wp_send_json( array $value, int $status ): never { throw new RuntimeException( $value['error'], $status ); }
 
+	function do_action( string $hook, mixed ...$args ): void { $GLOBALS['observed'][ $hook ] = $args; }
 	function wp_unslash( mixed $value ): mixed { return $value; }
+	// The guarded study module exits before the assertions outside the WordPress bootstrap.
+	define( 'ABSPATH', __DIR__ . '/' );
+	require __DIR__ . '/completion-guard.php';
 	require dirname( __DIR__ ) . '/includes/class-editorial-scope.php';
+require dirname( __DIR__ ) . '/includes/class-protection-policy.php';
 require dirname( __DIR__ ) . '/includes/class-draft-abilities.php';
 require dirname( __DIR__ ) . '/includes/class-content-change.php';
 require dirname( __DIR__ ) . '/includes/class-request.php';
 	require dirname( __DIR__ ) . '/includes/class-site-context.php';
 	require dirname( __DIR__ ) . '/includes/class-account-access.php';
 	require dirname( __DIR__ ) . '/includes/class-ability-access.php';
+    require dirname( __DIR__ ) . '/includes/class-work-queue.php';
+    require dirname( __DIR__ ) . '/includes/class-work-tools.php';
+    $GLOBALS['wpdb'] = new class {
+        public string $options = 'wp_options';
+        public string $last_error = '';
+        public function prepare(string $sql,string $key):string{return $key;}
+        public function get_var(string $key):?string{return null;}
+    };
 	require dirname( __DIR__ ) . '/includes/class-levels.php';
 	require dirname( __DIR__ ) . '/includes/class-editorial-activity.php';
 	require dirname( __DIR__ ) . '/includes/class-repeat-study.php';
@@ -219,6 +233,7 @@ require dirname( __DIR__ ) . '/includes/class-request.php';
 	$verified_at = get_user_meta( 7, ConnectionPolicy::discovery_key( $uuid ), true );
 	expect( is_int( $verified_at ) && $verified_at > 0, 'An authenticated discovery confirms the connection even when no tools are assigned.' );
 	$available = ConnectionPolicy::filter_catalog( $catalog, [], $discover, null, $server );
+	expect( [ 7, $uuid, array_column( $available['abilities'], 'name' ) ] === $GLOBALS['observed']['itcabmc_catalog_observed'], 'Test AI access observes only the authenticated user, connection and returned ability names.' );
 	expect( $verified_at === get_user_meta( 7, ConnectionPolicy::discovery_key( $uuid ), true ), 'Later discovery keeps the first confirmed check.' );
 	expect( [ 'itcabmc-content/edit-draft-post', 'itcabmc-content/edit-draft-page' ] === array_column( $available['abilities'], 'name' ), 'Discovery exposes only eligible role abilities.' );
 	expect( str_contains( $available['message'], 'itcabmc-content/edit-draft-post, itcabmc-content/edit-draft-page' ) && ! str_contains( $available['message'], 'itcabmc-content/publish-post' ), 'The summary names only abilities visible to this connection.' );
@@ -323,5 +338,11 @@ require dirname( __DIR__ ) . '/includes/class-request.php';
 		expect( 400 === $error->getCode() && 'invalid_grant' === $error->getMessage(), $error->getMessage() );
 	}
 
+	$guard = new OAuthAccessGuard();
+	$consent = $guard->consent_copy( 'original', '%1$s is requesting access to the MCP tools of %2$s on your behalf.' );
+	$page = sprintf( htmlspecialchars( $consent ), 'Test app', 'Test site', 'Test app' );
+	expect( str_contains( $page, 'Signed in as writer%2$s.' ) && str_contains( $page, 'choose Deny' ) && str_contains( $page, 'Connect Test app to Test site.' ), 'Consent identifies the signed-in user without interpreting username placeholders.' );
+	expect( 'unrelated' === $guard->consent_copy( 'unrelated', 'other copy' ), 'Other OAuth strings are unchanged.' );
+	$checks_finished = true;
 	echo "Connection policy checks passed.\n";
 }

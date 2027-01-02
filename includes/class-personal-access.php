@@ -71,12 +71,14 @@ final class PersonalAccess {
 			wp_die( esc_html__( 'This page is for members of this site.', 'itc-abilities-mcp' ), '', array( 'response' => 403 ) );
 		}
 		$assigned = AbilityAccess::user_policy( $id );
+		$items    = Settings::connections( $id );
 		?>
 		<div class="wrap itcabmc-admin">
 			<h1><?php esc_html_e( 'My assistant access', 'itc-abilities-mcp' ); ?></h1>
 			<?php SiteContext::render(); ?>
-			<?php if ( '' !== Request::query( 'disconnected' ) ) : ?>
-				<div class="notice notice-success inline"><p><?php esc_html_e( 'Connection ended on this site.', 'itc-abilities-mcp' ); ?></p></div>
+			<?php Settings::ended_notice( $items ); ?>
+			<?php if ( $items ) : ?>
+				<p><a href="#itcabmc-my-apps"><?php esc_html_e( 'View or disconnect an assistant', 'itc-abilities-mcp' ); ?></a></p>
 			<?php endif; ?>
 			<div class="itcabmc-stack">
 				<section class="itcabmc-card">
@@ -103,20 +105,20 @@ final class PersonalAccess {
 					</section>
 				<?php endif; ?>
 				<section class="itcabmc-card">
-					<h2><?php esc_html_e( 'Your connected assistants', 'itc-abilities-mcp' ); ?></h2>
-					<?php $items = Settings::connections( $id ); ?>
+					<h2 id="itcabmc-my-apps"><?php esc_html_e( 'Your connected assistants', 'itc-abilities-mcp' ); ?></h2>
 					<?php
 					if ( ! $items ) :
 						?>
 						<p><?php esc_html_e( 'You have no assistant connections on this site.', 'itc-abilities-mcp' ); ?></p><?php endif; ?>
 					<?php foreach ( $items as $item ) : ?>
 						<details class="itcabmc-connection">
-							<summary><?php echo esc_html( $item['name'] . ' · ' . wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $item['created'] ) ); ?></summary>
+							<summary><?php echo esc_html( $item['name'] . ' · ' . substr( $item['uuid'], -6 ) . ' · ' . wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $item['created'] ) ); ?></summary>
 							<p><?php echo esc_html( ConnectionPolicy::discovery_status( $id, $item['uuid'] ) ); ?></p>
 							<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
 								<input type="hidden" name="action" value="itcabmc_disconnect_self">
 								<input type="hidden" name="connection" value="<?php echo esc_attr( $item['uuid'] ); ?>">
 								<?php wp_nonce_field( 'itcabmc_disconnect_' . $item['uuid'] ); ?>
+								<p><?php esc_html_e( 'This ends only this connection. The app will need a new sign-in. Pending edits for this connection can no longer be approved.', 'itc-abilities-mcp' ); ?></p>
 								<?php submit_button( __( 'Disconnect this assistant', 'itc-abilities-mcp' ), 'secondary', 'disconnect', false, array( 'id' => '' ) ); ?>
 							</form>
 						</details>
@@ -148,7 +150,7 @@ final class PersonalAccess {
 			);
 		}
 		Activity::access_change( 'disconnected', $id );
-		wp_safe_redirect( add_query_arg( 'disconnected', '1', self::url() ) );
+		wp_safe_redirect( Settings::ended_url( self::url(), $uuid ) );
 		exit;
 	}
 }

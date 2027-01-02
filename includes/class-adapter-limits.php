@@ -20,6 +20,7 @@ final class AdapterLimits {
 	/** Install the request, execution and discovery checks. */
 	public static function register(): void {
 		add_filter( 'rest_request_before_callbacks', array( self::class, 'screen' ), PHP_INT_MAX, 3 );
+		add_filter( 'mcp_adapter_tools_list', array( self::class, 'filter_tools' ), PHP_INT_MAX, 2 );
 		add_filter( 'mcp_adapter_pre_tool_call', array( self::class, 'check' ), PHP_INT_MAX, 4 );
 		add_filter( 'mcp_adapter_tool_call_result', array( self::class, 'filter_result' ), PHP_INT_MAX, 5 );
 	}
@@ -65,13 +66,19 @@ final class AdapterLimits {
 		return is_array( $disabled ) ? array_filter( $disabled, 'is_string' ) : array();
 	}
 
-	/** Get all currently disabled tools, including future registrations in those namespaces. */
+	/** Include site protections alongside provider switches in role and personal controls. */
 	public static function disabled_tools(): array {
 		$providers = self::providers();
-		if ( ! $providers ) {
-			return array();
+		$store     = ProtectionPolicy::current()['store'];
+		$disabled  = DraftAbilities::blocked();
+		if ( ! $providers && 'unchanged' === $store ) {
+			return $disabled;
 		}
-		return array_filter( array_keys( self::inventory( false ) ), static fn( $name ) => in_array( explode( '/', $name, 2 )[0], $providers, true ) );
+		$tools = array_filter(
+			array_keys( self::inventory( false, 'unchanged' !== $store ) ),
+			static fn( $name ) => in_array( explode( '/', $name, 2 )[0], $providers, true ) || StoreProtection::blocks( $name, $store )
+		);
+		return $disabled ? array_unique( array_merge( $disabled, $tools ) ) : $tools;
 	}
 
 	/**
@@ -181,6 +188,42 @@ final class AdapterLimits {
 		return new \WP_Error( 'itcabmc_adapter_denied', __( 'This tool is unavailable on the default server.', 'itc-abilities-mcp' ), array( 'status' => 403 ) );
 	}
 
+	/** Store restrictions still apply if there are no matching registrations yet. */
+	private static function restricted(): bool {
+		return self::active() || 'unchanged' !== ProtectionPolicy::current()['store'] || self::blocked();
+	}
+
+	/**
+	 * Only allow WooCommerce through the stock helpers, never as an extra direct tool.
+	 * The Adapter replaces slashes with hyphens when registering a tool.
+	 *
+	 * @param string $name Tool name.
+	 */
+	private static function direct_store_tool( string $name ): bool {
+		return str_starts_with( $name, 'woocommerce-' ) || str_starts_with( $name, 'woocommerce/' );
+	}
+
+	/**
+	 * Hide any direct WooCommerce tools added to the default server.
+	 *
+	 * @param mixed  $tools Adapter tool records.
+	 * @param object $server Server handling the call.
+	 */
+	public static function filter_tools( mixed $tools, object $server ): mixed {
+		if ( self::SERVER !== $server->get_server_id() || 'unchanged' === ProtectionPolicy::current()['store'] ) {
+			return $tools;
+		}
+		if ( ! is_array( $tools ) ) {
+			return array();
+		}
+		return array_values(
+			array_filter(
+				$tools,
+				static fn( $tool ) => is_callable( array( $tool, 'getName' ) ) && ! self::direct_store_tool( $tool->getName() )
+			)
+		);
+	}
+
 	/**
 	 * Check a default tool request against the signed-in account.
 	 *
@@ -189,8 +232,19 @@ final class AdapterLimits {
 	 */
 	private static function permits( mixed $tool, mixed $args ): bool {
 		if ( ! self::active() ) {
-			// A site block never supplies an alternative permission or executes a provider.
-			return ! in_array( $tool, self::TARGETS, true ) || ( is_array( $args ) && is_string( $args['ability_name'] ?? null ) && ! in_array( $args['ability_name'], self::blocked(), true ) );
+			$store = ProtectionPolicy::current()['store'];
+			if ( ! in_array( $tool, self::TARGETS, true ) ) {
+				return 'unchanged' === $store || ( is_string( $tool ) && ! self::direct_store_tool( $tool ) );
+			}
+			$name = is_array( $args ) ? ( $args['ability_name'] ?? null ) : null;
+			if ( ! is_string( $name ) || StoreProtection::blocks( $name, $store ) ) {
+				return false;
+			}
+			// The Adapter suggests similar public names on a miss, including blocked tools.
+			if ( 'unchanged' !== $store && ( ! wp_has_ability( $name ) || ! self::exposed( wp_get_ability( $name ) ) ) ) {
+				return false;
+			}
+			return ! in_array( $name, self::blocked(), true );
 		}
 		if ( NetworkSettings::paused() || ! AccountAccess::can_connect( get_current_user_id() ) ) {
 			return false;
@@ -216,7 +270,7 @@ final class AdapterLimits {
 	 * @param \WP_REST_Request $request Incoming REST request.
 	 */
 	public static function screen( mixed $result, array $handler, \WP_REST_Request $request ): mixed {
-		if ( 0 !== strcasecmp( '/mcp/' . self::SERVER, untrailingslashit( $request->get_route() ) ) || ( ! self::active() && ! self::blocked() ) || is_wp_error( $result ) ) {
+		if ( 0 !== strcasecmp( '/mcp/' . self::SERVER, untrailingslashit( $request->get_route() ) ) || is_wp_error( $result ) || ! self::restricted() ) {
 			return $result;
 		}
 		if ( self::active() && ( NetworkSettings::paused() || Readiness::adapter_problem() || ! AccountAccess::can_connect( get_current_user_id() ) ) ) {
@@ -240,7 +294,7 @@ final class AdapterLimits {
 	 * @param object $server Server handling the call.
 	 */
 	public static function check( mixed $args, string $tool, mixed $instance, object $server ): mixed {
-		if ( self::SERVER !== $server->get_server_id() || ( ! self::active() && ! self::blocked() ) || is_wp_error( $args ) ) {
+		if ( self::SERVER !== $server->get_server_id() || is_wp_error( $args ) || ! self::restricted() ) {
 			return $args;
 		}
 		return ( ! self::active() || ! Readiness::adapter_problem() ) && self::permits( $tool, $args ) ? $args : self::denied();
@@ -256,7 +310,7 @@ final class AdapterLimits {
 	 * @param object $server Server handling the call.
 	 */
 	public static function filter_result( mixed $result, mixed $args, string $tool, mixed $instance, object $server ): mixed {
-		if ( self::SERVER !== $server->get_server_id() || ( ! self::active() && ! self::blocked() ) ) {
+		if ( self::SERVER !== $server->get_server_id() || ! self::restricted() ) {
 			return $result;
 		}
 		if ( self::active() && 'mcp-adapter-execute-ability' === $tool && is_string( $args['ability_name'] ?? null ) ) {
@@ -271,7 +325,13 @@ final class AdapterLimits {
 		}
 		if ( ! self::active() ) {
 			$blocked             = self::blocked();
-			$result['abilities'] = array_values( array_filter( $result['abilities'], static fn( $row ) => is_array( $row ) && isset( $row['name'] ) && ! in_array( $row['name'], $blocked, true ) ) );
+			$store               = ProtectionPolicy::current()['store'];
+			$result['abilities'] = array_values(
+				array_filter(
+					$result['abilities'],
+					static fn( $row ) => is_array( $row ) && is_string( $row['name'] ?? null ) && ! in_array( $row['name'], $blocked, true ) && ! StoreProtection::blocks( $row['name'], $store )
+				)
+			);
 			return $result;
 		}
 		$allowed = self::allowed( wp_get_current_user() );

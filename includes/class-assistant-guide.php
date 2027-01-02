@@ -86,10 +86,45 @@ final class AssistantGuide {
 	}
 
 	/**
+	 * Walk through one real, user-initiated test. This page never calls the assistant.
+	 *
+	 * @param string $login WordPress account for the draft.
+	 * @param string $uuid  Validated connection, or empty before first sign-in.
+	 */
+	public static function first_draft( string $login, string $uuid ): void {
+		$connections = Admin::url( Admin::CONNECTIONS ) . ( $uuid ? '#itcabmc-end-' . $uuid : '' );
+		?>
+		<div class="itcabmc-first-draft" id="itcabmc-first-draft">
+			<h3><?php esc_html_e( 'Try one draft', 'itc-abilities-mcp' ); ?></h3>
+			<p>
+				<?php
+				/* translators: %s: WordPress account selected for the test. */
+				printf( esc_html__( 'Check that your assistant is connected as %s on this site. If another account appears, cancel and switch accounts before continuing.', 'itc-abilities-mcp' ), esc_html( $login ) );
+				?>
+			</p>
+			<div class="itcabmc-actions" data-mcp-copy>
+				<code><?php esc_html_e( 'Create one new post draft titled “My first MCP draft” with a one-sentence welcome. Leave it unpublished.', 'itc-abilities-mcp' ); ?></code>
+				<button type="button" class="button" hidden><?php esc_html_e( 'Copy prompt', 'itc-abilities-mcp' ); ?></button>
+				<span role="status" data-copied="<?php esc_attr_e( 'Copied.', 'itc-abilities-mcp' ); ?>" data-failed="<?php esc_attr_e( 'Copy the selected prompt manually.', 'itc-abilities-mcp' ); ?>"></span>
+			</div>
+			<p><?php esc_html_e( 'Send this once in your app. In Posts → All Posts, check the title, author and Draft label before trying again.', 'itc-abilities-mcp' ); ?>
+				<?php if ( current_user_can( 'edit_others_posts' ) ) : ?>
+					<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=post&post_status=draft' ) ); ?>"><?php esc_html_e( 'View draft posts', 'itc-abilities-mcp' ); ?></a>
+				<?php endif; ?>
+			</p>
+			<p><?php esc_html_e( 'To disconnect, match the app and account, expand End connection, tick the box and confirm. Check that the row disappears.', 'itc-abilities-mcp' ); ?>
+				<a href="<?php echo esc_url( $connections ); ?>"><?php echo $uuid ? esc_html__( 'Show this connection', 'itc-abilities-mcp' ) : esc_html__( 'Open Connections', 'itc-abilities-mcp' ); ?></a>
+			</p>
+		</div>
+		<?php
+	}
+
+	/**
 	 * Display the available assistant connection instructions.
 	 */
 	public static function setup(): void {
 		?>
+		<p><?php esc_html_e( 'First, sign in to WordPress in the browser your app opens. Use the account you chose for the assistant. If the app starts sign-in, you have 60 seconds to log in. If you see “Invalid or expired state”, finish signing in and start the connection again from your app.', 'itc-abilities-mcp' ); ?></p>
 		<p><label for="itcabmc-ability-url"><?php esc_html_e( 'MCP URL for your assistant', 'itc-abilities-mcp' ); ?></label></p>
 		<p class="itcabmc-actions" data-mcp-copy>
 			<input type="url" id="itcabmc-ability-url" class="large-text code" readonly value="<?php echo esc_url( ConnectionPolicy::endpoint() ); ?>">

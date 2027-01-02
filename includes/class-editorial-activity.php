@@ -121,6 +121,9 @@ final class EditorialActivity {
 			default => sprintf( /* translators: %s: singular post type label. */ __( 'Open %s', 'itc-abilities-mcp' ), get_post_type_object( $post->post_type )->labels->singular_name ),
 		};
 		printf( '<br><a href="%s">%s</a>', esc_url( $edit ), esc_html( $label ) );
+		if ( isset( $entry['event'] ) ) {
+			return;
+		}
 		$id       = (int) ( $entry['revision'] ?? 0 );
 		$revision = $id > 0 && wp_revisions_enabled( $post ) ? wp_get_post_revision( $id ) : null;
 		if ( $revision && (int) $revision->post_parent === $post->ID && ! wp_is_post_autosave( $id ) && current_user_can( 'read_post', $id ) ) {

@@ -38,6 +38,10 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 				switch_to_blog( (int) $site );
 			}
 			$options = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $prefix ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A one-time prefix scan enumerates owned rows before deleting them through core APIs.
+			$checks  = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( '_transient_itcabmc_check_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Uninstall only, discard temporary discovery evidence.
+			foreach ( $checks as $check ) {
+				delete_transient( substr( $check, strlen( '_transient_' ) ) );
+			}
 			foreach ( $options as $option ) {
 				delete_option( $option );
 			}

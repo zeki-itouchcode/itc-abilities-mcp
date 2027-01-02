@@ -81,9 +81,14 @@ final class Activity {
 	 * @param int    $user_id WordPress user ID.
 	 * @param string $app Connected client label.
 	 * @param string $ability Ability being evaluated.
-	 * @param string $outcome done, failed, or denied.
+	 * @param string $outcome done, failed, preview, correction or denied.
 	 */
 	public static function record( int $user_id, string $app, string $ability, string $outcome ): void {
+		if ( 'itc-work/propose' === $ability && 'done' === $outcome ) {
+			$outcome = 'proposed';
+		} elseif ( 'itc-work/request-access' === $ability && 'done' === $outcome ) {
+			$outcome = 'requested';
+		}
 		$settings  = self::settings();
 		$reference = EditorialActivity::finish( $ability, $outcome );
 		if ( in_array( $ability, array( 'itcabmc-content/create-draft-post', 'itcabmc-content/create-draft-page' ), true ) ) {
@@ -126,19 +131,27 @@ final class Activity {
 	 *
 	 * @param string $event Event.
 	 * @param int    $person ID of the affected account.
+	 * @param int    $post ID of the reviewed item.
+	 * @param string $subject Registered provider or role key, never a request body or tool list.
 	 */
-	public static function access_change( string $event, int $person = 0 ): void {
-		if ( self::settings()['log'] ) {
-			self::append(
-				array(
-					'time'    => time(),
-					'user'    => $person,
-					'actor'   => get_current_user_id(),
-					'event'   => $event,
-					'outcome' => 'done',
-				)
-			);
+	public static function access_change( string $event, int $person = 0, int $post = 0, string $subject = '' ): void {
+		if ( ! self::settings()['log'] ) {
+			return;
 		}
+		$entry = array(
+			'time'    => time(),
+			'user'    => $person,
+			'actor'   => get_current_user_id(),
+			'event'   => $event,
+			'outcome' => 'done',
+		);
+		if ( $post > 0 ) {
+			$entry['post'] = $post;
+		}
+		if ( '' !== $subject ) {
+			$entry['subject'] = substr( sanitize_key( $subject ), 0, 80 );
+		}
+		self::append( $entry );
 	}
 
 	/**
@@ -148,6 +161,35 @@ final class Activity {
 	 */
 	public static function access_label( string $event ): string {
 		return match ( $event ) {
+			'protection_review' => __( 'Publishing review rule changed', 'itc-abilities-mcp' ),
+			'protection_store' => __( 'WooCommerce protection changed', 'itc-abilities-mcp' ),
+			'protection_blocks' => __( 'Protected block types changed', 'itc-abilities-mcp' ),
+			'protection_terms' => __( 'Protected phrases changed', 'itc-abilities-mcp' ),
+			'guided_access' => __( 'Guided setup permissions saved', 'itc-abilities-mcp' ),
+			'user_access' => __( 'Individual permissions saved', 'itc-abilities-mcp' ),
+			'connection_access' => __( 'Connection permissions saved', 'itc-abilities-mcp' ),
+			'role_access' => __( 'Role permissions saved', 'itc-abilities-mcp' ),
+			'site_enabled' => __( 'ITC sign-in turned on', 'itc-abilities-mcp' ),
+			'site_disabled' => __( 'ITC sign-in turned off', 'itc-abilities-mcp' ),
+			'provider_blocked' => __( 'Provider blocked', 'itc-abilities-mcp' ),
+			'provider_restored' => __( 'Provider block removed', 'itc-abilities-mcp' ),
+			'admin_grant' => __( 'Provider tools granted to administrators', 'itc-abilities-mcp' ),
+			'limits_enabled' => __( 'Strict default server limits turned on', 'itc-abilities-mcp' ),
+			'limits_disabled' => __( 'Strict default server limits turned off', 'itc-abilities-mcp' ),
+			'limits_role' => __( 'Default server limits changed for a role', 'itc-abilities-mcp' ),
+			'limits_user' => __( 'Default server limits changed for an account', 'itc-abilities-mcp' ),
+			'network_paused' => __( 'Assistant access paused across the network', 'itc-abilities-mcp' ),
+			'network_resumed' => __( 'Assistant access resumed across the network', 'itc-abilities-mcp' ),
+			'work_assign' => __( 'Assignment saved', 'itc-abilities-mcp' ),
+			'work_revoke' => __( 'Assignment ended', 'itc-abilities-mcp' ),
+			'work_allow' => __( 'Access approved for 30 minutes', 'itc-abilities-mcp' ),
+			'work_once' => __( 'One suggestion approved for review', 'itc-abilities-mcp' ),
+			'work_decline' => __( 'Access request declined', 'itc-abilities-mcp' ),
+			'work_reject' => __( 'Proposal rejected', 'itc-abilities-mcp' ),
+			'work_approve' => __( 'Reviewed edit applied', 'itc-abilities-mcp' ),
+			'work_undo' => __( 'Reviewed edit restored', 'itc-abilities-mcp' ),
+			'discovery_verified' => __( 'Discovery matched the connection policy', 'itc-abilities-mcp' ),
+			'discovery_difference' => __( 'Discovery differed from the connection policy', 'itc-abilities-mcp' ),
 			'blocked'          => __( 'MCP access blocked', 'itc-abilities-mcp' ),
 			'unblocked'        => __( 'MCP access unblocked', 'itc-abilities-mcp' ),
 			'account_deleted'  => __( 'MCP access ended on account deletion', 'itc-abilities-mcp' ),
@@ -162,7 +204,7 @@ final class Activity {
 	/**
 	 * Read activity entries within the configured retention window.
 	 *
-	 * @return list<array{time:int, user:int, app:string, ability:string, outcome:string}> Oldest first, within the retention period.
+	 * @return list<array{time:int, user:int, outcome:string, actor?:int, event?:string, subject?:string, app?:string, ability?:string, post?:int, revision?:int}> Oldest first.
 	 */
 	public static function entries(): array {
 		$entries = get_option( self::LOG, array() );

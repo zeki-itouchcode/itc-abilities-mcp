@@ -49,7 +49,7 @@ final class Readiness {
 			$problems[] = static fn (): string => match ( $problem ) {
 				'security' => __( 'Access is paused because this MCP Adapter version is blocked for security. Install a supported security update to resume access.', 'itc-abilities-mcp' ),
 				'missing'  => __( 'Install and activate MCP Adapter to connect an assistant.', 'itc-abilities-mcp' ),
-				'version'  => __( 'This MCP Adapter version is unsupported. Check for an ITC Abilities MCP update. Supported versions start at 0.7.2 in the 0.7 series.', 'itc-abilities-mcp' ),
+				'version'  => __( 'This MCP Adapter version is unsupported. Check for an ITC Abilities MCP update. See ITC MCP → Settings for the list of reviewed builds.', 'itc-abilities-mcp' ),
 				default    => __( 'The MCP Adapter permission checks could not be verified. Check for updates to both plugins. Your saved permissions are unchanged.', 'itc-abilities-mcp' ),
 			};
 		}
@@ -75,11 +75,12 @@ final class Readiness {
 		if ( ! is_readable( $file ) || ! class_exists( McpAdapter::class ) ) {
 			return 'missing';
 		}
-		$problem = AdapterPolicy::version_problem( get_file_data( $file, array( 'version' => 'Version' ) )['version'] );
+		$version = get_file_data( $file, array( 'version' => 'Version' ) )['version'];
+		$problem = AdapterPolicy::version_problem( $version );
 		if ( $problem ) {
 			return $problem;
 		}
 		$root = realpath( dirname( $file ) );
-		return $root && AdapterPolicy::reviewed( $root ) && AdapterPolicy::loaded( $root ) ? '' : 'contract';
+		return $root && AdapterPolicy::reviewed( $root, $version ) && AdapterPolicy::loaded( $root ) ? '' : 'contract';
 	}
 }
