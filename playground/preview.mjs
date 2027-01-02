@@ -51,7 +51,11 @@ const blueprint = {
  features:{networking:false},
  steps:[
   {step:'defineWpConfigConsts',consts:{WP_DEBUG:false,WP_DEBUG_LOG:false}},
-  plugin('mcp-adapter','0.7.4'),plugin('itc-abilities-mcp','1.5.0'),
+  // Directory import rewrites installPlugin URLs to slugs. The Adapter's
+  // latest-stable alias returns 404, so extract its tested official ZIP first.
+  {step:'unzip',zipFile:plugin('mcp-adapter','0.7.4').pluginData,extractToPath:'/wordpress/wp-content/plugins'},
+  {step:'activatePlugin',pluginPath:'/wordpress/wp-content/plugins/mcp-adapter/mcp-adapter.php'},
+  plugin('itc-abilities-mcp','1.5.0'),
   {step:'runPHP',code:seed},{step:'login'}
  ],
 };

@@ -17,14 +17,16 @@
       }
     },
     {
-      "step": "installPlugin",
-      "pluginData": {
+      "step": "unzip",
+      "zipFile": {
         "resource": "url",
         "url": "https://downloads.wordpress.org/plugin/mcp-adapter.0.7.4.zip"
       },
-      "options": {
-        "activate": true
-      }
+      "extractToPath": "/wordpress/wp-content/plugins"
+    },
+    {
+      "step": "activatePlugin",
+      "pluginPath": "/wordpress/wp-content/plugins/mcp-adapter/mcp-adapter.php"
     },
     {
       "step": "installPlugin",

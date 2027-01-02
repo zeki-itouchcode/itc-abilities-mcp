@@ -99,9 +99,9 @@ def publish(payload, art, version, url, commit=False, preview_only=False):
             print(svn('commit',target,'-m',message,*auth,
                       secret=password+'\n' if auth else None).splitlines()[-1])
 
-        def verify(media=art):
+        def verify(media=art, phase='after'):
             for src, expected in [('tags/'+version, payload), ('trunk',payload), ('assets',media)]:
-                dest = Path(work) / ('verify-' + str(len(media)) + '-' + src.split('/')[0])
+                dest = Path(work) / ('verify-' + phase + '-' + src.split('/')[0])
                 svn('export','--ignore-externals',url+'/'+src,str(dest))
                 # Separate directories for preflight and post-commit readback.
                 require(files(dest) == expected, 'SVN readback differs at '+src)
@@ -113,17 +113,26 @@ def publish(payload, art, version, url, commit=False, preview_only=False):
             require(version+'/' in tags, 'Preview needs an existing release')
             before = files(Path(work)/'wc/assets')
             if before != art:
-                require(before == {k:v for k,v in art.items() if k != PREVIEW},
-                        'Only the initial blueprint can be added here')
-                verify(before)
+                # Permit only the reviewed 1.5.0 Adapter URL repair or initial addition.
+                old = before.get(PREVIEW)
+                expected = {k:v for k,v in art.items() if k != PREVIEW}
+                if old is not None:
+                    require(version == '1.5.0' and
+                            hashlib.sha256(old).hexdigest() == 'ba7a563c7fc853540f09ac4aed86bc1cd6ca4de2c07a0d42d54413f8b1af75f9' and
+                            hashlib.sha256(art[PREVIEW]).hexdigest() == 'c710e2ef8ad3489f477ff291396b7dbe58eec5fa4e6b88643e34b1d8d7aacc12',
+                            'Unexpected preview replacement')
+                    expected[PREVIEW] = old
+                require(before == expected, 'Unexpected other asset changes')
+                verify(before, 'before')
                 target = Path(work)/'wc/assets'/PREVIEW
                 target.parent.mkdir(exist_ok=True)
                 target.write_bytes(art[PREVIEW])
-                svn('add','--parents','--no-auto-props',str(target))
+                if old is None:
+                    svn('add','--parents','--no-auto-props',str(target))
                 if not commit:
-                    print('Preview addition verified. No commit.')
+                    print('Preview change verified. No commit.')
                     return
-                commit_wc('wc/assets/blueprints', 'Add Playground preview for ITC Abilities MCP '+version)
+                commit_wc('wc/assets/blueprints', 'Update Playground preview for ITC Abilities MCP '+version)
             verify()
             print('Verified directory preview with unchanged trunk and tag.')
             return
