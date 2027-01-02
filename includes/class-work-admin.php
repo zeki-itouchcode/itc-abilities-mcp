@@ -183,9 +183,9 @@ final class WorkAdmin {
 				)
 			);
 		}
-		// Review decisions log their verified account and item inside WorkQueue::decide().
-		if ( ! in_array( $action, array( 'approve', 'reject', 'undo' ), true ) ) {
-			Activity::access_change( 'work_' . $action, is_array( $result ) ? ( $result['user'] ?? 0 ) : 0 );
+		// Assignments return their scope. Declines and proposal decisions log the stored user and item before returning true.
+		if ( is_array( $result ) ) {
+			Activity::access_change( 'work_' . $action, $result['user'] );
 		}
 		wp_safe_redirect( Admin::url( self::PAGE ) );
 		exit;

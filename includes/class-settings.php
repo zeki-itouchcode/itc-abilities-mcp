@@ -297,13 +297,15 @@ final class Settings {
 				</p>
 			<?php endif; ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="itcabmc-user-abilities" data-access-editor="user"
-				data-error="<?php esc_attr_e( 'Could not confirm the save. Your selections are still here.', 'itc-abilities-mcp' ); ?>"
+				data-storage="<?php echo esc_attr( self::storage_message( false ) ); ?>"
+				data-error="<?php esc_attr_e( 'Could not confirm all permission changes. Reload and verify access before trying again.', 'itc-abilities-mcp' ); ?>"
 				data-conflict="<?php esc_attr_e( 'Access changed since you opened this page. Reload and review the current settings before saving.', 'itc-abilities-mcp' ); ?>"
 				data-connection-draft="<?php esc_attr_e( 'Save or discard the pending connection changes below before saving user access.', 'itc-abilities-mcp' ); ?>">
 				<input type="hidden" name="action" value="itcabmc_user_policy">
 				<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $user->ID ); ?>">
 				<input type="hidden" name="baseline" value="<?php echo esc_attr( self::access_baseline( $user->ID, $inherited, $override, $legacy, self::adapter_state( $user ) ) ); ?>">
 				<?php self::user_form_nonce( 'itcabmc_user_policy_' . $user->ID ); ?>
+				<?php self::storage_notice( false ); ?>
 				<?php if ( null !== $legacy ) : ?>
 					<p class="notice notice-warning inline"><?php esc_html_e( 'This override was saved before site memberships were tracked. Review its selections and save user access to restore it.', 'itc-abilities-mcp' ); ?></p>
 				<?php endif; ?>
@@ -357,7 +359,11 @@ final class Settings {
 			</form>
 			<?php if ( '' !== $role ) : ?>
 				<?php RoleTemplate::network_form( $role ); ?>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itcabmc-policy-form" id="itcabmc-role-abilities" data-access-editor="role" data-role-settings data-conflict="<?php esc_attr_e( 'The saved role changed in another session. Reload the page and review the current policy before saving.', 'itc-abilities-mcp' ); ?>" data-error="<?php esc_attr_e( 'Could not confirm the save. Your selections are still here.', 'itc-abilities-mcp' ); ?>">
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="itcabmc-policy-form" id="itcabmc-role-abilities" data-access-editor="role" data-role-settings
+					data-storage="<?php echo esc_attr( self::storage_message( true ) ); ?>"
+					data-conflict="<?php esc_attr_e( 'The saved role changed in another session. Reload the page and review the current policy before saving.', 'itc-abilities-mcp' ); ?>"
+					data-error="<?php esc_attr_e( 'Could not confirm all permission changes. Reload and verify access before trying again.', 'itc-abilities-mcp' ); ?>">
+					<?php self::storage_notice( true ); ?>
 					<input type="hidden" name="action" value="itcabmc_role_policy">
 					<input type="hidden" name="role" value="<?php echo esc_attr( $role ); ?>">
 					<?php wp_nonce_field( 'itcabmc_role_policy_' . $role ); ?>
@@ -528,7 +534,7 @@ final class Settings {
 			);
 		}
 		self::save_access( $role, $abilities );
-		Activity::access_change( 'role_access' );
+		Activity::access_change( 'role_access', 0, 0, $role );
 		Admin::mark_known( $abilities );
 		wp_safe_redirect(
 			self::role_url(
@@ -585,8 +591,63 @@ final class Settings {
 		$editable = array_diff_key( $state['tools'], $state['locked'] );
 		$keep     = array_diff_key( $state['blocked'], $editable );
 		$blocks   = null === $abilities ? array() : array_keys( $keep + array_diff_key( $editable, array_fill_keys( $pass, true ) ) );
-		if ( ! self::commit_access( $subject, $abilities, $blocks ) ) {
-			wp_die( esc_html__( 'Could not confirm all permission changes. Reload and verify access before trying again.', 'itc-abilities-mcp' ), '', array( 'response' => 409 ) );
+		$role     = is_string( $subject );
+		if ( ! self::transactional_storage( $role ) ) {
+			wp_die( esc_html( self::storage_message( $role ) ), '', array( 'response' => 422 ) );
+		}
+		$result = self::commit_access( $subject, $abilities, $blocks );
+		if ( 'stale' === $result ) {
+			wp_die( esc_html__( 'Access changed since you opened this page. Reload and review the current settings before saving.', 'itc-abilities-mcp' ), '', array( 'response' => 409 ) );
+		}
+		if ( 'saved' !== $result ) {
+			wp_die( esc_html__( 'Could not confirm all permission changes. Reload and verify access before trying again.', 'itc-abilities-mcp' ), '', array( 'response' => 500 ) );
+		}
+	}
+
+	/**
+	 * Check only the tables this editor writes or locks. Sign-in and revocation remain available.
+	 *
+	 * @param bool $role Whether this is the role editor.
+	 */
+	private static function transactional_storage( bool $role ): bool {
+		global $wpdb;
+		if ( defined( 'DB_ENGINE' ) && 'sqlite' === DB_ENGINE ) {
+			return true;
+		}
+		$tables   = $role ? array( $wpdb->options ) : array( $wpdb->usermeta, $wpdb->users );
+		$previous = $wpdb->suppress_errors();
+		try {
+			foreach ( $tables as $table ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Check transaction and row-lock support before every save.
+				if ( 'InnoDB' !== $wpdb->get_var( $wpdb->prepare( 'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s', $table ) ) ) {
+					return false;
+				}
+			}
+			return true;
+		} finally {
+			$wpdb->suppress_errors( $previous );
+		}
+	}
+
+	/**
+	 * Explain the table requirement without assuming the engine lookup succeeded.
+	 *
+	 * @param bool $role Whether this is the role editor.
+	 */
+	private static function storage_message( bool $role ): string {
+		return $role
+			? __( 'Role changes are unavailable. Ask your host to verify InnoDB for the WordPress options table. Existing access is unchanged.', 'itc-abilities-mcp' )
+			: __( 'User changes are unavailable. Ask your host to verify InnoDB for the WordPress users and usermeta tables. Existing access is unchanged.', 'itc-abilities-mcp' );
+	}
+
+	/**
+	 * Warn before the administrator starts editing.
+	 *
+	 * @param bool $role Whether this is the role editor.
+	 */
+	private static function storage_notice( bool $role ): void {
+		if ( ! self::transactional_storage( $role ) ) {
+			echo '<p class="notice notice-warning inline">' . esc_html( self::storage_message( $role ) ) . '</p>';
 		}
 	}
 
@@ -631,27 +692,23 @@ final class Settings {
 	 * @param array|null      $abilities Null restores role defaults.
 	 * @param array           $blocks    Personal or role restrictions.
 	 */
-	private static function commit_access( string|\WP_User $subject, ?array $abilities, array $blocks ): bool {
+	private static function commit_access( string|\WP_User $subject, ?array $abilities, array $blocks ): string {
 		global $wpdb;
-		$role  = is_string( $subject );
-		$table = $role ? $wpdb->options : $wpdb->usermeta;
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- WordPress has no transaction or row-lock API. Refuse non-transactional storage.
+		$role = is_string( $subject );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- WordPress has no transaction or row-lock API.
 		if ( ! defined( 'DB_ENGINE' ) || 'sqlite' !== DB_ENGINE ) {
-			if ( 'InnoDB' !== $wpdb->get_var( $wpdb->prepare( 'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s', $table ) ) ) {
-				return false;
-			}
 			// A next-transaction setting fails inside an active transaction. Starting a new one there would commit the caller's work.
 			$previous = $wpdb->suppress_errors();
 			try {
 				if ( false === $wpdb->query( 'SET TRANSACTION ISOLATION LEVEL READ COMMITTED' ) ) {
-					return false;
+					return 'failed';
 				}
 			} finally {
 				$wpdb->suppress_errors( $previous );
 			}
 		}
 		if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
-			return false;
+			return 'failed';
 		}
 		$committed = false;
 		$suspended = wp_suspend_cache_addition();
@@ -662,33 +719,33 @@ final class Settings {
 				? $wpdb->get_var( "SELECT option_id FROM {$wpdb->options} WHERE option_name = 'siteurl' FOR UPDATE" )
 				: $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->users} WHERE ID = %d FOR UPDATE", $subject->ID ) );
 			if ( ! $locked ) {
-				return false;
+				return 'failed';
 			}
 			self::clear_access_cache( $subject );
 			if ( $role ) {
 				if ( self::role_baseline( $subject ) !== Request::field( 'baseline' ) ) {
-					return false;
+					return 'stale';
 				}
 				$key       = AbilityAccess::role_key( $subject );
 				$selection = AbilityAccess::selection( $abilities );
 				update_option( $key, $selection, false );
 				if ( get_option( $key ) !== $selection ) {
-					return false;
+					return 'failed';
 				}
 				update_option( AdapterLimits::BLOCKS . $subject, $blocks, false );
 			} else {
 				$id   = $subject->ID;
 				$user = self::account( $id );
 				if ( ! $user || self::user_baseline( $user ) !== Request::field( 'baseline' ) ) {
-					return false;
+					return 'stale';
 				}
 				if ( null === $abilities ) {
 					delete_user_meta( $id, AbilityAccess::override_key() );
 					if ( metadata_exists( 'user', $id, AbilityAccess::override_key() ) ) {
-						return false;
+						return 'failed';
 					}
 				} elseif ( ! AbilityAccess::save_user_override( $id, $abilities ) || AbilityAccess::user_override( $id ) !== $abilities ) {
-					return false;
+					return 'failed';
 				}
 				update_user_meta( $id, AdapterLimits::personal_key(), $blocks );
 			}
@@ -702,7 +759,7 @@ final class Settings {
 			self::clear_access_cache( $subject );
 		}
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery
-		return $committed && self::access_matches( $subject, $abilities, $blocks );
+		return $committed && self::access_matches( $subject, $abilities, $blocks ) ? 'saved' : 'failed';
 	}
 
 	/**

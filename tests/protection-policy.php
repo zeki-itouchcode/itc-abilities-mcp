@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use ItouchCode\AbilitiesMcp\ProtectionPolicy as Policy;
 
+require __DIR__ . '/completion-guard.php';
+
 function check_protection( bool $ok, string $test ): void {
 	if ( ! $ok ) {
 		throw new RuntimeException( $test );
@@ -175,4 +177,5 @@ if ( $offline ) {
 }
 protection_apply( [ 'itcabmc_confirm_nonce' => protection_value( $reset, 'itcabmc_confirm_nonce' ), 'itcabmc_document' => $export, 'confirm' => '1' ], 302 );
 check_protection( $defaults === Policy::current(), 'Confirmed reset' );
+$checks_finished = true;
 echo ( $offline ? 'Offline' : 'WordPress' ) . " site protection checks passed.\n";

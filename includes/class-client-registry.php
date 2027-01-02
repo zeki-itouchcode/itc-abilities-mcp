@@ -11,6 +11,7 @@ namespace ItouchCode\AbilitiesMcp;
 
 use WP_Error;
 use WP_REST_Request;
+use WPMedia\MCP\OAuth\Auth\Discovery\Endpoints;
 use WPMedia\MCP\OAuth\Auth\Rewrite;
 use WPMedia\MCP\OAuth\Auth\TokenEndpoint;
 
@@ -51,6 +52,34 @@ final class ClientRegistry {
 		add_filter( 'wpmedia_mcp_oauth_trusted_publishers', array( self::class, 'trusted_publishers' ) );
 		add_action( 'rest_api_init', array( self::class, 'register_routes' ) );
 		add_action( 'template_redirect', array( self::class, 'check_authorization_client' ), 9 );
+		add_filter( 'redirect_canonical', array( self::class, 'preserve_oauth_url' ), 10, 2 );
+	}
+
+	/**
+	 * Skip WordPress's homepage slash redirect on the exact URLs served by the OAuth router.
+	 *
+	 * @param mixed  $redirect Proposed canonical URL or an earlier filter result.
+	 * @param string $requested Original request including its query string.
+	 */
+	public static function preserve_oauth_url( mixed $redirect, string $requested ): mixed {
+		if ( ! is_string( $redirect ) || ! str_contains( $requested, '/oauth' ) ) {
+			return $redirect;
+		}
+		$base = explode( '?', $requested, 2 )[0];
+		// Core lowercases percent escapes on the requested URL only. Never change case-sensitive state or client IDs.
+		$octets = static fn ( string $url ): string => preg_replace_callback( '/%[0-9a-f]{2}/i', static fn ( array $escape ): string => strtolower( $escape[0] ), $url );
+		if ( $octets( $redirect ) !== $octets( $base . '/' . substr( $requested, strlen( $base ) ) ) ) {
+			return $redirect;
+		}
+		$discovery = get_query_var( Endpoints::QUERY_VAR );
+		if ( in_array( $discovery, array( 'authorization-server', 'protected-resource' ), true ) && home_url( '/.well-known/oauth-' . $discovery ) === $base ) {
+			return false;
+		}
+		$endpoint = get_query_var( Rewrite::OAUTH_QUERY_VAR );
+		if ( in_array( $endpoint, array( 'authorize', 'authorize-callback' ), true ) && home_url( '/oauth/' . $endpoint ) === $base ) {
+			return false;
+		}
+		return $redirect;
 	}
 
 	/**

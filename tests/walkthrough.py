@@ -41,8 +41,9 @@ probe = """<script>
      check(!image && !article.querySelector('a,button,form'),label+' illustrative only');
      for(const phrase of draft[index])check(article.innerText.includes(phrase),label+' missing '+phrase);
    }else{
-     check(image.src.endsWith('screenshot-'+(index+1)+'.png') && image.naturalWidth>=700,label+' image');
+     check(image.src.endsWith(index===0?'workshop-editor.png':'screenshot-'+(index+1)+'.png') && image.naturalWidth>=700,label+' image');
      check(image.alt && article.querySelector('a').href===image.src,label+' full image');
+     if(index===0)check(article.innerText.includes('Workshop Editor') && image.alt.includes('Workshop Editor'),label+' match example account');
    }
  }
  function atStart(path){
@@ -90,7 +91,7 @@ probe = """<script>
 
 with tempfile.TemporaryDirectory() as temp:
     html = Path(temp) / 'test.html'
-    html.write_text(source.replace('../.wordpress-org/', (root / '.wordpress-org').as_uri() + '/')
+    html.write_text(source.replace('artwork/', (root/'docs/artwork').as_uri()+'/').replace('../.wordpress-org/', (root / '.wordpress-org').as_uri() + '/')
                     .replace('</html>', probe + '</html>'))
     # Chrome enforces a minimum outer window width of 500px on macOS.
     wrapper = Path(temp) / 'frame.html'

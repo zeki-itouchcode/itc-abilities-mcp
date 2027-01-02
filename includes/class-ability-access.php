@@ -136,7 +136,10 @@ final class AbilityAccess {
 				'abilities'  => $value,
 			);
 		}
-		return (bool) update_user_meta( $user_id, self::override_key(), $value ) || get_user_meta( $user_id, self::override_key(), true ) === $value;
+		// A metadata filter can report success without writing, and unchanged values return false.
+		$key = self::override_key();
+		update_user_meta( $user_id, $key, $value );
+		return get_user_meta( $user_id, $key, true ) === $value;
 	}
 
 	/**

@@ -39,25 +39,29 @@ final class DraftAbilities {
 	 */
 	public static function abilities( \WP_Abilities_Registry $registry ): void {
 		foreach ( array( 'post', 'page' ) as $type ) {
-			self::register_type( $registry, $type );
+			$object = get_post_type_object( $type );
+			if ( ! $object ) {
+				continue;
+			}
+			if ( ! empty( $object->cap->create_posts ) ) {
+				self::register_creation( $registry, $type, $object );
+			}
+			self::register_existing_actions( $registry, $type, $object );
 		}
 	}
 
 	/**
-	 * Register the individual editorial actions for one post type.
+	 * Register draft creation with the post type's declared capability.
 	 *
 	 * @param \WP_Abilities_Registry $registry WordPress ability registry.
-	 * @param string                 $type WordPress post type.
+	 * @param string                 $type Post type key.
+	 * @param object                 $post_type Registered WordPress post type.
 	 */
-	private static function register_type( \WP_Abilities_Registry $registry, string $type ): void {
-		$object = get_post_type_object( $type );
-		if ( empty( $object->cap->create_posts ) ) {
-			return;
-		}
+	private static function register_creation( \WP_Abilities_Registry $registry, string $type, object $post_type ): void {
 		$label = match ( $type ) {
 			'post' => __( 'Create a draft post', 'itc-abilities-mcp' ),
 			'page' => __( 'Create a draft page', 'itc-abilities-mcp' ),
-			default => sprintf( /* translators: %s: singular post type label. */ __( 'Create draft: %s', 'itc-abilities-mcp' ), $object->labels->singular_name ),
+			default => sprintf( /* translators: %s: singular post type label. */ __( 'Create draft: %s', 'itc-abilities-mcp' ), $post_type->labels->singular_name ),
 		};
 		$create = new ContentChange( $type, 'create-draft' );
 		$args   = array(
@@ -99,18 +103,28 @@ final class DraftAbilities {
 		);
 		// Declare the post type's actual minimum. The permission callback remains authoritative.
 		if ( method_exists( \WP_Ability::class, 'get_required_capabilities' ) ) {
-			$args['required_capabilities'] = array( $object->cap->create_posts );
+			$args['required_capabilities'] = array( $post_type->cap->create_posts );
 		} else {
 			// WordPress 6.9–7.1 has no native capability declaration.
-			$args['meta']['itcabmc_create_capability'] = $object->cap->create_posts;
+			$args['meta']['itcabmc_create_capability'] = $post_type->cap->create_posts;
 		}
 		$registry->register( $create->ability_name(), $args );
+	}
+
+	/**
+	 * Register edits and publishing independently of draft creation.
+	 *
+	 * @param \WP_Abilities_Registry $registry WordPress ability registry.
+	 * @param string                 $type Post type key.
+	 * @param object                 $post_type Registered WordPress post type.
+	 */
+	private static function register_existing_actions( \WP_Abilities_Registry $registry, string $type, object $post_type ): void {
 		( new ContentChange( $type, 'edit-draft' ) )->register(
 			$registry,
 			match ( $type ) {
 				'post' => __( 'Edit a draft post', 'itc-abilities-mcp' ),
 				'page' => __( 'Edit a draft page', 'itc-abilities-mcp' ),
-				default => sprintf( /* translators: %s: singular post type label. */ __( 'Edit draft: %s', 'itc-abilities-mcp' ), $object->labels->singular_name ),
+				default => sprintf( /* translators: %s: singular post type label. */ __( 'Edit draft: %s', 'itc-abilities-mcp' ), $post_type->labels->singular_name ),
 			},
 			__( 'Edits a draft or pending item. It stays unpublished.', 'itc-abilities-mcp' )
 		);
@@ -119,7 +133,7 @@ final class DraftAbilities {
 			match ( $type ) {
 				'post' => __( 'Edit a published post', 'itc-abilities-mcp' ),
 				'page' => __( 'Edit a published page', 'itc-abilities-mcp' ),
-				default => sprintf( /* translators: %s: singular post type label. */ __( 'Edit published: %s', 'itc-abilities-mcp' ), $object->labels->singular_name ),
+				default => sprintf( /* translators: %s: singular post type label. */ __( 'Edit published: %s', 'itc-abilities-mcp' ), $post_type->labels->singular_name ),
 			},
 			__( 'Saved changes appear on the live site immediately.', 'itc-abilities-mcp' )
 		);
@@ -128,7 +142,7 @@ final class DraftAbilities {
 			match ( $type ) {
 				'post' => __( 'Publish a post', 'itc-abilities-mcp' ),
 				'page' => __( 'Publish a page', 'itc-abilities-mcp' ),
-				default => sprintf( /* translators: %s: singular post type label. */ __( 'Publish: %s', 'itc-abilities-mcp' ), $object->labels->singular_name ),
+				default => sprintf( /* translators: %s: singular post type label. */ __( 'Publish: %s', 'itc-abilities-mcp' ), $post_type->labels->singular_name ),
 			},
 			__( 'Publishes a draft or pending item on the live site.', 'itc-abilities-mcp' )
 		);

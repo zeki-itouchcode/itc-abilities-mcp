@@ -14,6 +14,8 @@ namespace WP\MCP\Abilities {
 namespace {
 	use ItouchCode\AbilitiesMcp\{AbilityContract, AbilityWatch, DraftAbilities};
 
+	require __DIR__ . '/completion-guard.php';
+
 	foreach ( [ 'content-change', 'draft-abilities', 'permission-hint', 'editorial-scope', 'connection-policy', 'adapter-limits', 'adapter-screen', 'request', 'admin', 'ability-contract', 'ability-watch' ] as $part ) {
 		require dirname( __DIR__ ) . '/includes/class-' . $part . '.php';
 	}
@@ -195,5 +197,6 @@ namespace {
 	submit( $nonce, 302 );
 	verify( '' === view( 'notice' ) && $options[2] === $before[1] && ! str_contains( json_encode( $options ), 'untrusted' ), 'Only live declarations saved on this site.' );
 	submit( $nonce, 409 );
+	$checks_finished = true;
 	echo "PASS Ability comparison, role isolation, site-bound review and read-only developer contract.\n";
 }

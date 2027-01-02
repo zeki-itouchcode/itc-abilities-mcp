@@ -46,9 +46,11 @@ document.addEventListener( 'submit', async ( event ) => {
 	const buttonTop = form.querySelector( '[data-access-save]' ).getBoundingClientRect().top;
 	screen.inert = true;
 	let savedForm = form;
+	let failure = form.dataset.error;
 	try {
 		const response = await fetch( form.getAttribute( 'action' ), { method: 'POST', body: new FormData( form ) } );
-		if ( response.status === 409 && form.dataset.conflict ) throw new Error( 'policy-changed' );
+		if ( response.status === 409 && form.dataset.conflict ) failure = form.dataset.conflict;
+		if ( response.status === 422 && form.dataset.storage ) failure = form.dataset.storage;
 		const url = new URL( response.url );
 		if ( ! response.ok || url.searchParams.get( 'saved' ) !== '1' ) throw new Error();
 		const html = new DOMParser().parseFromString( await response.text(), 'text/html' );
@@ -59,8 +61,8 @@ document.addEventListener( 'submit', async ( event ) => {
 		showAccessChanges( savedForm );
 		const saved = savedForm.querySelector( '[data-save-status]' );
 		saved.textContent = saved.dataset.saved;
-	} catch ( error ) {
-		status.textContent = error.message === 'policy-changed' ? form.dataset.conflict : form.dataset.error;
+	} catch {
+		status.textContent = failure;
 	} finally {
 		screen.inert = false;
 	}

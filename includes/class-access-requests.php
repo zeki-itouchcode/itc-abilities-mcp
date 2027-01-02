@@ -213,7 +213,11 @@ final class AccessRequests {
 				$after['state']   = 'declined';
 				$after['decided'] = time();
 				$after['by']      = get_current_user_id();
-				return self::save( self::key( $row['user'], $row['uuid'] ), $after, $row ) ? true : WorkQueue::denied();
+				if ( ! self::save( self::key( $row['user'], $row['uuid'] ), $after, $row ) ) {
+					return WorkQueue::denied();
+				}
+				Activity::access_change( 'work_decline', $row['user'], $row['post'] );
+				return true;
 			}
 			if ( ! self::eligible( $row ) ) {
 				return WorkQueue::denied();

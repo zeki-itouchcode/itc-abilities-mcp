@@ -91,7 +91,7 @@ namespace {
 		public function prepare( string $sql, string|int $key ): string|int { return $key; }
 		public function get_var( string|int $key ): array|string|int|null {
 			if ( is_int( $key ) ) return $key;
-			if ( in_array( $key, [ $this->options, $this->usermeta ], true ) ) return $this->engine;
+			if ( in_array( $key, [ $this->options, $this->usermeta, $this->users ], true ) ) return $this->engine;
 			if ( str_contains( $key, "option_name = 'siteurl' FOR UPDATE" ) ) return 1;
 			return str_starts_with( $key, 'itcabmc_change_' ) ? ( $GLOBALS['proposal'] ?? null ) : ( $GLOBALS['scope'] ?? null );
 		}
@@ -116,11 +116,15 @@ namespace {
 		return true;
 	}
 	function metadata_exists( $type, $id, $key ) { return isset( $GLOBALS['meta'][ $id ][ $key ] ); }
-	function get_post_type_object( $type ) { return (object) [ 'cap' => (object) [ 'create_posts' => 'post' === $type ? 'edit_posts' : 'edit_pages' ], 'labels' => (object) [ 'singular_name' => $type ] ]; }
+	function get_post_type_object( $type ) {
+		$create = $GLOBALS['create_caps'][ $type ] ?? ( 'post' === $type ? 'edit_posts' : 'edit_pages' );
+		return (object) [ 'cap' => (object) [ 'create_posts' => $create ], 'labels' => (object) [ 'singular_name' => $type ] ];
+	}
 	function get_userdata( $id ) { return 7 === $id ? new WP_User() : false; }
 	function get_user_by( $type, $login ) { return 'editor' === $login ? new WP_User() : false; }
 	function get_user_meta( $id, $key, $single ) { return $GLOBALS['meta'][ $id ][ $key ] ?? ''; }
 	function update_user_meta( $id, $key, $value ) {
+		if ( ( $GLOBALS['skip_write'] ?? null ) === $key ) return true;
 		if ( ( $GLOBALS['deny_update'] ?? null ) === $key ) return false;
 		$GLOBALS['meta'][ $id ][ $key ] = $value;
 		return true;
@@ -162,6 +166,7 @@ namespace {
 	function wp_json_encode( $data ) { return json_encode( $data ); }
 	function wp_unslash( $s ) { return $s; }
 	function sanitize_text_field( $s ) { return trim( $s ); }
+	function sanitize_key( $s ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $s ) ); }
 	function wp_is_uuid( $id ) { return 36 === strlen( $id ); }
 	function wp_hash( $data ) { return md5( $data ); }
 	function wp_date( $format, $time ) { return gmdate( $format, $time ); }
@@ -199,6 +204,13 @@ namespace {
 		}
 	}
 
+	$create_caps = [ 'post' => '' ];
+	DraftAbilities::abilities( new WP_Abilities_Registry() );
+	verify( ! wp_get_ability( 'itcabmc-content/create-draft-post' ) && wp_get_ability( 'itcabmc-content/create-draft-page' ), 'An empty post creation capability skips only post creation.' );
+	foreach ( [ 'edit-draft', 'edit-published', 'publish' ] as $action ) {
+		verify( wp_get_ability( 'itcabmc-content/' . $action . '-post' ), "Post $action remains available without creation." );
+	}
+	unset( $create_caps, $tools );
 	DraftAbilities::abilities( new WP_Abilities_Registry() );
 	WorkTools::abilities( new WP_Abilities_Registry() );
 	$admin = true;
@@ -346,6 +358,10 @@ namespace {
 	$app = $apps[7][ $uuid ];
 	unset( $apps[7][ $uuid ] );
 	verify( ! Activity::entries(), 'Previews and rejected saves never record a permission change.' );
+	$skip_write = AbilityAccess::override_key();
+	submit( $save, 409 );
+	unset( $skip_write );
+	verify( null === AbilityAccess::user_override( 7 ) && ! Activity::entries(), 'A reported success without a saved override cannot confirm or log a guided grant.' );
 	submit( $save, 302 );
 	verify( [ $draft ] === AbilityAccess::user_policy( 7 ), 'Only the reviewed draft tool saved.' );
 	$events = Activity::entries();
@@ -456,11 +472,12 @@ namespace {
 	$restricted_role = [ 'adapter_pass' => array_diff( $common['adapter_pass'], [ $draft ] ) ] + $role_save;
 	$original_role = [ AbilityAccess::defaults( 'editor' ), AdapterLimits::role_blocks( 'editor' ), Activity::entries() ];
 	foreach ( [ AbilityAccess::role_key( 'editor' ), AdapterLimits::BLOCKS . 'editor' ] as $deny_update ) {
-		submit( $restricted_role, 409, [ Settings::class, 'save_role_policy' ] );
+		verify( str_contains( submit( $restricted_role, 500, [ Settings::class, 'save_role_policy' ] ), 'Could not confirm' ), 'A failed role write is not a stale form.' );
 		verify( $original_role === [ AbilityAccess::defaults( 'editor' ), AdapterLimits::role_blocks( 'editor' ), Activity::entries() ], 'Failed role edit must not change grants, blocks or activity.' );
 	}
 	unset( $deny_update );
 	submit( $role_save, 302, [ Settings::class, 'save_role_policy' ] );
+	verify( 'editor' === ( Activity::entries()[1]['subject'] ?? '' ), 'The saved role is identified in activity.' );
 	$user_save = $common + [
 		'user_id' => '7', 'policy' => 'override', 'abilities' => [ $find ], '_wpnonce' => wp_hash( 'itcabmc_user_policy_7' ),
 		'baseline' => $baseline->invoke( null, 7, AbilityAccess::defaults( 'editor' ), null, null, $adapter->invoke( null, new WP_User() ) ),
@@ -481,8 +498,10 @@ namespace {
 	$meta[7][ AdapterLimits::personal_key() ] = [ $draft ];
 	$user_save['policy'] = 'inherit';
 	$user_save['baseline'] = $baseline->invoke( null, 7, AbilityAccess::defaults( 'editor' ), [ $find ], null, $adapter->invoke( null, new WP_User() ) );
-	$failed_save = static function ( array $data, int $status = 409 ) use ( $draft, $find, $events, $wpdb ) {
-		submit( $data, $status, [ Settings::class, 'save_user_policy' ] );
+	$failed_save = static function ( array $data, int $status = 500 ) use ( $draft, $find, $events, $wpdb ) {
+		$message = submit( $data, $status, [ Settings::class, 'save_user_policy' ] );
+		if ( 500 === $status ) verify( str_contains( $message, 'Could not confirm' ), 'A failed user write is not a stale form.' );
+		if ( 422 === $status ) verify( str_contains( $message, 'InnoDB' ) && str_contains( $message, 'usermeta' ), 'Storage errors tell the host which tables to verify.' );
 		verify( [ $find ] === AbilityAccess::user_policy( 7 ) && [ $draft ] === AdapterLimits::personal( 7 ) && in_array( $draft, AdapterLimits::blocked( new WP_User() ), true ), 'A failed save must retain both the narrow grant and the effective personal block.' );
 		verify( Activity::entries() === $events && null === $wpdb->transaction && ! wp_suspend_cache_addition(), 'No success event, open transaction or leaked cache setting on failure.' );
 	};
@@ -498,7 +517,9 @@ namespace {
 	$failed_save( $user_save );
 	unset( $deny_update );
 	$wpdb->engine = 'MyISAM';
-	$failed_save( $user_save );
+	$failed_save( $user_save, 422 );
+	$wpdb->engine = '';
+	$failed_save( $user_save, 422 );
 	$wpdb->engine = 'InnoDB';
 	$wpdb->fail = 'COMMIT';
 	$failed_save( $user_save );

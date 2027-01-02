@@ -19,7 +19,7 @@ cleanup() {
   rm -rf -- "$lab"
 }
 trap cleanup EXIT
-export HOME=$lab WP_CLI_CONFIG_PATH=/dev/null
+export WP_CLI_CONFIG_PATH=/dev/null
 db=( "$bin/mysqld" --no-defaults --basedir="$MYSQL_BASE" --datadir="$lab/data" --log-error="$lab/mysql.log" --secure-file-priv=NULL --skip-log-bin --skip-networking --mysqlx=OFF --tmpdir="$lab" )
 "${db[@]}" --initialize-insecure || { tail "$lab/mysql.log"; exit 1; }
 "${db[@]}" --socket="$socket" --pid-file="$lab/pid" &
@@ -35,8 +35,15 @@ plugins="$wp/wp-content/plugins"
 p="$plugins/itc-abilities-mcp"
 unzip -qq dist/lab/mcp-adapter.0.7.4.zip -d "$plugins"
 unzip -qq dist/lab/itc-abilities-mcp.1.4.0.zip -d "$lab"
-mkdir "$p"
-cp -R assets includes vendor itc-abilities-mcp.php "$p/"
+if [[ -n ${ITC_TEST_ARCHIVE:-} ]]; then
+  (cd "$(dirname "$ITC_TEST_ARCHIVE")" && shasum -a 256 -c "$(basename "$ITC_TEST_ARCHIVE").sha256")
+  unzip -qq "$ITC_TEST_ARCHIVE" -d "$plugins"
+  diff -qr includes "$p/includes"
+  diff -qr assets "$p/assets"
+else
+  mkdir "$p"
+  cp -R assets includes vendor itc-abilities-mcp.php "$p/"
+fi
 touch "$wp/.itc-lab"
 cat > "$wp/wp-config.php" <<'PHP'
 <?php
@@ -56,17 +63,21 @@ require __DIR__.'/wp-settings.php';
 PHP
 # All PHP network access is restricted to the private Unix socket.
 cli() {
-  sandbox-exec -p "(version 1)(allow default)(deny network*)(allow network-outbound (remote unix-socket (path \"$socket\")))(deny process-fork)" \
+  HOME="$lab" sandbox-exec -p "(version 1)(allow default)(deny network*)(allow network-outbound (remote unix-socket (path \"$socket\")))(deny process-fork)" \
     "$(command -v php)" -d memory_limit=512M "$WP_CLI_PHAR" --path="$wp" --url=https://pilot.invalid --skip-packages --skip-themes "$@"
 }
 cli core install --url=https://pilot.invalid --title=Lab --admin_user=pilot --admin_email=qa@pilot.invalid --skip-email --admin_password="$(openssl rand -hex 24)"
 cli plugin activate mcp-adapter itc-abilities-mcp
 cli option update permalink_structure '/%postname%/'
 cli eval 'update_option(\ItouchCode\AbilitiesMcp\ConnectionPolicy::ENABLED,1);'
+for path in /.well-known/oauth-authorization-server /.well-known/oauth-protected-resource '/oauth/authorize?client_id=https%3A%2F%2Fclient.invalid%2Fmetadata&state=AbC' '/oauth/authorize-callback?state=trial'; do
+  cli eval-file "$root/tests/oauth-routing-live.php" "$path" | grep '^PASS No canonical detour'
+done
 cli eval-file "$root/tests/draft-access-live.php" | tee "$lab/draft-results"
 test "$(grep -c '^PASS .* draft preview and execution ' "$lab/draft-results")" = 6
 cli eval-file "$root/tests/access-save-live.php" | tee "$lab/save-results"
 grep -Fxq 'Access save checks passed.' "$lab/save-results"
+python3 -B tests/access-editor.py "$lab"
 cli eval-file "$root/tests/work-live.php"
 cli eval-file "$root/tests/work-live.php" timed
 cli eval-file "$root/tests/work-live.php" seed

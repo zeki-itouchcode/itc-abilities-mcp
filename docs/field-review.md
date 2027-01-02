@@ -1,6 +1,17 @@
 # Private evaluation · 2 January 2027
 
-Local development from upstream 1.4.0 at `6f00e4a`. No new version, release or change to a public site. The test data is synthetic. The test site, database, plugin code, MCP Adapter and HTTP responses are real local executions.
+Development from upstream 1.4.0 at `6f00e4a`. No release or production change. The test data is synthetic. Runs were local unless explicitly marked as temporary HTTPS checks.
+
+## Follow-up to the independent review of `5229ad5` · 2 January 2027
+
+The private development ZIP keeps the 1.4.0 header. Its SHA-256 is `fba429cd1bed4d0e3575f079461f9eb15c76d61a1974dcf6f29dedbaec87b696`. The review covered the preceding commit. The following are the implementer's checks of the fixes.
+
+- MySQL with the options, users and usermeta tables switched separately to MyISAM showed the affected editor's InnoDB warning. Existing access and sign-in stayed available. Stale saves still returned 409. Chrome exercised the rendered role and user forms with simulated 409, 422 and 500 responses. Restoring InnoDB cleared the warning. The transaction and downgrade runs passed. Older code logged missing-ability notices on downgrade.
+- Regression checks cover the role recorded on a save, the account and item on a declined request, no role on a site-wide change, an update filter that reports success without storing access, and preserving editing when creation is disabled. The suggestion walkthrough now shows an Editor. Both walkthroughs ran at 320, 390, 768 and 1280 CSS pixels.
+- WordPress 6.9 and 7.2 with Adapter 0.7.4 passed the OAuth route, permission and draft checks. WordPress 7.2 also passed with a persistent SQLite object cache across processes. A local two-domain Multisite fixture passed 21 checks including cross-site separation, removal of membership and network pause. Plugin Check, Playground actions, UI checks and a disposable local SVN rehearsal passed.
+- **Temporary HTTPS check.** A separate WordPress 7.2 and PHP 8.4.29 instance used a path on an existing test hostname. All 111 plugin files matched the ZIP. Both discovery URL forms returned 200, anonymous MCP returned 401, and a scripted Contributor sign-in reached the correct Claude consent page. It stopped before consent. The sandbox used a local copy of Claude's public client metadata because outbound requests were disabled. This uncovered a trailing-slash redirect on OAuth URLs. The fix preserves case-sensitive state and leaves unrelated redirects alone.
+
+**Pending at this checkpoint.** A real Claude web grant, draft and disconnect, an unaided first-time participant and the separately deferred native desktop test. The scripted request above does not establish those outcomes. Rebuild and verify any eventual release artifact separately.
 
 ## Private release rehearsal · 2 January 2027
 

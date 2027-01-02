@@ -70,6 +70,8 @@ Use **ITC MCP → Settings → Site protections** to protect block types or exac
 2. Activate ITC Abilities MCP and open **ITC MCP → Overview**. Follow **First try — create a post draft** in the description or choose a task for selected pages. For reading or suggestions, assign content in **Requests** after sign-in.
 3. For an existing connection, use **Manage user access** and review the connection’s restrictions.
 
+On MySQL or MariaDB, saving role access requires InnoDB for the WordPress options table. Saving individual access in the user editor requires InnoDB for the users and usermeta tables. If the editor shows a warning, ask your host to check those tables. You can still block an account or end a connection.
+
 [Client setup instructions](https://itouchcode.com/docs/ai-assistants/clients/) · [See a draft example and the Codex walkthrough](https://itouchcode.com/ai-assistants/).
 
 == Screenshots ==

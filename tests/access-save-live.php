@@ -24,7 +24,7 @@ $one = array( $both[0] );
 $other = array( $both[1] );
 $check( is_int( $id ) && current_user_can( 'manage_options' ) && isset( AdapterLimits::inventory( false, true )[ $draft ] ) && $both === AbilityAccess::eligible_names( $both ), 'Fresh account and eligible controls' );
 
-$submit = static function ( $grants, $blocked, $status, $for_role = false ) use ( $id, $role ) {
+$submit = static function ( $grants, $blocked, $status, $for_role = false, $stale = false ) use ( $id, $role ) {
 	$data = array(
 		'adapter_complete' => 'yes',
 		'adapter_pass' => array_diff( array_keys( AdapterLimits::inventory( false, true ) ), $blocked ),
@@ -40,6 +40,7 @@ $submit = static function ( $grants, $blocked, $status, $for_role = false ) use 
 		$data['_wpnonce'] = wp_create_nonce( 'itcabmc_user_policy_' . $id );
 		$data['baseline'] = ( new ReflectionMethod( Settings::class, 'user_baseline' ) )->invoke( null, get_userdata( $id ) );
 	}
+	if ( $stale ) $data['baseline'] = 'stale';
 	$redirect = static function ( $url ) {
 		throw new RuntimeException( $url, str_contains( $url, 'saved=1' ) ? 302 : 500 );
 	};
@@ -55,7 +56,8 @@ $submit = static function ( $grants, $blocked, $status, $for_role = false ) use 
 		$for_role ? Settings::save_role_policy() : Settings::save_user_policy();
 		throw new RuntimeException( 'No response.' );
 	} catch ( RuntimeException $e ) {
-		if ( $e->getCode() !== $status || ( 409 === $status && $events !== Activity::entries() ) || wp_suspend_cache_addition() ) {
+		$expected = array( 409 => 'changed', 422 => 'InnoDB', 500 => 'Could not confirm' );
+		if ( $e->getCode() !== $status || ( isset( $expected[ $status ] ) && ! str_contains( $e->getMessage(), $expected[ $status ] ) ) || ( 302 !== $status && $events !== Activity::entries() ) || wp_suspend_cache_addition() ) {
 			throw new RuntimeException( 'Unexpected response, activity entry or cache state: ' . $e->getMessage() );
 		}
 	} finally {
@@ -68,7 +70,7 @@ $submit( $both, array( $draft ), 302, true );
 $role_block = 'pre_update_option_' . AdapterLimits::BLOCKS . $role;
 $keep = static fn( $new, $old ) => $old;
 add_filter( $role_block, $keep, 10, 2 );
-$submit( $one, array(), 409, true );
+$submit( $one, array(), 500, true );
 remove_filter( $role_block, $keep );
 $check( $both === AbilityAccess::defaults( $role ) && array( $draft ) === AdapterLimits::role_blocks( $role ), 'A failed role block write rolls back the grant' );
 $submit( $both, array(), 302, true );
@@ -82,30 +84,67 @@ foreach ( array( false, true ) as $reported ) {
 	$override = static fn( $result, $user, $key ) => $id === $user && AbilityAccess::override_key() === $key ? $reported : $result;
 	$blocks = static fn( $result, $user, $key ) => $id === $user && AdapterLimits::personal_key() === $key ? $reported : $result;
 	add_filter( 'delete_user_metadata', $override, 10, 3 );
-	$submit( null, array(), 409 );
+	$submit( null, array(), 500 );
 	remove_filter( 'delete_user_metadata', $override );
 	$check( $unchanged(), 'Failed override deletion retains the personal block' );
 	add_filter( 'update_user_metadata', $override, 10, 3 );
-	$submit( $other, array(), 409 );
+	$submit( $other, array(), 500 );
 	remove_filter( 'update_user_metadata', $override );
 	$check( $unchanged(), 'Failed replacement retains the personal block' );
 	add_filter( 'update_user_metadata', $blocks, 10, 3 );
-	$submit( null, array(), 409 );
+	$submit( null, array(), 500 );
 	$check( $unchanged(), 'Failed block deletion restores the user override' );
-	$submit( $other, array(), 409 );
+	$submit( $other, array(), 500 );
 	remove_filter( 'update_user_metadata', $blocks );
 	$check( $unchanged(), 'Failed block replacement restores the user override' );
 }
 
 if ( defined( 'ITC_TEST_SOCKET' ) ) {
-	// This must never implicitly commit a transaction owned by an outer caller.
 	global $wpdb;
+	if ( 'localhost:' . ITC_TEST_SOCKET !== DB_HOST || 'itclab' !== DB_NAME || ! str_starts_with( ITC_TEST_SOCKET, '/private/tmp/itc-mysql.' ) ) {
+		throw new RuntimeException( 'Only the disposable socket database can change table engines.' );
+	}
+	$preview = static function ( $for_role ) use ( $id, $role ) {
+		ob_start();
+		if ( $for_role ) {
+			$_GET = array( 'role' => $role );
+			Settings::render_role_access();
+		} else {
+			( new ReflectionMethod( Settings::class, 'render_user_policy' ) )->invoke( null, get_userdata( $id ) );
+		}
+		return ob_get_clean();
+	};
+	foreach ( array( $wpdb->options, $wpdb->usermeta, $wpdb->users ) as $table ) {
+		$for_role = $wpdb->options === $table;
+		$change = static function ( $engine ) use ( $wpdb, $table ) {
+			if ( false === $wpdb->query( "ALTER TABLE `$table` ENGINE=$engine" ) ||
+				$engine !== $wpdb->get_var( $wpdb->prepare( 'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s', $table ) ) ) {
+				throw new RuntimeException( 'Engine change not confirmed.' );
+			}
+		};
+		$change( 'MyISAM' );
+		try {
+			$markup = $preview( $for_role );
+			$warning = 'notice-warning inline">' . ( $for_role ? 'Role' : 'User' ) . ' changes are unavailable';
+			$check( str_contains( $markup, $warning ) && ! str_contains( $preview( ! $for_role ), 'notice-warning inline">' . ( $for_role ? 'User' : 'Role' ) . ' changes are unavailable' ), "MyISAM $table warns only the affected editor" );
+			$submit( $other, array(), 422, $for_role );
+			$submit( $other, array(), 409, $for_role, true );
+			$check( $unchanged() && $both === AbilityAccess::defaults( $role ) && ! AdapterLimits::role_blocks( $role ) &&
+				\ItouchCode\AbilitiesMcp\Readiness::ready(), "MyISAM $table preserves access and sign-in, stale forms still conflict" );
+			file_put_contents( dirname( ITC_TEST_SOCKET ) . ( $for_role ? '/role.html' : '/user.html' ), $markup );
+		} finally {
+			$change( 'InnoDB' );
+		}
+		$check( ! str_contains( $preview( $for_role ), $warning ), "InnoDB $table clears the warning" );
+	}
+
+	// This must never implicitly commit a transaction owned by an outer caller.
 	$probe = 'itc_outer_' . $id;
 	$wpdb->query( 'START TRANSACTION' );
 	try {
 		$wpdb->insert( $wpdb->options, array( 'option_name' => $probe, 'option_value' => 'tentative' ) );
 		$check( 1 === $wpdb->rows_affected, 'Outer transaction control inserted' );
-		$submit( null, array(), 409 );
+		$submit( null, array(), 500 );
 	} finally {
 		$wpdb->query( 'ROLLBACK' );
 	}
@@ -114,7 +153,7 @@ if ( defined( 'ITC_TEST_SOCKET' ) ) {
 
 $rollback = static fn( $query ) => 'COMMIT' === $query ? 'ROLLBACK' : $query;
 add_filter( 'query', $rollback );
-$submit( null, array(), 409 );
+$submit( null, array(), 500 );
 remove_filter( 'query', $rollback );
 $check( $unchanged(), 'A discarded commit is not reported as saved' );
 $submit( null, array(), 302 );

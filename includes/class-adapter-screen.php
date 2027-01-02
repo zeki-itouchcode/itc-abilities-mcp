@@ -95,7 +95,7 @@ final class AdapterScreen {
 				$ok = AdapterLimits::active();
 			}
 			if ( $ok && AdapterLimits::active() !== $active ) {
-				Activity::access_change( $active ? 'limits_disabled' : 'limits_enabled', 0, 0, $role );
+				Activity::access_change( $active ? 'limits_disabled' : 'limits_enabled' );
 			}
 			$url = Admin::url( self::PAGE, array( 'adapter_role' => $role ) );
 		}
