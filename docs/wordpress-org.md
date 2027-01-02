@@ -16,3 +16,9 @@ For a manual GitHub release, use a stable tag such as `v1.0.4` on a commit merge
 The GitHub environment `wordpress-org` allows main and v-prefixed tags. It has variable `SVN_USERNAME` and secret `SVN_PASSWORD`. Generate the dedicated password in [WordPress.org account settings](https://profiles.wordpress.org/me/profile/edit/group/3/?screen=svn-password). Rotation affects other repositories using the same account. Restrict write access and review workflow and publisher changes carefully. No secrets belong in Git, release notes, issues or logs.
 
 The screenshots in `.wordpress-org/` are PNG exports from the Itouchcode setup and permissions guides. The banner and icon sources are in `docs/artwork/`. Keep art separate from the plugin ZIP. Run `bash build/package.sh` in a clean checkout and `python3 -B tests/directory.py` with svn and svnadmin installed. That rehearsal uses a disposable local repository only.
+
+## Playground preview
+
+Run `node playground/preview.mjs` to rebuild the sample. In a prepared Playground lab, copy `playground/preview-test.mjs` beside `site.mjs`, then run it with the blueprint path and the folder containing both official ZIPs. Repeat in a clean process with the final argument `reject`. Verify the public browser opens Requests and offers undo after approval.
+
+For a listing without a blueprint, use the existing WordPress.org workflow on main with the current stable tag and **preview_only**. Rehearse before enabling **publish**. Only a missing blueprint can be added. Existing artwork, trunk and the complete published tag must match. A committer can then use Test Preview and enable public visibility on WordPress.org under Advanced. An SVN receipt alone does not confirm visibility. Later releases include the asset in their regular verification.

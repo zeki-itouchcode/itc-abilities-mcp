@@ -1,0 +1,47 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "landingPage": "/wp-admin/admin.php?page=itcabmc-work",
+  "preferredVersions": {
+    "php": "8.4",
+    "wp": "7.2"
+  },
+  "features": {
+    "networking": false
+  },
+  "steps": [
+    {
+      "step": "defineWpConfigConsts",
+      "consts": {
+        "WP_DEBUG": false,
+        "WP_DEBUG_LOG": false
+      }
+    },
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "url",
+        "url": "https://downloads.wordpress.org/plugin/mcp-adapter.0.7.4.zip"
+      },
+      "options": {
+        "activate": true
+      }
+    },
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "url",
+        "url": "https://downloads.wordpress.org/plugin/itc-abilities-mcp.1.5.0.zip"
+      },
+      "options": {
+        "activate": true
+      }
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php\nuse ItouchCode\\AbilitiesMcp as I;\nif (__FILE__ !== '/internal/eval.php') {\n    throw new Exception('Use WordPress Playground.');\n}\n// Playground runs this seed as a script, outside its HTTPS request handler.\n$_SERVER['HTTPS']='on';\n$_SERVER['SERVER_PORT']='443';\nrequire_once '/wordpress/wp-load.php';\nwp_set_current_user(get_user_by('login','admin')->ID);\nif (username_exists('sample-reviewer')) throw new Exception('Open a fresh Playground.');\nupdate_option('permalink_structure','/%postname%/');\nupdate_option(I\\ConnectionPolicy::ENABLED,1);\nif (!I\\Readiness::ready()) throw new Exception(implode(' ',I\\Readiness::problems()));\n$user=wp_insert_user(['user_login'=>'sample-reviewer','user_pass'=>wp_generate_password(40),'role'=>'editor']);\n$tools=I\\WorkTools::names();\nI\\AbilityAccess::save_user_override($user,$tools);\n$client=I\\ClientRegistry::site_client_id('mcp-remote');\n$app=WP_Application_Passwords::create_new_application_password($user,[\n 'name'=>'Playground example','app_id'=>I\\ClientRegistry::application_id($client)\n]);\nif (is_wp_error($app)) throw new Exception('Cannot prepare the example.');\n$uuid=$app[1]['uuid'];\nunset($app);\nI\\AccountAccess::record_session($user,$uuid,I\\AccountAccess::authorization_state($user));\nupdate_user_meta($user,I\\ConnectionPolicy::grant_key($uuid),I\\AbilityAccess::selection($tools));\n$content='<!-- wp:paragraph --><p>We are pleased to announce that our pottery workshop costs €49.</p><!-- /wp:paragraph -->'\n .'<!-- wp:buttons --><div class=\"wp-block-buttons\"><!-- wp:button --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"#booking\">Reserve a place</a></div><!-- /wp:button --></div><!-- /wp:buttons -->'\n .'<!-- wp:shortcode -->[booking_form]<!-- /wp:shortcode -->';\n$id=wp_insert_post(['post_type'=>'page','post_status'=>'draft','post_title'=>'Pottery workshop','post_content'=>$content]);\n$job=I\\WorkQueue::assign($user,$uuid,[$id],'propose',30,'','Playground sample. Shorten the introduction. Keep the price, button and booking shortcode.',false,I\\WorkQueue::revision($user,$uuid));\nif (is_wp_error($job)) throw new Exception($job->get_error_message());\nwp_set_current_user($user);\n$post=get_post($id);\n$input=['id'=>$id,'version'=>I\\WorkQueue::version($post),'path'=>'0','find'=>'We are pleased to announce that our','replacement'=>'Our'];\n$proposal=I\\WorkQueue::propose($post,$job,$input);\nif (is_wp_error($proposal)) throw new Exception($proposal->get_error_message());\n"
+    },
+    {
+      "step": "login"
+    }
+  ]
+}

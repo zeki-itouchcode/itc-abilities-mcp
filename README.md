@@ -4,6 +4,10 @@ Start with a [new post draft](#connect) that your assistant can save without pub
 
 ITC Abilities MCP uses the [WordPress MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) for MCP and [WP Media MCP OAuth](https://github.com/wp-media/mcp-oauth) for browser authorization. It exposes reviewed editorial operations from supported implementations.
 
+[**Try a page review in WordPress Playground**](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/zeki-itouchcode/itc-abilities-mcp/main/.wordpress-org/blueprints/blueprint.json) · [Set up a draft on your test site](https://itouchcode.com/docs/ai-assistants/install/)
+
+Review a shorter introduction to a pottery workshop. Approve the edit and undo it, or reject it. The price, button and booking shortcode stay in the draft. The example uses a simulated assistant on a disposable WordPress site. No API key, account on a provider or live AI call is needed. Open a fresh Playground to repeat it. No client data belongs in the example.
+
 ## New in 1.5.0
 
 Guided setup checks what the selected WordPress account can do. Assign a page by title, review a suggestion in WordPress and check which tools a connection can see. Existing grants carry over. Review your site protections and WooCommerce controls before granting more access.
